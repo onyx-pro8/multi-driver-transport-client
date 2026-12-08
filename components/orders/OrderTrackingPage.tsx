@@ -12,6 +12,18 @@ import { OrderProgressBar } from "@/components/orders/SegmentTimeline";
 import { RouteStatusBadge } from "@/components/orders/RouteStatusBadge";
 import { StatusPill, trackingStatusPill } from "@/components/ui/StatusPill";
 import {
+  AddressesCard,
+  estimatedDeliveryText,
+  firstDriverName,
+  PeopleCard,
+  productLine,
+  RouteCard,
+  ShipmentFactsCard,
+  ShipmentThumb,
+  useShipmentMapHeight,
+} from "@/components/orders/ShipmentCards";
+import { money } from "@/lib/mdtmsLabels";
+import {
   getOrderById,
   getOrderTrackingStatus,
   getReceiverOrderView,
@@ -60,6 +72,7 @@ export function OrderTrackingPage({ orderId, audience = "default" }: Props) {
   const hasLoadedRef = useRef(false);
   const routeIdRef = useRef<number | null>(null);
   const pffRouteIdsRef = useRef<{ payment?: number; goods?: number }>({});
+  const mapHeight = useShipmentMapHeight();
 
   const loadPffConfirmations = useCallback(async () => {
     const selections = await getRouteSelections(orderId);
@@ -285,8 +298,12 @@ export function OrderTrackingPage({ orderId, audience = "default" }: Props) {
   // Once drivers are confirmed, the header shows where the delivery is, not the route's approval.
   const deliveryPill = trackingStatusPill(trackingStatus);
 
+  const product = order.product ?? null;
+  const deliveryStarted = bothRoutesConfirmed || (!isPff && routeConfirmed);
+  const chainSegments = trackingConfirmation?.segments ?? [];
+
   return (
-    <div className="px-6 pb-8 space-y-6">
+    <div className="space-y-5 px-4 pb-10 sm:px-6">
       {audience === "transporter" ? (
         <nav className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
           <Link href="/transporter/confirmations" className="hover:text-foreground">
@@ -307,131 +324,159 @@ export function OrderTrackingPage({ orderId, audience = "default" }: Props) {
         </Link>
       )}
 
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2">
-              <MapPin className="h-4 w-4" />
-              Order #{order.id} tracking
-            </CardTitle>
-            <div className="flex items-center gap-2">
-              {refreshing && (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
-              )}
-              {bothRoutesConfirmed || (!isPff && routeConfirmed) ? (
-                <>
-                  <StatusPill tone={deliveryPill.tone} dot>
-                    {deliveryPill.label}
-                  </StatusPill>
-                  {order.shipping_method !== "pickup" ? (
-                    <Link
-                      href={`/track?order=${order.id}`}
-                      className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted"
-                    >
-                      Track deliveries <ArrowUpRight className="h-3.5 w-3.5" />
-                    </Link>
-                  ) : null}
-                </>
-              ) : isPff ? (
-                <>
-                  {paymentConfirmation && (
-                    <RouteStatusBadge status={paymentConfirmation.selection_status} />
-                  )}
-                  {goodsConfirmation && (
-                    <RouteStatusBadge status={goodsConfirmation.selection_status} />
-                  )}
-                </>
-              ) : (
-                confirmation && <RouteStatusBadge status={confirmation.selection_status} />
-              )}
-            </div>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {order.sender_address} → {order.destination_address}
-          </p>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <DeliveryStatusStepper
-            trackingStatus={trackingStatus}
-            pickupReadyAt={pickupReadyAt ?? order.pickup_ready_at}
-            goodsReadyAt={order.goods_ready_at}
-            routeConfirmed={routeConfirmed}
-            bothRoutesConfirmed={bothRoutesConfirmed}
-            isPff={isPff}
-            segments={isPff ? mergedSegments : confirmation?.segments}
-            order={order}
-            viewerRole={role}
-          />
-          {!isPff && confirmation && confirmation.selection_status !== "confirmed" && (
-            <OrderProgressBar
-              percent={confirmation.progress_percent}
-              label="Route confirmation progress"
-            />
-          )}
-          {isPff && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {paymentConfirmation &&
-                paymentConfirmation.selection_status !== "confirmed" && (
-                  <OrderProgressBar
-                    percent={paymentConfirmation.progress_percent}
-                    label={`${PFF_PAYMENT_ROUTE_TITLE} confirmation`}
-                  />
-                )}
-              {goodsConfirmation && goodsConfirmation.selection_status !== "confirmed" && (
-                <OrderProgressBar
-                  percent={goodsConfirmation.progress_percent}
-                  label={`${PFF_GOODS_ROUTE_TITLE} confirmation`}
-                />
-              )}
-            </div>
-          )}
-          <RoleBasedMapView
-            order={order}
-            confirmation={trackingConfirmation}
-            trackingStatus={trackingStatus}
-            pickupReadyAt={pickupReadyAt ?? order.pickup_ready_at}
-            goodsReadyAt={order.goods_ready_at}
-            routeConfirmed={bothRoutesConfirmed || routeConfirmed}
-            role={role === "driver" ? "driver" : role === "receiver" ? "receiver" : "sender"}
-          />
-        </CardContent>
-      </Card>
-
-      {isPff && (paymentConfirmation || goodsConfirmation) ? (
-        <div className="grid gap-6 lg:grid-cols-2">
-          {paymentConfirmation && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{PFF_PAYMENT_ROUTE_TITLE}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <RouteConfirmationStatusPanel confirmation={paymentConfirmation} />
-              </CardContent>
-            </Card>
-          )}
-          {goodsConfirmation && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{PFF_GOODS_ROUTE_TITLE}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <RouteConfirmationStatusPanel confirmation={goodsConfirmation} />
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      ) : (
-        confirmation && (
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-5">
+          {/* What is being delivered, where it is in the journey and its value */}
           <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Segment confirmation details</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <RouteConfirmationStatusPanel confirmation={confirmation} />
+            <CardContent className="flex flex-wrap items-start gap-4 p-5">
+              <ShipmentThumb order={order} />
+              <div className="min-w-0 flex-1">
+                <p className="text-lg font-semibold">{product?.name ?? `Order #${order.id}`}</p>
+                <p className="text-sm text-muted-foreground">
+                  {product ? `${productLine(order)} · Order #${order.id}` : `Order #${order.id}`}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {order.sender_address} → {order.destination_address}
+                </p>
+              </div>
+              <div className="flex flex-col items-end gap-2">
+                <div className="flex items-center gap-2">
+                  {refreshing && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+                  {deliveryStarted ? (
+                    <StatusPill tone={deliveryPill.tone} dot>
+                      {deliveryPill.label}
+                    </StatusPill>
+                  ) : isPff ? (
+                    <>
+                      {paymentConfirmation && <RouteStatusBadge status={paymentConfirmation.selection_status} />}
+                      {goodsConfirmation && <RouteStatusBadge status={goodsConfirmation.selection_status} />}
+                    </>
+                  ) : (
+                    confirmation && <RouteStatusBadge status={confirmation.selection_status} />
+                  )}
+                </div>
+                {product?.goods_total != null ? <p className="text-lg font-bold">{money(product.goods_total)}</p> : null}
+                {deliveryStarted && order.shipping_method !== "pickup" ? (
+                  <Link
+                    href={`/track?order=${order.id}`}
+                    className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted"
+                  >
+                    Track deliveries <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                ) : null}
+              </div>
             </CardContent>
           </Card>
-        )
-      )}
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Delivery progress</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 p-4 pt-3 sm:p-5 sm:pt-3">
+              <DeliveryStatusStepper
+                trackingStatus={trackingStatus}
+                pickupReadyAt={pickupReadyAt ?? order.pickup_ready_at}
+                goodsReadyAt={order.goods_ready_at}
+                routeConfirmed={routeConfirmed}
+                bothRoutesConfirmed={bothRoutesConfirmed}
+                isPff={isPff}
+                segments={isPff ? mergedSegments : confirmation?.segments}
+                order={order}
+                viewerRole={role}
+                className="rounded-none border-0 bg-transparent p-0"
+              />
+              {!isPff && confirmation && confirmation.selection_status !== "confirmed" && (
+                <OrderProgressBar percent={confirmation.progress_percent} label="Route confirmation progress" />
+              )}
+              {isPff && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {paymentConfirmation && paymentConfirmation.selection_status !== "confirmed" && (
+                    <OrderProgressBar
+                      percent={paymentConfirmation.progress_percent}
+                      label={`${PFF_PAYMENT_ROUTE_TITLE} confirmation`}
+                    />
+                  )}
+                  {goodsConfirmation && goodsConfirmation.selection_status !== "confirmed" && (
+                    <OrderProgressBar
+                      percent={goodsConfirmation.progress_percent}
+                      label={`${PFF_GOODS_ROUTE_TITLE} confirmation`}
+                    />
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-primary" />
+                Live map
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 pt-3 sm:p-5 sm:pt-3">
+              <RoleBasedMapView
+                order={order}
+                confirmation={trackingConfirmation}
+                trackingStatus={trackingStatus}
+                pickupReadyAt={pickupReadyAt ?? order.pickup_ready_at}
+                goodsReadyAt={order.goods_ready_at}
+                routeConfirmed={bothRoutesConfirmed || routeConfirmed}
+                role={role === "driver" ? "driver" : role === "receiver" ? "receiver" : "sender"}
+                mapHeight={mapHeight}
+              />
+            </CardContent>
+          </Card>
+
+          {isPff && (paymentConfirmation || goodsConfirmation) ? (
+            <div className="grid gap-5 lg:grid-cols-2">
+              {paymentConfirmation && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>{PFF_PAYMENT_ROUTE_TITLE}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-5 pt-3">
+                    <RouteConfirmationStatusPanel confirmation={paymentConfirmation} />
+                  </CardContent>
+                </Card>
+              )}
+              {goodsConfirmation && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>{PFF_GOODS_ROUTE_TITLE}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-5 pt-3">
+                    <RouteConfirmationStatusPanel confirmation={goodsConfirmation} />
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          ) : (
+            confirmation && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Drivers on this route</CardTitle>
+                </CardHeader>
+                <CardContent className="p-5 pt-3">
+                  <RouteConfirmationStatusPanel confirmation={confirmation} />
+                </CardContent>
+              </Card>
+            )
+          )}
+        </div>
+
+        <aside className="grid min-w-0 content-start items-start gap-5 md:grid-cols-2 xl:grid-cols-1">
+          <ShipmentFactsCard
+            order={order}
+            pickupTime={pickupReadyAt ?? order.pickup_ready_at}
+            estimatedDelivery={estimatedDeliveryText(order)}
+            firstDriver={firstDriverName(chainSegments)}
+          />
+          <PeopleCard order={order} />
+          <AddressesCard order={order} />
+          <RouteCard order={order} />
+        </aside>
+      </div>
     </div>
   );
 }

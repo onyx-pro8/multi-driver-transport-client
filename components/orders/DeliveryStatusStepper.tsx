@@ -325,13 +325,16 @@ export function DeliveryStatusStepper({
 
   return (
     <div className={cn("rounded-xl border border-border bg-muted/20 p-4 space-y-4", className)}>
-      <div>
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Delivery status — where is it now?
-        </p>
-        <p className="text-lg font-semibold mt-1">{statusLabel}</p>
-        <p className="text-sm text-muted-foreground mt-1">{statusHint}</p>
-      </div>
+      {/* With an order, the step box below says where it is now, so the heading would repeat it. */}
+      {instructionOrder ? null : (
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Delivery status — where is it now?
+          </p>
+          <p className="text-lg font-semibold mt-1">{statusLabel}</p>
+          <p className="text-sm text-muted-foreground mt-1">{statusHint}</p>
+        </div>
+      )}
 
       {isPff ? (
         <div className="space-y-5 pt-1">

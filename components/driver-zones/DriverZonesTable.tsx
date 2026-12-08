@@ -9,16 +9,10 @@ import { formatDate } from "@/lib/utils";
 import { formatPricingMode, zoneRateDisplay } from "@/lib/zonePricing";
 import type { DriverZone } from "@/types";
 
-const AVATAR_COLORS = [
-  "bg-blue-500",
-  "bg-emerald-500",
-  "bg-amber-500",
-  "bg-violet-500",
-  "bg-rose-500",
-];
-
-function driverInitial(name: string) {
-  return name.trim().charAt(0).toUpperCase() || "?";
+/** "Downtown West" -> "DW", "Dan" -> "D". */
+function driverInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
 }
 
 function ModeIcon({ mode }: { mode: string }) {
@@ -84,14 +78,12 @@ export function DriverZonesTable({
                 </td>
               </tr>
             )}
-            {zones.map((zone, idx) => (
+            {zones.map((zone) => (
               <tr key={zone.id} className="border-b border-border/70 last:border-0">
                 <td className="py-3 pr-4">
                   <div className="flex items-center gap-2">
-                    <span
-                      className={`h-8 w-8 rounded-full text-white text-xs font-bold flex items-center justify-center ${AVATAR_COLORS[idx % AVATAR_COLORS.length]}`}
-                    >
-                      {driverInitial(zone.driver_name)}
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                      {driverInitials(zone.driver_name)}
                     </span>
                     <span className="font-medium">{zone.driver_name}</span>
                   </div>

@@ -182,7 +182,7 @@ export function TaskList({ tasks }: { tasks: DashTask[] }) {
                 <Icon className="h-4 w-4" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{task.title}</span>
+                <span className="block text-sm font-medium leading-snug">{task.title}</span>
                 <span className="line-clamp-2 block text-xs text-muted-foreground">{task.detail}</span>
               </span>
               <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums">{task.count}</span>
@@ -212,19 +212,17 @@ export function DeliveryMiniList({ items, emptyText }: { items: TrackedDelivery[
         <li key={d.order_id}>
           <Link
             href={`/track?order=${d.order_id}`}
-            className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-xl px-2 py-3 transition-colors hover:bg-muted/60 sm:grid-cols-[minmax(0,1fr)_160px_auto]"
+            className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-xl px-2 py-3 transition-colors hover:bg-muted/60 sm:grid-cols-[minmax(0,1fr)_150px_auto]"
           >
             <span className="flex min-w-0 items-center gap-3">
               <ProductThumb url={d.image_url} category={d.category} />
               <span className="min-w-0">
-                <span className="flex items-center gap-2">
-                  <span className="font-mono text-xs text-muted-foreground">{d.package_number}</span>
-                  <span className="truncate text-sm font-semibold">{d.title}</span>
-                </span>
-                <span className="mt-0.5 block truncate text-xs text-muted-foreground">{d.stage_label}</span>
+                <span className="block font-mono text-[11px] leading-4 text-muted-foreground">{d.package_number}</span>
+                <span className="block truncate text-sm font-semibold">{d.title}</span>
+                <span className="block truncate text-xs text-muted-foreground">{d.stage_label}</span>
               </span>
             </span>
-            <span className="order-last col-span-2 flex items-center gap-2 sm:order-none sm:col-span-1">
+            <span className="order-last col-span-2 flex items-center gap-2 pl-14 sm:order-none sm:col-span-1 sm:pl-0">
               <DeliveryProgress value={d.progress} />
               <span className="w-9 shrink-0 text-right text-xs font-semibold tabular-nums">{d.progress}%</span>
             </span>
@@ -374,7 +372,7 @@ export interface Shortcut {
 
 export function Shortcuts({ items }: { items: Shortcut[] }) {
   return (
-    <ul className="grid gap-2">
+    <ul className="grid grid-cols-1 gap-2">
       {items.map((s) => (
         <li key={s.href}>
           <Link

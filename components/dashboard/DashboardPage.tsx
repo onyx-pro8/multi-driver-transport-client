@@ -171,8 +171,9 @@ function Overview({ role }: { role: UserRole }) {
         </SectionCard>
       ) : null}
 
-      <section className="grid gap-6 lg:grid-cols-3">
-        <div className="min-w-0 space-y-6 lg:col-span-2">
+      {/* Side by side from xl; below that what needs the person comes first and the lists get the full width. */}
+      <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div className="min-w-0 space-y-6 xl:col-span-2">
           {role === "admin" ? (
             <SectionCard title="Order pipeline" action={{ label: "All orders", href: "/admin/orders" }}>
               <Pipeline steps={data.pipeline} />
@@ -208,7 +209,7 @@ function Overview({ role }: { role: UserRole }) {
           ) : null}
         </div>
 
-        <div className="min-w-0 space-y-6">
+        <div className="order-first grid min-w-0 grid-cols-1 content-start gap-6 md:grid-cols-2 xl:order-none xl:grid-cols-1">
           <SectionCard title="Needs your attention">
             <TaskList tasks={data.tasks} />
           </SectionCard>
@@ -229,8 +230,8 @@ function DashboardLoading() {
           <div key={i} className="h-[120px] animate-pulse rounded-2xl bg-muted" />
         ))}
       </div>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="h-72 animate-pulse rounded-2xl bg-muted lg:col-span-2" />
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div className="h-72 animate-pulse rounded-2xl bg-muted xl:col-span-2" />
         <div className="h-72 animate-pulse rounded-2xl bg-muted" />
       </div>
     </div>

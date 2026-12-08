@@ -21,14 +21,14 @@ import courierTrolley from "@/assets/photos/courier-trolley.webp";
 import doorstepDelivery from "@/assets/photos/doorstep-delivery.webp";
 import driverWindowPortrait from "@/assets/photos/driver-window-portrait.webp";
 import driverWindow from "@/assets/photos/driver-window.webp";
-import highwayTrucks from "@/assets/photos/highway-trucks.webp";
+import highwayAerial from "@/assets/photos/highway-aerial.webp";
 import pitstopShelf from "@/assets/photos/pitstop-shelf.webp";
 import pitstopShelves from "@/assets/photos/pitstop-shelves.webp";
 import relayHandover from "@/assets/photos/relay-handover.webp";
 import routePhone from "@/assets/photos/route-phone.webp";
 import sellerDispatch from "@/assets/photos/seller-dispatch.webp";
 import sellerPacking from "@/assets/photos/seller-packing.webp";
-import truckDusk from "@/assets/photos/truck-dusk.webp";
+import truckField from "@/assets/photos/truck-field.webp";
 import { RoutePreview } from "@/components/brand/RoutePreview";
 import { TrackingChip } from "@/components/brand/TrackingChip";
 import { Button } from "@/components/ui/button";
@@ -251,8 +251,8 @@ export function HomePage() {
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-6 py-16 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:py-20">
           <div className="relative min-h-[320px] overflow-hidden rounded-3xl bg-muted shadow-card-lg lg:min-h-[520px] lg:self-stretch">
             <Image
-              src={highwayTrucks}
-              alt="Delivery trucks on a busy highway"
+              src={truckField}
+              alt="A truck crossing open country at dusk"
               fill
               placeholder="blur"
               sizes="(min-width: 1024px) 470px, 100vw"
@@ -392,7 +392,7 @@ export function HomePage() {
       </section>
 
       <CtaBanner
-        photo={truckDusk}
+        photo={highwayAerial}
         title="Ready to deliver further?"
         text="Create your account, choose your role and set up in a few minutes."
         primary={{ label: "Get started", href: "/register" }}

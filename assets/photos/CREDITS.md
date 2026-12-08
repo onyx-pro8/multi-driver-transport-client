@@ -6,7 +6,8 @@ editing, and attribution is not required. They were cropped and saved as WebP fo
 the site. To swap one, keep the file name and its rough proportions.
 
 MDTMS is a transport platform, so its photos show drivers, vans, hand-overs and
-parcels. Food photos appear only as product categories.
+parcels. Food photos appear only as product categories. Pick photos without
+readable company names or logos on vans, trucks and parcels.
 
 | File | Used on | Source |
 | --- | --- | --- |
@@ -18,9 +19,8 @@ parcels. Food photos appear only as product categories.
 | `relay-handover.webp` | Homepage: How delivery works; How it works hero and page card | https://www.pexels.com/photo/4487512/ |
 | `doorstep-delivery.webp` | Homepage: How delivery works; How it works: Deliver; Who it's for call to action | https://www.pexels.com/photo/13432250/ |
 | `driver-vest.webp` | How it works: Relay | https://www.pexels.com/photo/7843965/ |
-| `highway-trucks.webp` | Homepage features | https://www.pexels.com/photo/16392127/ |
-| `highway-aerial.webp` | How it works: Plan the route; admin dashboard banner | https://www.pexels.com/photo/9824513/ |
-| `truck-dusk.webp` | Homepage call to action | https://www.pexels.com/photo/40650628/ |
+| `truck-field.webp` | Homepage features | https://www.pexels.com/photo/5410923/ |
+| `highway-aerial.webp` | Homepage call to action; How it works: Plan the route; admin dashboard banner | https://www.pexels.com/photo/9824513/ |
 | `seller-dispatch.webp` | Homepage roles; Who it's for: Sellers; seller dashboard banner; welcome page | https://www.pexels.com/photo/5025667/ |
 | `courier-at-door.webp` | Homepage roles; Who it's for: Buyers; Tracking call to action; buyer dashboard banner; welcome page | https://www.pexels.com/photo/6682773/ |
 | `pitstop-shelf.webp` | Homepage roles; Who it's for: Pit-Stop Providers; Pit-Stop dashboard banner; welcome page | https://www.pexels.com/photo/6170405/ |

@@ -92,6 +92,8 @@ interface Props {
   highlightedZoneIds?: number[] | null;
   /** Clear the parent-driven highlight (e.g. "Show all" on the map). */
   onClearHighlight?: () => void;
+  /** Plain view for sellers and buyers: hide the H3 and graph statistics. */
+  simple?: boolean;
 }
 
 /** What the map is currently tracing. */
@@ -152,6 +154,7 @@ export function OrderDraftZonePreview({
   hidePathList = false,
   highlightedZoneIds = null,
   onClearHighlight,
+  simple = false,
 }: Props) {
   // Hooks must be unconditional — compute view-models even when there's no
   // preview to render so the conditional returns below don't violate the
@@ -282,9 +285,9 @@ export function OrderDraftZonePreview({
     () =>
       preview
         ? {
-            senderName: preview.source.name || "Sender",
+            senderName: preview.source.name || "Seller",
             senderAddress: preview.source.address || null,
-            receiverName: preview.destination.name || "Receiver",
+            receiverName: preview.destination.name || "Buyer",
             receiverAddress: preview.destination.address || null,
           }
         : null,
@@ -460,7 +463,7 @@ export function OrderDraftZonePreview({
                   <StatusIcon className={cn("h-4 w-4", status.tone)} />
                   <span className={status.tone}>{status.label}</span>
                   <span className="text-muted-foreground font-normal">
-                    · zone connection preview
+                    {simple ? "· drivers between you and the buyer" : "· zone connection preview"}
                   </span>
                 </>
               )}
@@ -479,13 +482,15 @@ export function OrderDraftZonePreview({
               )}
             </CardDescription>
           </div>
-          <span className="text-[10px] uppercase tracking-wide rounded-full border border-border px-2 py-0.5 text-muted-foreground">
-            Preview · not a final route
-          </span>
+          {simple ? null : (
+            <span className="text-[10px] uppercase tracking-wide rounded-full border border-border px-2 py-0.5 text-muted-foreground">
+              Preview · not a final route
+            </span>
+          )}
         </div>
       </CardHeader>
       <CardContent className="space-y-3 pt-0">
-        <div className="grid grid-cols-2 gap-3 text-xs">
+        <div className={cn("grid grid-cols-2 gap-3 text-xs", simple && "hidden")}>
           <Metric
             label={`Pickup (res ${preview.preview_resolution})`}
             value={<CellCoordsLink cell={preview.source.h3} />}
@@ -936,8 +941,8 @@ function MapLegend({
   return (
     <div className="rounded-lg border border-border bg-muted/30 p-2.5 text-[11px]">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-        <LegendDot color="#22c55e" label="Sender / pickup H3" filled />
-        <LegendDot color="#ef4444" label="Receiver / drop-off H3" filled />
+        <LegendDot color="#22c55e" label="Seller / pickup H3" filled />
+        <LegendDot color="#ef4444" label="Buyer / drop-off H3" filled />
         {hasTransferCells && (
           <LegendDot color="#f59e0b" label="Overlap transfer cell" filled />
         )}

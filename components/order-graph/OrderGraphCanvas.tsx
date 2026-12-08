@@ -153,7 +153,7 @@ export function OrderGraphCanvas({ graph, height = 460 }: Props) {
 function GraphNodeGlyph({ node, pos }: { node: OrderGraphNode; pos: Pos }) {
   if (!isOrderGraphZoneNode(node)) {
     const color = node.node_type === "sender" ? "#16a34a" : "#dc2626";
-    const label = node.node_type === "sender" ? "Sender" : "Receiver";
+    const label = node.node_type === "sender" ? "Seller" : "Buyer";
     return (
       <g transform={`translate(${pos.x} ${pos.y})`}>
         <rect

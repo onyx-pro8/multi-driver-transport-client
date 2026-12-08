@@ -40,6 +40,7 @@ import type {
   PffRouteSelections,
   SegmentCostStatus,
 } from "@/types";
+import type { DeclinedDriver } from "@/types/inbox";
 import { RouteStatusBadge } from "@/components/orders/RouteStatusBadge";
 import { RouteConfirmationStatusPanel } from "@/components/orders/ConfirmationPanel";
 import { ScheduleInactiveNotice } from "@/components/orders/ScheduleInactiveNotice";
@@ -88,6 +89,39 @@ function sortRoutes(routes: RouteCostSummary[], sortKey: RouteSortKey): RouteCos
     return a.route_label.localeCompare(b.route_label);
   });
   return list;
+}
+
+/** The route still has a segment without a final price. */
+function routeWaitsForPrices(route: RouteCostSummary): boolean {
+  return route.segments.some((s) => s.final_cost == null);
+}
+
+/** Drivers who have not priced their segment on this route yet (and have not said no). */
+function pendingDriverNames(route: RouteCostSummary, declinedIds: number[] = []): string[] {
+  const names = route.segments
+    .filter((s) => s.cost_status === "missing" || s.cost_status === "requested")
+    .filter((s) => !declinedIds.includes(s.transporter_id))
+    .map((s) => s.transporter_name)
+    .filter(Boolean);
+  return Array.from(new Set(names));
+}
+
+/** Drivers on this route who said no to the order. */
+function refusingDriverNames(route: RouteCostSummary, declined: DeclinedDriver[] | undefined): string[] {
+  const names = (declined ?? [])
+    .filter((d) => route.segments.some((s) => s.transporter_id === d.driver_id))
+    .map((d) => d.driver_name);
+  return Array.from(new Set(names));
+}
+
+/** Why a seller cannot choose this route on a listing order yet. */
+function routeBlockedReason(route: RouteCostSummary, declined: DeclinedDriver[] | undefined): string | null {
+  const refused = refusingDriverNames(route, declined);
+  if (refused.length > 0) {
+    return `${refused.join(", ")} said no to this order. Choose another route.`;
+  }
+  if (routeWaitsForPrices(route)) return "You can choose this route once every driver has sent a price.";
+  return null;
 }
 
 function zoneIdsEqual(a: number[] | null | undefined, b: number[] | null | undefined): boolean {
@@ -298,12 +332,12 @@ export function RouteCostComparison({
       if (isPff) {
         const selections = await getRouteSelections(orderId);
         if (selections.payment && selections.goods) {
-          onMessage?.("Both routes selected. Confirmation requests sent to transporters.");
+          onMessage?.("Both routes selected. Confirmation requests sent to drivers.");
         } else {
-          onMessage?.("Route saved. Select the other route before transporters are notified.");
+          onMessage?.("Route saved. Select the other route before drivers are notified.");
         }
       } else {
-        onMessage?.("Route selected. Confirmation requests sent to transporters.");
+        onMessage?.("Route selected. Confirmation requests sent to drivers.");
       }
     } catch (err) {
       onMessage?.(
@@ -553,8 +587,8 @@ export function RouteCostComparison({
         <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-950 dark:text-red-100">
           <p className="font-medium">Selected route was rejected</p>
           <p className="text-xs mt-1 opacity-90">
-            A transporter rejected this route. Choose a different route below to send new
-            confirmation requests. The previous route stays in transporter history only.
+            A driver rejected this route. Choose a different route below to send new
+            confirmation requests. The previous route stays in driver history only.
           </p>
         </div>
       )}
@@ -579,8 +613,8 @@ export function RouteCostComparison({
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">
           {data.route_lock_reason === "confirmation_pending"
             ? isPff
-              ? "Transporters are reviewing both routes. Routes and costs stay fixed until they respond or delivery begins."
-              : "Transporters are reviewing this route. Routes and costs stay fixed until they respond or delivery begins."
+              ? "Drivers are reviewing both routes. Routes and costs stay fixed until they respond or delivery begins."
+              : "Drivers are reviewing this route. Routes and costs stay fixed until they respond or delivery begins."
             : "Showing the confirmed route snapshot for this order. Routes are not recomputed while delivery is in progress or complete, even if zones or schedules have changed."}
         </div>
       )}
@@ -613,7 +647,7 @@ export function RouteCostComparison({
           onChange={(e) => setScheduleInput(e.target.value)}
         />
         <p className="text-[11px] text-muted-foreground">
-          Routes use transporters active at this time. Leave empty for now, then
+          Routes use drivers active at this time. Leave empty for now, then
           recalculate.
         </p>
       </div>
@@ -712,7 +746,17 @@ export function RouteCostComparison({
                   ? selectedRoute.status
                   : null
               }
-              canSelectRoute={canSelectRoute && !data.route_locked}
+              canSelectRoute={
+                canSelectRoute &&
+                !data.route_locked &&
+                !(order?.product && routeBlockedReason(route, data.declined_drivers))
+              }
+              selectionBlockedReason={
+                canSelectRoute && !data.route_locked && order?.product
+                  ? routeBlockedReason(route, data.declined_drivers)
+                  : null
+              }
+              declinedDriverIds={(data.declined_drivers ?? []).map((d) => d.driver_id)}
               selecting={selectingRouteId === route.route_id}
               onSelectRoute={() => handleSelectRoute(route.route_id)}
               selectRouteLabel="Select route"
@@ -938,6 +982,7 @@ function RouteCard({
   onShowBreakdown,
   userId,
   userRole,
+  declinedDriverIds = [],
 }: {
   route: RouteCostSummary;
   isSelected: boolean;
@@ -952,6 +997,7 @@ function RouteCard({
   onShowBreakdown: () => void;
   userId?: number;
   userRole?: string;
+  declinedDriverIds?: number[];
 }) {
   const isDriver = userRole === "driver";
   const visibleSegments = isDriver
@@ -1070,8 +1116,11 @@ function RouteCard({
       {hasPending && userRole !== "driver" && (
         <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-          Some segments need a cost (air always requires a quote; sea/land may
-          be missing rates).
+          {pendingDriverNames(route, declinedDriverIds).length > 0
+            ? `Waiting for a price from ${pendingDriverNames(route, declinedDriverIds).join(", ")}. The total updates when they answer.`
+            : declinedDriverIds.length > 0
+              ? "A driver on this route will not price this order."
+              : "Some segments still need a price."}
         </div>
       )}
     </div>
@@ -1180,7 +1229,7 @@ function CostBreakdownTable({
             <th className="py-2 pr-2">#</th>
             <th className="py-2 pr-2">From</th>
             <th className="py-2 pr-2">To</th>
-            <th className="py-2 pr-2">Transporter</th>
+            <th className="py-2 pr-2">Driver</th>
             <th className="py-2 pr-2">Method</th>
             <th className="py-2 pr-2">Pricing</th>
             <th className="py-2 pr-2">Distance</th>

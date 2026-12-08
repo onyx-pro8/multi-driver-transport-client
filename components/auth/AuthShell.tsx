@@ -1,10 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { Moon, Sun, Sparkles } from "lucide-react";
+import { ArrowLeft, Moon, Sun, Waypoints } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
+import { BrandWordmark } from "@/components/brand/BrandMark";
+import { RoutePreview } from "@/components/brand/RoutePreview";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -13,6 +14,12 @@ interface AuthShellProps {
   subtitle: string;
   children: React.ReactNode;
 }
+
+const POINTS = [
+  "Each driver carries one leg inside their own zone",
+  "Packages wait safely at Pit-Stops between hand-overs",
+  "Sellers and buyers follow every package on the map",
+];
 
 export function AuthShell({ title, subtitle, children }: AuthShellProps) {
   const { theme, setTheme, resolvedTheme } = useTheme();
@@ -23,103 +30,79 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
   const isDark = (theme === "system" ? resolvedTheme : theme) === "dark";
 
   return (
-    <div className="min-h-screen flex bg-background">
-      {/* Left panel — imagery + gradient */}
-      <div className="hidden lg:flex lg:w-[48%] xl:w-1/2 relative overflow-hidden">
-        <Image
-          src="/auth-bg.png"
-          alt=""
-          fill
-          sizes="(min-width: 1024px) 50vw, 0px"
-          className="object-cover"
-          priority
+    <div className="flex min-h-screen bg-background">
+      {/* Brand panel: always charcoal, like the app's sidebar. */}
+      <div className="dark relative hidden overflow-hidden bg-[#0d100d] text-white lg:flex lg:w-[48%] xl:w-1/2">
+        <div
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:22px_22px]"
           aria-hidden
         />
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/40 via-[#0f172a]/80 to-[#0f172a]/95" />
-        <div className="absolute inset-0 opacity-40">
-          <div className="absolute top-16 left-16 h-64 w-64 rounded-full bg-primary/30 blur-3xl animate-float" />
-          <div className="absolute bottom-24 right-12 h-48 w-48 rounded-full bg-cyan-500/20 blur-2xl animate-float-delayed" />
-        </div>
+        <div className="pointer-events-none absolute -left-24 -top-24 h-96 w-96 rounded-full bg-[#238636]/30 blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-40 right-[-80px] h-96 w-96 rounded-full bg-[#2ea043]/15 blur-3xl" aria-hidden />
 
-        <div className="relative z-10 flex flex-col justify-between p-12 xl:p-16 w-full text-white">
-          <Link href="/" className="flex items-center gap-3 w-fit animate-fade-in">
-            <Image src="/logo.png" alt="Multi-Driver Transport" width={48} height={48} className="rounded-xl" />
-            <span className="font-semibold text-lg">Multi-Driver Transport</span>
+        <div className="relative z-10 flex w-full flex-col justify-between gap-10 p-12 xl:p-16">
+          <Link href="/" className="w-fit animate-fade-in" aria-label="MDTMS home">
+            <BrandWordmark inverted />
           </Link>
 
           <div className="animate-fade-in-up [animation-delay:120ms]">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 backdrop-blur px-3 py-1 text-xs font-medium mb-6 border border-white/10">
-              <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
-              H3 geospatial logistics
-            </div>
-            <h1 className="text-3xl xl:text-4xl font-bold tracking-tight leading-tight text-balance">
-              One platform for drivers, senders &amp; receivers
-            </h1>
-            <p className="mt-4 text-base text-white/75 max-w-md leading-relaxed">
-              Drivers define H3-powered coverage with per-zone rates. Senders create orders to
-              receivers. Receivers confirm delivery.
+            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-white/80">
+              <Waypoints className="h-3.5 w-3.5 text-[#3fb950]" />
+              Multi-driver delivery
             </p>
-            <ul className="mt-8 space-y-3 text-sm text-white/70">
-              <li className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
-                Driver zones with rate, mode &amp; availability
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                Orders flow: submitted → delivering → received
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-                Follow drivers to grow their trustworthiness
-              </li>
+            <h1 className="max-w-md text-balance text-3xl font-bold leading-tight tracking-tight xl:text-4xl">
+              Deliveries relayed from driver to driver
+            </h1>
+            <ul className="mt-6 space-y-2.5 text-sm text-white/70">
+              {POINTS.map((point) => (
+                <li key={point} className="flex items-center gap-2.5">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#3fb950]" />
+                  {point}
+                </li>
+              ))}
             </ul>
+            <RoutePreview compact className="mt-8 max-w-md border-white/10" />
           </div>
 
-          <p className="text-xs text-white/40 animate-fade-in [animation-delay:300ms]">
-            Secure JWT authentication · PostgreSQL + H3
+          <p className="text-xs text-white/45 animate-fade-in [animation-delay:300ms]">
+            For Drivers, Sellers, Buyers and Pit-Stop Providers
           </p>
         </div>
       </div>
 
-      {/* Right panel — form */}
-      <div className="flex-1 flex flex-col min-h-screen relative">
-        <div className="absolute inset-0 lg:hidden bg-gradient-to-b from-primary/8 via-background to-background pointer-events-none" />
-        <div className="absolute top-0 right-0 h-64 w-64 rounded-full bg-primary/10 blur-3xl lg:hidden animate-float pointer-events-none" />
+      {/* Form panel */}
+      <div className="relative flex min-h-screen flex-1 flex-col">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-accent/70 via-background to-background lg:hidden" />
 
         <div className="relative flex items-center justify-between px-6 py-4 lg:px-10">
-          <Link href="/" className="flex items-center gap-3 lg:hidden animate-fade-in">
-            <Image src="/logo.png" alt="Logo" width={40} height={40} className="rounded-lg" />
-            <span className="text-sm font-semibold">Multi-Driver Transport</span>
+          <Link href="/" className="animate-fade-in lg:hidden" aria-label="MDTMS home">
+            <BrandWordmark />
           </Link>
           <Link
             href="/"
-            className="hidden lg:inline text-sm text-muted-foreground hover:text-foreground transition-colors"
+            className="hidden items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground lg:inline-flex"
           >
-            ← Back to home
+            <ArrowLeft className="h-4 w-4" /> Back to home
           </Link>
           <div className="ml-auto">
             <Button
               variant="outline"
               size="sm"
-              aria-label="Toggle theme"
+              aria-label={mounted && isDark ? "Switch to light mode" : "Switch to dark mode"}
               onClick={() => setTheme(isDark ? "light" : "dark")}
             >
-              {mounted ? (
-                isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />
-              ) : (
-                <Moon className="h-4 w-4" />
-              )}
+              {mounted && isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>
           </div>
         </div>
 
-        <div className="relative flex-1 flex items-center justify-center px-6 pb-12">
+        <div className="relative flex flex-1 items-center justify-center px-6 pb-12">
           <div className="w-full max-w-md animate-fade-in-up">
             <div className="mb-8 text-center lg:text-left">
               <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
-              <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
             </div>
-            <Card className="shadow-card-lg border-border/80 backdrop-blur-sm bg-card/95">
+            <Card className="border-border/80 bg-card shadow-card-lg">
               <CardContent className="p-6 pt-6">{children}</CardContent>
             </Card>
           </div>

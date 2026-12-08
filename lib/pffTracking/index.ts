@@ -52,18 +52,18 @@ export function routeSummaryUsesAirOrSea(route: RouteCostSummary): boolean {
 }
 
 export const PFF_AIR_SEA_RULE_NOTE =
-  "Land zones work both ways, but air and sea legs are one-directional (departure → arrival). The payment route (receiver → sender) and delivery route (sender → receiver) each use air/sea legs only when a route actually runs in that direction.";
+  "Land zones work both ways, but air and sea legs are one-directional (departure → arrival). The payment route (buyer → seller) and delivery route (seller → buyer) each use air/sea legs only when a route actually runs in that direction.";
 
-export const PFF_PAYMENT_ROUTE_TITLE = "Payment route (receiver sets)";
+export const PFF_PAYMENT_ROUTE_TITLE = "Payment route (buyer sets)";
 
-export const PFF_GOODS_ROUTE_TITLE = "Delivery route (sender sets)";
+export const PFF_GOODS_ROUTE_TITLE = "Delivery route (seller sets)";
 
-export const PFF_PAYMENT_ROUTE_DIRECTION = "Receiver → sender";
+export const PFF_PAYMENT_ROUTE_DIRECTION = "Buyer → seller";
 
-export const PFF_GOODS_ROUTE_DIRECTION = "Sender → receiver";
+export const PFF_GOODS_ROUTE_DIRECTION = "Seller → buyer";
 
 export const PFF_DUAL_ROUTE_INTRO =
-  "The receiver sets how payment moves (receiver → sender). The sender sets how goods are delivered (sender → receiver). Transporters are notified only after both routes are selected.";
+  "The buyer sets how payment moves (buyer → seller). The seller sets how goods are delivered (seller → buyer). Drivers are notified only after both routes are selected.";
 
 export const PFF_PENDING_BOTH_ROUTES_NOTE =
-  "Select both the payment route and the delivery route. Transporters are notified only after both routes are chosen.";
+  "Select both the payment route and the delivery route. Drivers are notified only after both routes are chosen.";

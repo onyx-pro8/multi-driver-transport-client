@@ -1,6 +1,10 @@
-import type { DriverZone } from "./index";
+/**
+ * Participant roles. Internal names are kept; screens show the Draft names:
+ * driver = Driver, sender = Seller, receiver = Buyer, pitstop = Pit-Stop Storage Provider.
+ */
+export type UserRole = "admin" | "driver" | "sender" | "receiver" | "pitstop";
 
-export type UserRole = "admin" | "driver" | "sender" | "receiver";
+export type ParticipantRole = Exclude<UserRole, "admin">;
 
 export interface User {
   id: number;
@@ -14,6 +18,12 @@ export interface User {
   lng: number | null;
   trustworthiness: number;
   is_active: boolean;
+  /** Every participant type this account holds; `role` is the one in use. */
+  roles: UserRole[];
+  /** Signs in with Safe Zone Patrol. */
+  szp_linked: boolean;
+  /** False until a new Safe Zone Patrol account picks its participant types. */
+  roles_chosen: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -29,6 +39,21 @@ export interface AuthResponse extends AuthTokens {
   user: User;
 }
 
+export interface SzpLoginResponse extends AuthResponse {
+  /** Where to go next: the page the user started from, or /welcome to pick roles. */
+  redirect_to: string;
+}
+
+export interface ParticipantRolesRequest {
+  roles: ParticipantRole[];
+  active_role?: ParticipantRole;
+  company_name?: string;
+  phone?: string;
+  address?: string;
+  lat?: number | null;
+  lng?: number | null;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;
@@ -37,7 +62,7 @@ export interface LoginRequest {
 
 export interface RegisterRequest {
   full_name: string;
-  role: "driver" | "sender" | "receiver";
+  role: ParticipantRole;
   company_name?: string;
   phone: string;
   address?: string;
@@ -55,32 +80,3 @@ export interface ResetPasswordRequest {
   token: string;
   password: string;
 }
-
-export interface DriverDashboardStats {
-  role: "driver";
-  total_driver_zones: number;
-  available_zones: number;
-  total_h3_cells: number;
-  trustworthiness: number;
-  followers: number;
-  recent_zones: DriverZone[];
-}
-
-export interface SenderDashboardStats {
-  role: "sender";
-  order_counts: { submitted: number; delivering: number; received: number };
-  total_orders: number;
-  available_drivers: number;
-  available_receivers: number;
-}
-
-export interface ReceiverDashboardStats {
-  role: "receiver";
-  order_counts: { submitted: number; delivering: number; received: number };
-  total_orders: number;
-}
-
-export type DashboardStats =
-  | DriverDashboardStats
-  | SenderDashboardStats
-  | ReceiverDashboardStats;

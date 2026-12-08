@@ -39,7 +39,6 @@ import type {
   ReceiverSummary,
   UpdateDriverZoneRequest,
 } from "@/types";
-import type { DashboardStats } from "@/types/auth";
 
 export function convertLocations(payload: ConvertH3Request): Promise<ConvertH3Response> {
   return apiRequest<ConvertH3Response>("/api/h3/convert", {
@@ -95,12 +94,6 @@ export function polygonToCells(payload: {
   return apiRequest("/api/h3/polygon-to-cells", {
     method: "POST",
     body: JSON.stringify(payload),
-  });
-}
-
-export function getDashboardStats(): Promise<DashboardStats> {
-  return apiRequest<DashboardStats>("/api/dashboard/stats", {
-    cacheOptions: { ttlMs: TTL_DASHBOARD },
   });
 }
 

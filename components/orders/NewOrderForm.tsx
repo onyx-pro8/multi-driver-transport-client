@@ -76,7 +76,7 @@ export function NewOrderForm({ onCreated, onMessage }: Props) {
       .then(setReceivers)
       .catch((err) =>
         onMessage(
-          err instanceof Error ? err.message : "Failed to load receivers",
+          err instanceof Error ? err.message : "Failed to load buyers",
           "error",
         ),
       );
@@ -164,7 +164,7 @@ export function NewOrderForm({ onCreated, onMessage }: Props) {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!receiverId) {
-      onMessage("Pick a receiver from the list.", "error");
+      onMessage("Pick a buyer from the list.", "error");
       return;
     }
     const parsedPackages = parsePackageFormEntries(packages);
@@ -211,14 +211,14 @@ export function NewOrderForm({ onCreated, onMessage }: Props) {
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <Label>Destination receiver</Label>
+          <Label>Destination buyer</Label>
           <Select
             value={receiverId}
             onChange={(e) => setReceiverId(e.target.value)}
             required
           >
             <option value="" disabled>
-              Select a receiver…
+              Select a buyer…
             </option>
             {receivers.map((r) => (
               <option key={r.id} value={r.id}>
@@ -228,19 +228,19 @@ export function NewOrderForm({ onCreated, onMessage }: Props) {
           </Select>
         </div>
         <div>
-          <Label>Receiver phone (auto)</Label>
+          <Label>Buyer phone (auto)</Label>
           <Input
             value={selectedReceiver?.phone ?? ""}
             readOnly
-            placeholder="Pick a receiver above"
+            placeholder="Pick a buyer above"
           />
         </div>
         <div className="md:col-span-2">
-          <Label>Receiver billing address</Label>
+          <Label>Buyer billing address</Label>
           <Input
             value={receiverBillingAddress}
             onChange={(e) => setReceiverBillingAddress(e.target.value)}
-            placeholder="Billing address on file for this receiver"
+            placeholder="Billing address on file for this buyer"
             readOnly={!selectedReceiver}
           />
           <p className="text-xs text-muted-foreground mt-1">
@@ -291,7 +291,7 @@ export function NewOrderForm({ onCreated, onMessage }: Props) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="md:col-span-2">
-          <Label>Sender billing address</Label>
+          <Label>Seller billing address</Label>
           <Input
             value={senderBillingAddress}
             onChange={(e) => setSenderBillingAddress(e.target.value)}
@@ -342,7 +342,7 @@ export function NewOrderForm({ onCreated, onMessage }: Props) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <Label>Source / sender name</Label>
+          <Label>Source / seller name</Label>
           <Input
             value={sourceName}
             onChange={(e) => setSourceName(e.target.value)}
@@ -354,7 +354,7 @@ export function NewOrderForm({ onCreated, onMessage }: Props) {
           <Input
             value={sourceContact}
             onChange={(e) => setSourceContact(e.target.value)}
-            placeholder="Phone or email for the sender"
+            placeholder="Phone or email for the seller"
           />
         </div>
         <div>
@@ -429,8 +429,8 @@ export function NewOrderForm({ onCreated, onMessage }: Props) {
           disabled={!draftReady || previewLoading}
           title={
             draftReady
-              ? "Preview which transport zones link this pickup to the receiver"
-              : "Pick a receiver with coords and a pickup location first"
+              ? "Preview which transport zones link this pickup to the buyer"
+              : "Pick a buyer with coords and a pickup location first"
           }
         >
           {previewLoading ? (

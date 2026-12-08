@@ -357,14 +357,14 @@ export function RoleBasedMapView({
       return {
         lat: endpointCoords.pickup.lat,
         lng: endpointCoords.pickup.lng,
-        label: "At sender / awaiting pickup",
+        label: "At seller / awaiting pickup",
       };
     }
     if (activePosition === "receiver") {
       return {
         lat: endpointCoords.dropoff.lat,
         lng: endpointCoords.dropoff.lng,
-        label: "At receiver / delivered",
+        label: "At buyer / delivered",
       };
     }
 
@@ -407,10 +407,10 @@ export function RoleBasedMapView({
 
   const roleLabel =
     role === "sender"
-      ? "Producer view — route path and current delivery location"
+      ? "Seller view: the route and where the package is now"
       : role === "receiver"
-        ? "Receiver view — route path and current delivery location"
-        : "Transporter view — assigned route segments";
+        ? "Buyer view: the route and where the package is now"
+        : "Driver view: your legs of the route";
 
   if (initialLoading) {
     return (
@@ -455,7 +455,7 @@ export function RoleBasedMapView({
       {!selectedChain && !hasSelectedRoute(order) && (
         <p className="text-xs text-muted-foreground rounded-lg border border-border bg-muted/20 px-3 py-2">
           Pickup and delivery are shown on the map. Select a route for this shipment to see
-          the full multi-transporter path.
+          the full multi-driver path.
         </p>
       )}
       {!selectedChain && hasSelectedRoute(order) && (
@@ -474,8 +474,8 @@ export function RoleBasedMapView({
           savedZones={savedZones}
           endpointCoords={endpointCoords}
           endpointLabels={{
-            senderAddress: order.sender_address || "Sender",
-            receiverAddress: order.destination_address || "Receiver",
+            senderAddress: order.sender_address || "Seller",
+            receiverAddress: order.destination_address || "Buyer",
           }}
           currentLocation={currentLocation}
           defaultShowZones={false}
@@ -495,8 +495,8 @@ export function RoleBasedMapView({
           handoffMarkers={handoffMarkers}
           endpointCoords={endpointCoords}
           endpointLabels={{
-            senderAddress: order.sender_address || "Sender",
-            receiverAddress: order.destination_address || "Receiver",
+            senderAddress: order.sender_address || "Seller",
+            receiverAddress: order.destination_address || "Buyer",
           }}
           currentLocation={currentLocation}
           fitFocus="endpoints"

@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function RegisterPage() {
   return (
-    <AuthShell title="Create your account" subtitle="Start managing H3 driver zones for your fleet.">
+    <AuthShell title="Create your account" subtitle="Join as a Driver, Seller, Buyer or Pit-Stop Provider.">
       <RegisterForm />
     </AuthShell>
   );

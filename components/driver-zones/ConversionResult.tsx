@@ -42,7 +42,7 @@ export function ConversionResult({
   return (
     <Card className="h-full">
       <CardHeader>
-        <CardTitle>Conversion Result</CardTitle>
+        <CardTitle>Conversion result</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {!result && !error && (
@@ -61,7 +61,7 @@ export function ConversionResult({
         {result && (
           <>
             <CopyField
-              label="Pickup Cell Coordinates"
+              label="Pickup cell coordinates"
               value={`${result.pickup_center.lat.toFixed(6)}, ${result.pickup_center.lng.toFixed(6)}`}
             />
             <CopyField
@@ -74,7 +74,7 @@ export function ConversionResult({
                 <p className="font-semibold">{result.resolution}</p>
               </div>
               <div className="rounded-xl border border-border p-3">
-                <p className="text-xs text-muted-foreground">Cell Type</p>
+                <p className="text-xs text-muted-foreground">Cell type</p>
                 <p className="font-semibold">{result.cell_type}</p>
               </div>
             </div>

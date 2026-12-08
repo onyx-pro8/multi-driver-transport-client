@@ -1,4 +1,4 @@
-import { Shield, Truck, Send, Inbox, type LucideIcon } from "lucide-react";
+import { Shield, Truck, Store, ShoppingBasket, Warehouse, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types/auth";
 
@@ -12,30 +12,37 @@ const ROLE_META: Record<
   { label: string; tone: string; icon: LucideIcon; tooltip: string }
 > = {
   driver: {
-    label: "Transporter",
+    label: "Driver",
     tone:
-      "bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20",
+      "bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20",
     icon: Truck,
-    tooltip: "Operates transport zones and moves shipments.",
+    tooltip: "Defines a transport zone and carries packages for route segments.",
   },
   sender: {
-    label: "Sender",
+    label: "Seller",
     tone:
-      "bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20",
-    icon: Send,
-    tooltip: "Creates orders and ships to receivers.",
+      "bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 border border-brand-600/20",
+    icon: Store,
+    tooltip: "Posts items and sends orders through the driver network.",
   },
   receiver: {
-    label: "Receiver",
+    label: "Buyer",
     tone:
-      "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20",
-    icon: Inbox,
-    tooltip: "Accepts incoming deliveries.",
+      "bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20",
+    icon: ShoppingBasket,
+    tooltip: "Orders products and tracks deliveries.",
   },
-  admin: {
-    label: "Admin",
+  pitstop: {
+    label: "Pit-Stop Provider",
     tone:
       "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20",
+    icon: Warehouse,
+    tooltip: "Offers storage boxes where drivers hand over packages.",
+  },
+  admin: {
+    label: "System Admin",
+    tone:
+      "bg-charcoal/10 text-charcoal dark:bg-white/10 dark:text-white border border-charcoal/15 dark:border-white/15",
     icon: Shield,
     tooltip: "Full platform access.",
   },
@@ -77,4 +84,12 @@ export function RoleBadge({
 
 export function roleLabel(role: UserRole): string {
   return ROLE_META[role]?.label ?? role;
+}
+
+export function roleIcon(role: UserRole): LucideIcon {
+  return ROLE_META[role]?.icon ?? Shield;
+}
+
+export function roleDescription(role: UserRole): string {
+  return ROLE_META[role]?.tooltip ?? "";
 }

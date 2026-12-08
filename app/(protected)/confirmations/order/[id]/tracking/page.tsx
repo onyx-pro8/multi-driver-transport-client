@@ -13,7 +13,7 @@ export default function TransporterOrderTrackingRoutePage({ params }: Props) {
     <RoleGuard allow={["driver", "admin"]}>
       <DashboardShell
         title="Order tracking"
-        subtitle="Live route visualization with segment confirmation states."
+        subtitle="Where the package is, leg by leg"
       >
         {Number.isInteger(orderId) && orderId > 0 ? (
           <OrderTrackingPage orderId={orderId} audience="transporter" />

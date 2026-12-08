@@ -6,8 +6,8 @@ export default function Page() {
   return (
     <RoleGuard allow={["driver", "admin"]}>
       <DashboardShell
-        title="Driver-Zone Graph Builder"
-        subtitle="View how transport participant zones connect as a network through overlap and adjacency."
+        title="Zone graph"
+        subtitle="How driver zones connect"
       >
         <DriverZoneGraphPage />
       </DashboardShell>

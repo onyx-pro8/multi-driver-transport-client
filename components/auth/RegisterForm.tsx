@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { Building2, MapPin, Send, Truck, Inbox } from "lucide-react";
+import { Building2, Inbox, MapPin, Send, Truck, Warehouse } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { AddressSearchInput } from "@/components/ui/AddressSearchInput";
 import { Button } from "@/components/ui/button";
@@ -10,28 +10,37 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-type Role = "driver" | "sender" | "receiver";
+type Role = "driver" | "sender" | "receiver" | "pitstop";
 
 const ROLE_OPTIONS: { value: Role; label: string; description: string; icon: typeof Truck }[] = [
   {
     value: "driver",
-    label: "Transporter",
-    description: "I transport shipments and define coverage zones.",
+    label: "Driver",
+    description: "I carry packages across the zones I cover.",
     icon: Truck,
   },
   {
     value: "sender",
-    label: "Sender",
-    description: "I create orders for delivery to a receiver.",
+    label: "Seller",
+    description: "I sell goods and ship them to buyers.",
     icon: Send,
   },
   {
     value: "receiver",
-    label: "Receiver",
-    description: "I accept deliveries at my address.",
+    label: "Buyer",
+    description: "I order goods delivered to my address.",
     icon: Inbox,
   },
+  {
+    value: "pitstop",
+    label: "Pit-Stop Provider",
+    description: "I rent out storage boxes for hand-overs.",
+    icon: Warehouse,
+  },
 ];
+
+/** Sellers ship from, buyers receive at and Pit-Stop Providers store near their address. */
+const NEEDS_ADDRESS: Role[] = ["sender", "receiver", "pitstop"];
 
 export function RegisterForm() {
   const { register } = useAuth();
@@ -68,7 +77,7 @@ export function RegisterForm() {
       setError("Company name is required for drivers");
       return;
     }
-    if ((role === "sender" || role === "receiver") && !address.trim()) {
+    if (NEEDS_ADDRESS.includes(role) && !address.trim()) {
       setError("Address is required");
       return;
     }
@@ -93,7 +102,7 @@ export function RegisterForm() {
         email,
         password,
         ...(role === "driver" ? { company_name: companyName.trim() } : {}),
-        ...(role === "sender" || role === "receiver"
+        ...(NEEDS_ADDRESS.includes(role)
           ? {
               address: address.trim(),
               lat: latNum,
@@ -110,7 +119,7 @@ export function RegisterForm() {
   }
 
   const showCompany = role === "driver";
-  const showAddress = role === "sender" || role === "receiver";
+  const showAddress = NEEDS_ADDRESS.includes(role);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 animate-fade-in">
@@ -122,7 +131,7 @@ export function RegisterForm() {
 
       <div>
         <Label>I am a…</Label>
-        <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {ROLE_OPTIONS.map(({ value, label, description, icon: Icon }) => {
             const active = role === value;
             return (

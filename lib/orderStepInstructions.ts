@@ -66,26 +66,26 @@ const STEP_DETAILS: Record<WorkflowStepId, StepInstructionDetail> = {
     id: "awaiting_connect",
     label: "Awaiting connect",
     explanations: [
-      "The receiver created this shipment request.",
-      "The sender must review and accept it before any routes can be built.",
-      "Transporters are not involved until the order is accepted.",
+      "The buyer created this shipment request.",
+      "The seller must review and accept it before any routes can be built.",
+      "Drivers are not involved until the order is accepted.",
     ],
   },
   select_route: {
     id: "select_route",
     label: "Select preferred route",
     explanations: [
-      "The sender has accepted the order.",
-      "Available multi-transporter routes and costs can be compared on the Routes page.",
+      "The seller has accepted the order.",
+      "Available multi-driver routes and costs can be compared on the Routes page.",
       "For PFF (advanced payment), a payment route and a goods route are chosen separately.",
     ],
   },
   transporter_confirm: {
     id: "transporter_confirm",
-    label: "Transporter confirmation",
+    label: "Driver confirmation",
     explanations: [
       "A preferred route has been selected.",
-      "Each transporter on that route must accept their segment.",
+      "Each driver on that route must accept their segment.",
       "Delivery tracking does not start until every segment is accepted.",
     ],
   },
@@ -93,17 +93,17 @@ const STEP_DETAILS: Record<WorkflowStepId, StepInstructionDetail> = {
     id: "confirmed",
     label: "Route confirmed",
     explanations: [
-      "All transporters accepted the selected route.",
+      "All drivers accepted the selected route.",
       "The package is not moving yet — someone must send a pickup request first.",
-      "On standard orders the sender marks pick ready; on PFF the receiver marks payment pickup available.",
+      "On standard orders the seller marks pick ready; on PFF the buyer marks payment pickup available.",
     ],
   },
   pick_ready: {
     id: "pick_ready",
     label: "Pick ready",
     explanations: [
-      "Pickup is available, so transporters may collect the package.",
-      "The first transporter on the route should mark their segment as picked up.",
+      "Pickup is available, so drivers may collect the package.",
+      "The first driver on the route should mark their segment as picked up.",
       "Progress continues on the Tracking page as each segment updates.",
     ],
   },
@@ -111,8 +111,8 @@ const STEP_DETAILS: Record<WorkflowStepId, StepInstructionDetail> = {
     id: "picked_up",
     label: "Picked up",
     explanations: [
-      "The first transporter collected the package (or payment package on PFF).",
-      "Later transporters mark their leg in transit as the chain continues.",
+      "The first driver collected the package (or payment package on PFF).",
+      "Later drivers mark their leg in transit as the chain continues.",
       "Follow handoffs on the Tracking page map.",
     ],
   },
@@ -120,18 +120,18 @@ const STEP_DETAILS: Record<WorkflowStepId, StepInstructionDetail> = {
     id: "in_transit",
     label: "In transit",
     explanations: [
-      "The shipment is moving through the multi-transporter chain.",
+      "The shipment is moving through the multi-driver chain.",
       "Each segment hands off to the next covering zone.",
-      "When it arrives, the receiver confirms delivery on the Orders page.",
+      "When it arrives, the buyer confirms delivery on the Orders page.",
     ],
   },
   payment_delivered: {
     id: "payment_delivered",
     label: "Payment delivered",
     explanations: [
-      "Payment reached the producer (sender) on the PFF payment route.",
-      "The sender must mark goods ready before the return goods route can start.",
-      "Goods transporters wait until goods are marked ready.",
+      "Payment reached the producer (seller) on the PFF payment route.",
+      "The seller must mark goods ready before the return goods route can start.",
+      "Goods drivers wait until goods are marked ready.",
     ],
   },
   goods_ready: {
@@ -139,14 +139,14 @@ const STEP_DETAILS: Record<WorkflowStepId, StepInstructionDetail> = {
     label: "Goods ready",
     explanations: [
       "The producer marked the goods package ready for return pickup.",
-      "Goods-route transporters can now pick up and deliver to the receiver.",
+      "Goods-route drivers can now pick up and deliver to the buyer.",
     ],
   },
   delivered: {
     id: "delivered",
     label: "Delivered",
     explanations: [
-      "Shipment completed — the package was received by the receiver.",
+      "Shipment completed — the package was received by the buyer.",
       "No further delivery actions are required.",
     ],
   },
@@ -154,7 +154,7 @@ const STEP_DETAILS: Record<WorkflowStepId, StepInstructionDetail> = {
     id: "rejected",
     label: "Rejected",
     explanations: [
-      "The sender rejected this shipment request.",
+      "The seller rejected this shipment request.",
       "Routes and delivery tracking do not apply to rejected orders.",
     ],
   },
@@ -208,7 +208,7 @@ function hasAnyRouteSelected(order: OrderLikeForInstructions, isPff: boolean): b
 function deriveCurrentStepId(order: OrderLikeForInstructions, isPff: boolean): WorkflowStepId {
   const status = order.tracking_status;
 
-  if (status === "REJECTED") return "rejected";
+  if (status === "REJECTED" || status === "CANCELLED") return "rejected";
   if (status === "AWAITING_CONNECT") return "awaiting_connect";
   if (status === "DELIVERED") return "delivered";
 
@@ -261,27 +261,27 @@ function buildCurrentAndNext(
   isPff: boolean,
   stepId: WorkflowStepId
 ): Pick<OrderStepGuidance, "currentStatus" | "nextStatus" | "waitingForYou"> {
-  const receiver = partyName(order.receiver_name, "Receiver");
-  const sender = partyName(order.sender_name, "Sender");
+  const receiver = partyName(order.receiver_name, "Buyer");
+  const sender = partyName(order.sender_name, "Seller");
   const gates = actionOrder(order);
   const r = role === "admin" ? null : role;
 
   switch (stepId) {
     case "rejected":
       return {
-        currentStatus: `The sender (${sender}) rejected this shipment request from ${receiver}. No delivery will run for this order.`,
+        currentStatus: `The seller (${sender}) rejected this shipment request from ${receiver}. No delivery will run for this order.`,
         nextStatus:
-          "No next step. The receiver can create a new shipment request on the Orders page if needed.",
+          "No next step. The buyer can create a new shipment request on the Orders page if needed.",
         waitingForYou: null,
       };
 
     case "awaiting_connect":
       return {
-        currentStatus: `The receiver (${receiver}) created the order and is waiting for the sender to accept it.`,
-        nextStatus: `The sender (${sender}) should review and accept the ${receiver} order on the Orders page. Until it is accepted, routes cannot be compared or selected.`,
+        currentStatus: `The buyer (${receiver}) created the order and is waiting for the seller to accept it.`,
+        nextStatus: `The seller (${sender}) should review and accept the ${receiver} order on the Orders page. Until it is accepted, routes cannot be compared or selected.`,
         waitingForYou:
           r === "sender" || role === "admin"
-            ? "WAITING FOR YOU TO REVIEW AND ACCEPT THIS ORDER"
+            ? "Waiting for you to review and accept this order"
             : null,
       };
 
@@ -291,7 +291,7 @@ function buildCurrentAndNext(
         const goodsRejected = order.goods_route_selection_status === "rejected";
         if (paymentRejected || goodsRejected) {
           return {
-            currentStatus: `A transporter rejected ${
+            currentStatus: `A driver rejected ${
               paymentRejected && goodsRejected
                 ? "the payment and goods routes"
                 : paymentRejected
@@ -310,37 +310,37 @@ function buildCurrentAndNext(
             waitingForYou:
               (paymentRejected && (r === "receiver" || role === "admin")) ||
               (goodsRejected && (r === "sender" || role === "admin"))
-                ? "WAITING FOR YOU TO RESELECT THE REJECTED ROUTE ON ROUTES PAGE"
+                ? "Waiting for you to reselect the rejected route on the Routes page"
                 : null,
           };
         }
         return {
-          currentStatus: `The sender (${sender}) accepted the order. This is a PFF (advanced payment) shipment, so payment and goods routes still need to be chosen.`,
+          currentStatus: `The seller (${sender}) accepted the order. This is a PFF (advanced payment) shipment, so payment and goods routes still need to be chosen.`,
           nextStatus: `${receiver} should select the payment route, and ${sender} should select the goods route, on the Routes page. Delivery cannot start until both routes are chosen and confirmed.`,
           waitingForYou:
             r === "receiver" || role === "admin"
-              ? "WAITING FOR YOU TO SELECT THE PAYMENT ROUTE ON ROUTES PAGE"
+              ? "Waiting for you to select the payment route on the Routes page"
               : r === "sender"
-                ? "WAITING FOR YOU TO SELECT THE GOODS ROUTE ON ROUTES PAGE"
+                ? "Waiting for you to select the goods route on the Routes page"
                 : null,
         };
       }
       if (order.route_selection_status === "rejected") {
         return {
-          currentStatus: `A transporter rejected the selected route for ${receiver}'s order.`,
-          nextStatus: `The sender (${sender}) should open the Routes page and select a different route (or reselect the same one) so transporters can be asked again.`,
+          currentStatus: `A driver rejected the selected route for ${receiver}'s order.`,
+          nextStatus: `The seller (${sender}) should open the Routes page and select a different route (or reselect the same one) so drivers can be asked again.`,
           waitingForYou:
             r === "sender" || role === "admin"
-              ? "WAITING FOR YOU TO RESELECT A ROUTE ON ROUTES PAGE"
+              ? "Waiting for you to reselect a route on the Routes page"
               : null,
         };
       }
       return {
-        currentStatus: `The sender (${sender}) accepted the order from ${receiver}. No preferred route has been selected yet.`,
-        nextStatus: `The sender (${sender}) should open the Routes page, compare route costs, and select the goods route for this order.`,
+        currentStatus: `The seller (${sender}) accepted the order from ${receiver}. No preferred route has been selected yet.`,
+        nextStatus: `The seller (${sender}) should open the Routes page, compare route costs, and select the goods route for this order.`,
         waitingForYou:
           r === "sender" || role === "admin"
-            ? "WAITING FOR YOU TO SELECT THE GOODS ROUTE ON ROUTES PAGE"
+            ? "Waiting for you to select the goods route on the Routes page"
             : null,
       };
 
@@ -349,11 +349,11 @@ function buildCurrentAndNext(
         ? ` (“${order.selected_route_label.trim()}”)`
         : "";
       return {
-        currentStatus: `A preferred route${routeHint} was selected for ${receiver}'s order. Transporter confirmation is still required on one or more segments.`,
+        currentStatus: `A preferred route${routeHint} was selected for ${receiver}'s order. Driver confirmation is still required on one or more segments.`,
         nextStatus:
-          "Each transporter on the selected route should open Confirmations (or My shipments) and accept their segment. After every segment is accepted, the route becomes fully confirmed.",
+          "Each driver on the selected route should open Confirmations (or My shipments) and accept their segment. After every segment is accepted, the route becomes fully confirmed.",
         waitingForYou:
-          r === "driver" ? "WAITING FOR YOU TO CONFIRM YOUR SEGMENT" : null,
+          r === "driver" ? "Waiting for you to confirm your segment" : null,
       };
     }
 
@@ -361,31 +361,31 @@ function buildCurrentAndNext(
       if (isPff) {
         return {
           currentStatus: `Both payment and goods routes are confirmed for ${receiver}'s PFF order. Pickup has not been requested yet.`,
-          nextStatus: `The receiver (${receiver}) should mark payment pickup available on the Orders page (or Tracking page) so payment-route transporters can collect the payment package.`,
+          nextStatus: `The buyer (${receiver}) should mark payment pickup available on the Orders page (or Tracking page) so payment-route drivers can collect the payment package.`,
           waitingForYou:
             canReceiverMarkPickReadyForPff(gates) && (r === "receiver" || role === "admin")
-              ? "WAITING FOR YOU TO SEND PAYMENT PICKUP REQUEST"
+              ? "Waiting for you to send payment pickup request"
               : null,
         };
       }
       return {
-        currentStatus: `All transporters confirmed the route for ${receiver}'s order. The package is ready for a pickup request, but pickup has not been sent yet.`,
-        nextStatus: `The sender (${sender}) should mark “Pick ready” on the Orders page when the package is available for the first transporter to collect.`,
+        currentStatus: `All drivers confirmed the route for ${receiver}'s order. The package is ready for a pickup request, but pickup has not been sent yet.`,
+        nextStatus: `The seller (${sender}) should mark “Pick ready” on the Orders page when the package is available for the first driver to collect.`,
         waitingForYou:
           canMarkPickReady(gates) && (r === "sender" || role === "admin")
-            ? "WAITING FOR YOU TO SEND PICKUP REQUEST"
+            ? "Waiting for you to send pickup request"
             : null,
       };
 
     case "pick_ready":
       return {
         currentStatus: isPff
-          ? `Payment pickup is available for ${receiver}'s order. Transporters on the payment route can collect the payment package.`
-          : `Pickup is available for ${receiver}'s order. The first transporter can collect the package from ${sender}.`,
+          ? `Payment pickup is available for ${receiver}'s order. Drivers on the payment route can collect the payment package.`
+          : `Pickup is available for ${receiver}'s order. The first driver can collect the package from ${sender}.`,
         nextStatus:
-          "The first transporter should update their segment to “Picked up” on Confirmations / My shipments. Later transporters then mark their legs in transit.",
+          "The first driver should update their segment to “Picked up” on Confirmations / My shipments. Later drivers then mark their legs in transit.",
         waitingForYou:
-          r === "driver" ? "WAITING FOR YOU TO UPDATE YOUR SEGMENT STATUS" : null,
+          r === "driver" ? "Waiting for you to update your segment status" : null,
       };
 
     case "picked_up":
@@ -395,14 +395,14 @@ function buildCurrentAndNext(
           : `The package was picked up from ${sender} and is moving toward ${receiver}.`,
         nextStatus: isPff
           ? canReceiverNotifyPaymentPickedUp(gates)
-            ? `The receiver (${receiver}) should notify the producer that payment was collected (Orders page), then transporters continue until payment is delivered.`
-            : "Transporters should keep updating segment status until payment is delivered to the producer."
-          : "Transporters should keep updating each segment until the package is in transit to the receiver.",
+            ? `The buyer (${receiver}) should notify the producer that payment was collected (Orders page), then drivers continue until payment is delivered.`
+            : "Drivers should keep updating segment status until payment is delivered to the producer."
+          : "Drivers should keep updating each segment until the package is in transit to the buyer.",
         waitingForYou:
           canReceiverNotifyPaymentPickedUp(gates) && (r === "receiver" || role === "admin")
-            ? "WAITING FOR YOU TO NOTIFY PRODUCER OF PAYMENT PICKUP"
+            ? "Waiting for you to tell the seller the payment was picked up"
             : r === "driver"
-              ? "WAITING FOR YOU TO UPDATE YOUR SEGMENT STATUS"
+              ? "Waiting for you to update your segment status"
               : null,
       };
 
@@ -410,25 +410,25 @@ function buildCurrentAndNext(
       return {
         currentStatus: isPff
           ? `Payment or goods for ${receiver}'s order are in transit on their confirmed routes.`
-          : `The package for ${receiver}'s order is in transit through the multi-transporter chain.`,
+          : `The package for ${receiver}'s order is in transit through the multi-driver chain.`,
         nextStatus: canMarkDelivered(gates)
-          ? `The receiver (${receiver}) should confirm “Delivered” on the Orders page (or Tracking page) when the package arrives.`
-          : "Continue watching Tracking until the final handoff. The receiver confirms delivery after arrival.",
+          ? `The buyer (${receiver}) should confirm “Delivered” on the Orders page (or Tracking page) when the package arrives.`
+          : "Continue watching Tracking until the final handoff. The buyer confirms delivery after arrival.",
         waitingForYou:
           canMarkDelivered(gates) && (r === "receiver" || role === "admin")
-            ? "WAITING FOR YOU TO CONFIRM DELIVERY"
+            ? "Waiting for you to confirm delivery"
             : r === "driver"
-              ? "WAITING FOR YOU TO UPDATE YOUR SEGMENT STATUS"
+              ? "Waiting for you to update your segment status"
               : null,
       };
 
     case "payment_delivered":
       return {
         currentStatus: `Payment was delivered to the producer (${sender}). Goods for ${receiver} are not ready for return pickup yet.`,
-        nextStatus: `The sender (${sender}) should mark “Goods ready” on the Orders page so the goods-route transporters can start the return delivery to ${receiver}.`,
+        nextStatus: `The seller (${sender}) should mark “Goods ready” on the Orders page so the goods-route drivers can start the return delivery to ${receiver}.`,
         waitingForYou:
           canSenderMarkGoodsReadyForPff(gates) && (r === "sender" || role === "admin")
-            ? "WAITING FOR YOU TO MARK GOODS READY"
+            ? "Waiting for you to mark goods ready"
             : null,
       };
 
@@ -436,14 +436,14 @@ function buildCurrentAndNext(
       return {
         currentStatus: `Goods are ready at ${sender}. The goods route can now run toward ${receiver}.`,
         nextStatus:
-          "Goods-route transporters should pick up and move the package to the receiver. The receiver confirms delivery when it arrives.",
+          "Goods-route drivers should pick up and move the package to the buyer. The buyer confirms delivery when it arrives.",
         waitingForYou:
-          r === "driver" ? "WAITING FOR YOU TO UPDATE YOUR SEGMENT STATUS" : null,
+          r === "driver" ? "Waiting for you to update your segment status" : null,
       };
 
     case "delivered":
       return {
-        currentStatus: `This shipment is complete. The package was delivered to the receiver (${receiver}).`,
+        currentStatus: `This shipment is complete. The package was delivered to the buyer (${receiver}).`,
         nextStatus: "No next step. You can review history on the Tracking page if needed.",
         waitingForYou: null,
       };

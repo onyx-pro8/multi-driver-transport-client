@@ -126,7 +126,7 @@ export function RoutesAnnounceCard({
         tracking_status: updated.tracking_status,
         pickup_ready_at: updated.pickup_ready_at,
       });
-      onMessageRef.current?.("Pickup available sent to transporters.");
+      onMessageRef.current?.("Pickup available sent to drivers.");
       await loadLight();
     } catch (err) {
       onMessageRef.current?.(
@@ -160,7 +160,7 @@ export function RoutesAnnounceCard({
         <p className="text-sm text-muted-foreground">
           {isPff
             ? PFF_DUAL_ROUTE_INTRO
-            : "Compare estimated costs, pick the goods route, then transporters are notified."}
+            : "Compare estimated costs, pick the goods route, then drivers are notified."}
         </p>
       </CardHeader>
       <CardContent className="space-y-4 pt-0">
@@ -211,7 +211,7 @@ export function RoutesAnnounceCard({
           <div className="rounded-lg border border-violet-500/40 bg-background px-3 py-2.5 space-y-2">
             <p className="text-sm font-medium">Both routes confirmed</p>
             <p className="text-xs text-muted-foreground">
-              Notify transporters when the payment package is ready for pickup.
+              Notify drivers when the payment package is ready for pickup.
             </p>
             {canPickup && (
               <Button

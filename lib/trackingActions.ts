@@ -137,12 +137,12 @@ export function segmentActionBlockedReason(item: TransporterConfirmationItem): s
       return "Payment delivered — waiting for the producer to mark goods ready.";
     }
     if (!item.pickup_ready_at) {
-      return "Waiting for the receiver to mark payment pickup available.";
+      return "Waiting for the buyer to mark payment pickup available.";
     }
   }
 
   if (item.leg_phase === "payment" && item.leg_status === "not_started" && !item.pickup_ready_at) {
-    return "Waiting for the receiver to mark payment pickup available.";
+    return "Waiting for the buyer to mark payment pickup available.";
   }
 
   if (item.leg_status !== "not_started") return null;
@@ -173,7 +173,7 @@ export function pffHandoffRoleLabel(
     return "Producer handoff — deliver payment, then collect goods on the return leg";
   }
   if (role === "goods_pickup") {
-    return "Producer handoff — same transporter collects goods after payment delivery";
+    return "Producer handoff — same driver collects goods after payment delivery";
   }
   return null;
 }

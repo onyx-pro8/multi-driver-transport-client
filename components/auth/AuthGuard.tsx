@@ -5,15 +5,19 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  // A new Safe Zone Patrol account must pick its participant types first.
+  const needsRoles = Boolean(user && user.roles_chosen === false && !pathname.startsWith("/welcome"));
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
       router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
+    } else if (!isLoading && needsRoles) {
+      router.replace(`/welcome?next=${encodeURIComponent(pathname)}`);
     }
-  }, [isLoading, isAuthenticated, router, pathname]);
+  }, [isLoading, isAuthenticated, needsRoles, router, pathname]);
 
   if (isLoading) {
     return (
@@ -26,7 +30,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!isAuthenticated) return null;
+  if (!isAuthenticated || needsRoles) return null;
 
   return <>{children}</>;
 }

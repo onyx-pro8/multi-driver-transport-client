@@ -183,7 +183,7 @@ export function RegionalPricingCard() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Regional defaults for system pricing (e.g. minimum wage per region). Transporters
+        Regional defaults for system pricing (e.g. minimum wage per region). Drivers
         on <span className="font-medium text-foreground">system pricing</span> inherit these
         unless they override per zone.
       </p>

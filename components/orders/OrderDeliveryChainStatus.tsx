@@ -52,8 +52,8 @@ export function OrderDeliveryChainStatus({
   goodsReadyAt = null,
   paymentMethod,
   routeConfirmed = false,
-  senderLabel = "Sender",
-  receiverLabel = "Receiver",
+  senderLabel = "Seller",
+  receiverLabel = "Buyer",
   highlightSegmentIds = [],
   className,
 }: Props) {
@@ -154,7 +154,7 @@ export function OrderDeliveryChainStatus({
                           className={cn(
                             "relative z-[1] h-5 w-5 shrink-0 rounded-full border-2 transition-colors",
                             DELIVERY_NODE_COLORS[node.phase],
-                            node.phase === "current" && "shadow-[0_0_0_3px_rgba(37,99,235,0.35)]"
+                            node.phase === "current" && "shadow-[0_0_0_3px_rgba(35,134,54,0.35)]"
                           )}
                           title={node.label}
                         />
@@ -282,7 +282,7 @@ function LegendDot({ className, label }: { className: string; label: string }) {
           className={cn(
             "relative z-[1] h-2.5 w-2.5 rounded-full border-2",
             className,
-            isCurrent && "shadow-[0_0_0_2px_rgba(37,99,235,0.35)]"
+            isCurrent && "shadow-[0_0_0_2px_rgba(35,134,54,0.35)]"
           )}
         />
       </span>

@@ -226,7 +226,7 @@ export function TransporterOrdersPanel() {
         highlightSegmentIds={detailSegmentIds}
         counterpartyLabel={
           detailOrder
-            ? `${detailOrder.sender_name || "Sender"} → ${detailOrder.receiver_name || "Receiver"}`
+            ? `${detailOrder.sender_name || "Seller"} → ${detailOrder.receiver_name || "Buyer"}`
             : ""
         }
         onClose={() => {

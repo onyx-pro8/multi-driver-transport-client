@@ -19,7 +19,7 @@ export function ReceiversPage() {
       const data = await listReceivers();
       setReceivers(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load receivers");
+      setError(err instanceof Error ? err.message : "Failed to load buyers");
     } finally {
       setLoading(false);
     }
@@ -44,7 +44,7 @@ export function ReceiversPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Inbox className="h-4 w-4" /> Receivers ({receivers.length})
+            <Inbox className="h-4 w-4" /> Buyers ({receivers.length})
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -61,7 +61,7 @@ export function ReceiversPage() {
           {loading ? (
             <div className="py-8 text-center text-sm text-muted-foreground">Loading…</div>
           ) : filtered.length === 0 ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">No receivers found.</div>
+            <div className="py-8 text-center text-sm text-muted-foreground">No buyers found.</div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filtered.map((r) => (

@@ -306,7 +306,7 @@ export function OrderGraphMap({ graph, height = 480 }: Props) {
                 <Tooltip direction="top" offset={[0, -6]}>
                   <div>
                     <div className="graph-tooltip-title">
-                      {node.node_type === "sender" ? "Sender" : "Receiver"}
+                      {node.node_type === "sender" ? "Seller" : "Buyer"}
                     </div>
                     <div className="graph-tooltip-sub">{(node as { label: string }).label}</div>
                   </div>
@@ -318,10 +318,10 @@ export function OrderGraphMap({ graph, height = 480 }: Props) {
 
       <div className="absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-border bg-card/95 backdrop-blur px-3 py-2 text-[11px] shadow-card">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-full" style={{ background: PICKUP }} /> Sender
+          <span className="inline-block h-3 w-3 rounded-full" style={{ background: PICKUP }} /> Seller
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-full" style={{ background: DELIVERY }} /> Receiver
+          <span className="inline-block h-3 w-3 rounded-full" style={{ background: DELIVERY }} /> Buyer
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-3 w-4 rounded-sm" style={{ background: "rgba(59,130,246,0.3)", border: `1px solid ${REACHABLE}` }} /> Reachable zone

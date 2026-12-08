@@ -34,7 +34,7 @@ export function ScheduleInactiveNotice({ zones, className, emphasized }: Props) 
         <div className="space-y-1">
           <p className="font-medium">Zones closed at this date &amp; time</p>
           <p className="text-xs opacity-90">
-            These transporters cover this shipment but are <strong>not available now</strong>.
+            These drivers cover this shipment but are <strong>not available now</strong>.
             Routes only use zones that are open right now — try another time or wait for their
             operating window.
           </p>

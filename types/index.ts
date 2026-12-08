@@ -1,3 +1,4 @@
+import type { TimeSlot, Temperature } from "./mdtms";
 export interface ConvertH3Request {
   pickup_lat: number;
   pickup_lng: number;
@@ -83,6 +84,18 @@ export interface UpdatePricingRegionRequest {
   currency?: Currency;
 }
 
+/** The Pit-Stop where a zone's driver hands packages over. */
+export interface ZonePitStop {
+  id: number;
+  name: string;
+  company_name: string;
+  address: string;
+  lat: number | null;
+  lng: number | null;
+  temperature: Temperature;
+  status: string;
+}
+
 export interface DriverZone {
   id: number;
   owner_user_id: number;
@@ -134,6 +147,16 @@ export interface DriverZone {
   effective_cost_per_hour?: number | null;
   available: boolean;
   trust_payment_forwarder: boolean;
+  /** Draft zone settings. */
+  time_slots: TimeSlot[];
+  cooler_available: boolean;
+  max_length_in: number | null;
+  max_width_in: number | null;
+  max_depth_in: number | null;
+  max_weight_lbs: number | null;
+  pitstop_storage_id: number | null;
+  pitstop_auto: boolean;
+  pitstop: ZonePitStop | null;
   driver_trustworthiness?: number;
   /** True when the zone schedule is complete and current time is within the window. */
   schedule_active?: boolean;
@@ -174,6 +197,15 @@ export interface CreateDriverZoneRequest {
   pricing_region_id?: number | null;
   available: boolean;
   trust_payment_forwarder: boolean;
+  /** Draft zone settings. */
+  time_slots?: TimeSlot[];
+  cooler_available?: boolean;
+  max_length_in?: number | null;
+  max_width_in?: number | null;
+  max_depth_in?: number | null;
+  max_weight_lbs?: number | null;
+  pitstop_storage_id?: number | null;
+  pitstop_auto?: boolean;
 }
 
 export interface UpdateDriverZoneRequest {
@@ -210,6 +242,15 @@ export interface UpdateDriverZoneRequest {
   pricing_region_id?: number | null;
   available?: boolean;
   trust_payment_forwarder?: boolean;
+  /** Draft zone settings. */
+  time_slots?: TimeSlot[];
+  cooler_available?: boolean;
+  max_length_in?: number | null;
+  max_width_in?: number | null;
+  max_depth_in?: number | null;
+  max_weight_lbs?: number | null;
+  pitstop_storage_id?: number | null;
+  pitstop_auto?: boolean;
 }
 
 export type CellInputMode = "draw" | "manual" | "geofence";
@@ -225,7 +266,40 @@ export interface MapMarker {
 
 export type OrderStatus = "submitted" | "delivering" | "received";
 
+/** Set on orders placed from a seller's listing. */
+export interface OrderProduct {
+  product_id: number | null;
+  name: string;
+  unit: string;
+  category: string | null;
+  image_url: string | null;
+  quantity: number;
+  unit_price: number | null;
+  goods_total: number | null;
+  currency: string;
+}
+
+/** Whether the goods money was received (Draft: Review Payment). */
+export type OrderPaymentStatus = "unpaid" | "paid" | "refunded";
+
 export interface Order {
+  product?: OrderProduct | null;
+  delivery_date?: string | null;
+  delivery_slot?: TimeSlot | null;
+  temperature?: Temperature | null;
+  payment_status?: OrderPaymentStatus;
+  /** Pit-Stop storage charged when a package waited for the next driver. */
+  storage_fee?: number;
+  /** When the seller or admin recorded the goods payment, and any refund. */
+  paid_at?: string | null;
+  refunded_at?: string | null;
+  payment_note?: string | null;
+  stock_held?: boolean;
+  cancelled_at?: string | null;
+  cancel_reason?: string | null;
+  /** Only admins see deleted orders: when it was deleted, and why. */
+  deleted_at?: string | null;
+  delete_reason?: string | null;
   id: number;
   sender_user_id: number;
   receiver_user_id: number;
@@ -944,6 +1018,8 @@ export interface OrderRouteCostComparison {
   is_payment_route_complete?: boolean;
   is_goods_route_complete?: boolean;
   gap?: OrderDraftGap | null;
+  /** Drivers who said no to this order; routes through them cannot be chosen. */
+  declined_drivers?: import("./inbox").DeclinedDriver[];
 }
 
 export interface TransporterQuoteRequest {
@@ -1108,7 +1184,8 @@ export type TrackingStatus =
   | "PICKED_UP"
   | "IN_TRANSIT"
   | "PAYMENT_DELIVERED"
-  | "DELIVERED";
+  | "DELIVERED"
+  | "CANCELLED";
 
 export interface OrderStatusHistoryEntry {
   id: number;
@@ -1190,6 +1267,10 @@ export type NotificationType =
   | "segment_in_transit"
   | "delivered"
   | "zone_created"
+  | "pitstop_review"
+  | "pitstop_status"
+  | "payment"
+  | "rating"
   | "general";
 
 export interface UserNotification {
@@ -1198,6 +1279,8 @@ export interface UserNotification {
   type: NotificationType;
   title: string;
   body: string;
+  /** Page to open when the notification is not about an order. */
+  link?: string | null;
   read_at: string | null;
   created_at: string;
 }

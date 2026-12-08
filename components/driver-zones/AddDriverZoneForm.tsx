@@ -38,6 +38,12 @@ import {
 } from "@/types";
 
 import { H3MapView } from "@/components/map/H3MapViewDynamic";
+import {
+  ZoneDraftSettings,
+  draftFromZone,
+  draftToPayload,
+  type ZoneDraftValue,
+} from "./ZoneDraftSettings";
 
 /** Default map height on the driver zone create/edit form (px). */
 export const DRIVER_ZONE_FORM_MAP_HEIGHT = 520;
@@ -141,6 +147,7 @@ export function AddDriverZoneForm({
   const [bookingFeeRate, setBookingFeeRate] = useState(DEFAULT_BOOKING_FEE_RATE);
   const [available, setAvailable] = useState(true);
   const [trustForwarder, setTrustForwarder] = useState(false);
+  const [draftSettings, setDraftSettings] = useState<ZoneDraftValue>(() => draftFromZone(null));
   const [manualText, setManualText] = useState("");
   const [saving, setSaving] = useState(false);
   /**
@@ -222,6 +229,7 @@ export function AddDriverZoneForm({
       setCurrency(editingZone.currency ?? "USD");
       setAvailable(editingZone.available ?? true);
       setTrustForwarder(editingZone.trust_payment_forwarder ?? false);
+      setDraftSettings(draftFromZone(editingZone));
       setDepartureHub(editingZone.departure_hub);
       setArrivalHub(editingZone.arrival_hub);
       setDepartureTime(editingZone.departure_time ?? "");
@@ -389,6 +397,7 @@ export function AddDriverZoneForm({
     setCurrency("USD");
     setAvailable(true);
     setTrustForwarder(false);
+    setDraftSettings(draftFromZone(null));
     setMode("draw");
     setAutoResolution(true);
     setDepartureHub(null);
@@ -468,6 +477,14 @@ export function AddDriverZoneForm({
         );
         return;
       }
+    }
+
+    let draftFields: ReturnType<typeof draftToPayload>;
+    try {
+      draftFields = draftToPayload(draftSettings, isHubRoute);
+    } catch (err) {
+      onMessage(err instanceof Error ? err.message : "Check the delivery settings.", "error");
+      return;
     }
 
     const finalZoneName = zoneName.trim() || `${driverName.trim()} Zone`;
@@ -574,6 +591,7 @@ export function AddDriverZoneForm({
           currency,
           available,
           trust_payment_forwarder: trustForwarder,
+          ...draftFields,
         }
       : {
           driver_name: driverName.trim(),
@@ -589,6 +607,7 @@ export function AddDriverZoneForm({
           currency,
           available,
           trust_payment_forwarder: trustForwarder,
+          ...draftFields,
           ...(mode === "geofence"
             ? { boundary, h3_cells: undefined }
             : { h3_cells: selectedCells, boundary: null }),
@@ -640,7 +659,7 @@ export function AddDriverZoneForm({
         <form onSubmit={handleSubmit} className="grid grid-cols-1 xl:grid-cols-2 gap-6">
           <div className="space-y-4">
             <div>
-              <Label>Driver Name</Label>
+              <Label>Driver name</Label>
               <Input
                 placeholder="e.g. Your fleet driver name"
                 value={driverName}
@@ -1019,6 +1038,16 @@ export function AddDriverZoneForm({
                 Trust payment forwarder
               </label>
             </div>
+
+            <ZoneDraftSettings
+              value={draftSettings}
+              onChange={setDraftSettings}
+              boundary={boundary}
+              cells={selectedCells}
+              isHubRoute={isHubRoute}
+              zone={editingZone}
+              currency={currency}
+            />
 
             {isHubRoute ? (
               <div className="space-y-4 rounded-xl border border-border p-4 bg-muted/30">

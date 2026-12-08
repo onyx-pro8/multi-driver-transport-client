@@ -67,7 +67,7 @@ export function ReceiverNewOrderModal({ open, onClose, onCreated, onMessage }: P
               </h2>
             </div>
             <p className="text-sm text-muted-foreground">
-              Choose a sender, describe your order, and submit. They will review before routes are
+              Choose a seller, describe your order, and submit. They will review before routes are
               connected.
             </p>
           </div>

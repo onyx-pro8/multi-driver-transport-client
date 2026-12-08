@@ -42,6 +42,8 @@ const TRACKING_STATUS_STYLES: Record<TrackingStatus, string> = {
     "bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20",
   DELIVERED:
     "bg-green-500/10 text-green-700 dark:text-green-300 border border-green-500/20",
+  CANCELLED:
+    "bg-zinc-500/10 text-zinc-600 dark:text-zinc-300 border border-zinc-500/20",
 };
 
 const TRACKING_STATUS_LABEL: Record<TrackingStatus, string> = {
@@ -55,6 +57,7 @@ const TRACKING_STATUS_LABEL: Record<TrackingStatus, string> = {
   IN_TRANSIT: "In transit",
   PAYMENT_DELIVERED: "Payment delivered",
   DELIVERED: "Delivered",
+  CANCELLED: "Cancelled",
 };
 
 interface RouteStatusBadgeProps {

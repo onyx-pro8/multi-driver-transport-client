@@ -158,7 +158,7 @@ function ShipmentPackageDetails({ item }: { item: TransporterConfirmationItem })
   if (!summary) {
     return (
       <p className="text-xs text-amber-700 dark:text-amber-300 mt-2">
-        Package weight and dimensions not provided — ask the sender if you need them to quote.
+        Package weight and dimensions not provided — ask the seller if you need them to quote.
       </p>
     );
   }
@@ -518,14 +518,14 @@ export function ConfirmationPanel({ items, onUpdated, onPatchItem, onMessage }: 
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground mt-1">
-                  {selectedGroup.sender_name || "Sender"} {"->"} {selectedGroup.receiver_name || "Receiver"}
+                  {selectedGroup.sender_name || "Seller"} {"->"} {selectedGroup.receiver_name || "Buyer"}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {selectedGroup.sender_address || "—"} → {selectedGroup.destination_address || "—"}
                 </p>
                 {selectedGroup.transporters.length > 0 && (
                   <p className="text-xs text-muted-foreground mt-1">
-                    Transporters: {selectedGroup.transporters.join(" · ")}
+                    Drivers: {selectedGroup.transporters.join(" · ")}
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">
@@ -550,7 +550,7 @@ export function ConfirmationPanel({ items, onUpdated, onPatchItem, onMessage }: 
                     {trackingItem.pickup_ready_at ? (
                       <TrackingStatusBadge status={trackingItem.order_tracking_status} />
                     ) : (
-                      <span className="text-xs text-muted-foreground">Awaiting sender pick ready</span>
+                      <span className="text-xs text-muted-foreground">Awaiting seller pick ready</span>
                     )}
                   </div>
                 )}
@@ -643,7 +643,7 @@ export function ConfirmationPanel({ items, onUpdated, onPatchItem, onMessage }: 
           highlightSegmentIds={detailSegmentIds}
           counterpartyLabel={
             detailOrder
-              ? `${detailOrder.sender_name || "Sender"} → ${detailOrder.receiver_name || "Receiver"}`
+              ? `${detailOrder.sender_name || "Seller"} → ${detailOrder.receiver_name || "Buyer"}`
               : ""
           }
           onClose={() => {
@@ -685,14 +685,14 @@ export function ConfirmationPanel({ items, onUpdated, onPatchItem, onMessage }: 
                 )}
               </p>
               <p className="text-xs text-muted-foreground mt-1 truncate">
-                {group.sender_name || "Sender"} {"->"} {group.receiver_name || "Receiver"}
+                {group.sender_name || "Seller"} {"->"} {group.receiver_name || "Buyer"}
               </p>
               <p className="text-xs text-muted-foreground mt-1 truncate">
                 {group.sender_address || "—"} → {group.destination_address || "—"}
               </p>
               {group.transporters.length > 0 && (
                 <p className="text-xs text-muted-foreground mt-1 truncate">
-                  Transporters: {group.transporters.join(" · ")}
+                  Drivers: {group.transporters.join(" · ")}
                 </p>
               )}
               {packageSummary && (
@@ -775,7 +775,7 @@ export function ConfirmationPanel({ items, onUpdated, onPatchItem, onMessage }: 
           <div>
             <h3 className="text-sm font-semibold">Rejected & previous routes</h3>
             <p className="text-xs text-muted-foreground">
-              Routes you or another transporter rejected, or that were replaced after reselection.
+              Routes you or another driver rejected, or that were replaced after reselection.
               These are history only — they are not mixed with active requests.
             </p>
           </div>
@@ -791,7 +791,7 @@ export function ConfirmationPanel({ items, onUpdated, onPatchItem, onMessage }: 
         highlightSegmentIds={detailSegmentIds}
         counterpartyLabel={
           detailOrder
-            ? `${detailOrder.sender_name || "Sender"} → ${detailOrder.receiver_name || "Receiver"}`
+            ? `${detailOrder.sender_name || "Seller"} → ${detailOrder.receiver_name || "Buyer"}`
             : ""
         }
         onClose={() => {
@@ -874,7 +874,7 @@ function SegmentCard({
               </p>
             ) : null}
             <p className="text-xs text-muted-foreground mt-1">
-              Transporter:{" "}
+              Driver:{" "}
               <span className="font-medium text-foreground">{item.transporter_name}</span>
             </p>
             <p className="text-xs text-muted-foreground mt-1">
@@ -957,11 +957,11 @@ function SegmentCard({
             {item.status === "accepted" &&
               item.route_selection_status === "confirmed" &&
               (showPickedUp || showInTransit) && (
-                <div className="flex flex-wrap justify-end gap-2 rounded-xl border-2 border-indigo-500/40 bg-indigo-500/10 p-2 shadow-sm">
+                <div className="flex flex-wrap justify-end gap-2 rounded-xl border border-primary/30 bg-accent p-2 shadow-sm">
                   {showPickedUp && (
                     <Button
                       type="button"
-                      className="min-w-[7rem] bg-blue-600 text-white shadow-md hover:bg-blue-600/90"
+                      className="min-w-[7rem] shadow-md"
                       disabled={legUpdating}
                       onClick={() => onSegmentLegAction(item.segment_id, "picked_up")}
                     >
@@ -976,7 +976,7 @@ function SegmentCard({
                   {showInTransit && (
                     <Button
                       type="button"
-                      className="min-w-[7rem] bg-indigo-600 text-white shadow-md hover:bg-indigo-600/90"
+                      className="min-w-[7rem] shadow-md"
                       disabled={legUpdating}
                       onClick={() => onSegmentLegAction(item.segment_id, "in_transit")}
                     >

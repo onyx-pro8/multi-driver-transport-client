@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   Building2,
@@ -12,7 +13,9 @@ import {
   MapPin,
   Phone,
   ShieldCheck,
+  SlidersHorizontal,
   Star,
+  Users,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useMapDefaultLocation } from "@/hooks/useMapDefaultLocation";
@@ -20,8 +23,6 @@ import { DashboardShell } from "@/components/layout/DashboardShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { RoleBadge } from "@/components/ui/RoleBadge";
-import { PricingSettingsCard } from "@/components/dashboard/PricingSettingsCard";
-import { RegionalPricingCard } from "@/components/dashboard/RegionalPricingCard";
 import { formatDate, userInitials } from "@/lib/utils";
 
 const UserLocationMap = dynamic(
@@ -52,7 +53,7 @@ export function SettingsPage() {
   return (
     <DashboardShell
       title="Settings"
-      subtitle="Manage your account, location, and session."
+      subtitle="Your account and location"
     >
       <div className="px-4 sm:px-6 pb-10 space-y-6">
         {user && (
@@ -207,7 +208,7 @@ export function SettingsPage() {
                   {user.role !== "admin" && showLocationMap && (
                     <Card>
                       <CardHeader>
-                        <CardTitle>Map View</CardTitle>
+                        <CardTitle>Map view</CardTitle>
                       </CardHeader>
                       <CardContent>
                         {mapLocation ? (
@@ -229,24 +230,31 @@ export function SettingsPage() {
                 </div>
               </div>
               {user.role === "admin" && (
-                <div className="grid gap-2">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Pricing engine</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <PricingSettingsCard />
-                    </CardContent>
-                  </Card>
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Regional pricing defaults</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <RegionalPricingCard />
-                    </CardContent>
-                  </Card>
-                </div>
+                <Card className="self-start">
+                  <CardHeader>
+                    <CardTitle>Platform</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <p className="text-sm text-muted-foreground">
+                      Time slots, driver reply limits, storage rates, the booking fee and regional pricing are in System
+                      settings.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Link
+                        href="/admin/settings"
+                        className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                      >
+                        <SlidersHorizontal className="h-4 w-4" /> System settings
+                      </Link>
+                      <Link
+                        href="/admin/users"
+                        className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium hover:bg-muted"
+                      >
+                        <Users className="h-4 w-4" /> Users
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
               )}
             </div>
           </>

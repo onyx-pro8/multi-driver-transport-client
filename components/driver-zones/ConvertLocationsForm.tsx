@@ -60,7 +60,7 @@ export function ConvertLocationsForm({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <p className="text-sm font-medium">Pickup Location</p>
+              <p className="text-sm font-medium">Pickup location</p>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <Label>Latitude</Label>

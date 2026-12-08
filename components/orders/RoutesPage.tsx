@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Loader2, MapPin, Package, Route as RouteIcon } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OrderStatusBadges } from "@/components/orders/OrderStatusBadges";
 import { connectOrder, listOrders, rejectOrder } from "@/lib/api";
@@ -42,7 +43,8 @@ export function RoutesPage() {
   >(null);
 
   const isAwaitingConnect = (order: Order) => order.tracking_status === "AWAITING_CONNECT";
-  const isRejected = (order: Order) => order.tracking_status === "REJECTED";
+  const isRejected = (order: Order) =>
+    order.tracking_status === "REJECTED" || order.tracking_status === "CANCELLED";
 
   const refresh = useCallback(async (silent = false) => {
     if (!silent && !hasOrdersRef.current) {
@@ -285,7 +287,22 @@ export function RoutesPage() {
               isRejected(selectedOrder) ? (
                 <Card>
                   <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                    This shipment request was rejected by the sender.
+                    This shipment request was rejected by the seller.
+                  </CardContent>
+                </Card>
+              ) : isAwaitingConnect(selectedOrder) ? (
+                <Card>
+                  <CardContent className="space-y-3 py-8 text-center text-sm text-muted-foreground">
+                    <p>
+                      {isSender
+                        ? "Accept this order to see the routes drivers can take."
+                        : "Routes appear once the seller accepts this order."}
+                    </p>
+                    {isSender ? (
+                      <Button size="sm" onClick={() => setReviewModalOpen(true)}>
+                        Review order
+                      </Button>
+                    ) : null}
                   </CardContent>
                 </Card>
               ) : (

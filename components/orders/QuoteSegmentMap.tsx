@@ -187,9 +187,9 @@ export function QuoteSegmentMap({ item }: Props) {
 
   const endpointLabels = useMemo(
     () => ({
-      senderName: "Sender",
+      senderName: "Seller",
       senderAddress: item.sender_address,
-      receiverName: "Receiver",
+      receiverName: "Buyer",
       receiverAddress: item.destination_address,
     }),
     [item.sender_address, item.destination_address]
@@ -258,7 +258,7 @@ export function QuoteSegmentMap({ item }: Props) {
           <span className="text-muted-foreground pl-10 leading-snug">{segmentLabel}</span>
           <span className="inline-flex items-center gap-2 text-muted-foreground">
             <span
-              className="inline-block h-0.5 w-8 rounded-full bg-blue-600"
+              className="inline-block h-0.5 w-8 rounded-full bg-[#238636]"
               aria-hidden
             />
             Full route

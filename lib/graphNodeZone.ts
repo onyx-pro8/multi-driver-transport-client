@@ -1,4 +1,5 @@
 import type { DriverZone, GraphNode, TransportMode } from "@/types";
+import { ZONE_DRAFT_DEFAULTS } from "@/lib/mdtmsLabels";
 
 /** Map a graph node to a DriverZone-shaped object for `ZoneMapTooltip`. */
 export function graphNodeToDriverZone(node: GraphNode): DriverZone {
@@ -39,6 +40,7 @@ export function graphNodeToDriverZone(node: GraphNode): DriverZone {
     pricing_region_id: null,
     available: !node.is_isolated,
     trust_payment_forwarder: false,
+    ...ZONE_DRAFT_DEFAULTS,
     driver_trustworthiness: 0,
     created_at: "",
     updated_at: "",

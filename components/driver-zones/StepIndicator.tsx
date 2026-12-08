@@ -5,8 +5,8 @@ import { cn } from "@/lib/utils";
 import type { DashboardStep } from "@/types";
 
 const steps = [
-  { id: 1 as DashboardStep, title: "Convert Locations", subtitle: "Pickup & drop-off to H3" },
-  { id: 2 as DashboardStep, title: "Create Driver Zones", subtitle: "Define driver coverage" },
+  { id: 1 as DashboardStep, title: "Convert locations", subtitle: "Pickup & drop-off to H3" },
+  { id: 2 as DashboardStep, title: "Create driver zones", subtitle: "Define driver coverage" },
   { id: 3 as DashboardStep, title: "Review & Save", subtitle: "Validate and save zones" },
 ];
 

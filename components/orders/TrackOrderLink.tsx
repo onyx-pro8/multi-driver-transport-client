@@ -27,7 +27,7 @@ export function canTrackOrder(input: CanTrackOrderInput): boolean {
       ? input.route_selection_status
       : undefined;
 
-  if (trackingStatus === "AWAITING_CONNECT" || trackingStatus === "REJECTED") {
+  if (trackingStatus === "AWAITING_CONNECT" || trackingStatus === "REJECTED" || trackingStatus === "CANCELLED") {
     return false;
   }
   if (routeSelectionStatus === "rejected") {

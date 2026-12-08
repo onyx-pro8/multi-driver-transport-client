@@ -572,7 +572,7 @@ export function GraphMapCanvas({
       {/* Transport colour key, top-right. Shows up to 8 transports — more
           than that and the page filter is the better tool anyway. */}
       <div className="absolute top-3 right-3 z-[400] max-w-[220px] rounded-xl border border-border bg-card/95 backdrop-blur px-3 py-2 text-xs shadow-card space-y-1">
-        <p className="font-semibold text-foreground">Transports</p>
+        <p className="font-semibold text-foreground">Drivers</p>
         {graph.nodes.length === 0 ? (
           <p className="text-muted-foreground">No transports in scope.</p>
         ) : (

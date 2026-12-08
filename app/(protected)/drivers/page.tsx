@@ -6,8 +6,8 @@ export default function Page() {
   return (
     <RoleGuard allow={["sender", "receiver", "admin"]}>
       <DashboardShell
-        title="Transporters"
-        subtitle="Browse transporters, see their trustworthiness, and follow the ones you trust."
+        title="Drivers"
+        subtitle="Drivers you can follow and trust"
       >
         <DriversPage />
       </DashboardShell>

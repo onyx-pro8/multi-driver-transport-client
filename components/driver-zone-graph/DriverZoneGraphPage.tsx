@@ -308,7 +308,7 @@ export function DriverZoneGraphPage() {
               <p className="font-medium text-foreground">Transport network graph</p>
               <p className="text-muted-foreground">
                 See how transport zones connect so shipments can move from one
-                transporter to another. Each zone is a{" "}
+                driver to another. Each zone is a{" "}
                 <span className="text-foreground font-medium">node</span>; each
                 handoff possibility between two zones is a{" "}
                 <span className="text-foreground font-medium">line</span>.
@@ -322,7 +322,7 @@ export function DriverZoneGraphPage() {
                 <span className="inline-block h-3 w-3 rounded-full bg-blue-500 ring-2 ring-white dark:ring-card" />
               }
               title="Nodes (dots)"
-              description="One transport zone — where a transporter can pick up or hand off a package."
+              description="One transport zone — where a driver can pick up or hand off a package."
             />
             <LegendItem
               swatch={
@@ -353,32 +353,32 @@ export function DriverZoneGraphPage() {
       <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
         <StatTile
           icon={<Network className="h-5 w-5" />}
-          label="Total Nodes"
+          label="Total nodes"
           value={summary?.total_nodes ?? 0}
         />
         <StatTile
           icon={<Workflow className="h-5 w-5" />}
-          label="Total Edges"
+          label="Total edges"
           value={summary?.total_edges ?? 0}
         />
         <StatTile
           icon={<Share2 className="h-5 w-5" />}
-          label="Connected Components"
+          label="Connected components"
           value={summary?.connected_components ?? 0}
         />
         <StatTile
           icon={<CircleDashed className="h-5 w-5" />}
-          label="Isolated Zones"
+          label="Isolated zones"
           value={summary?.isolated_zones ?? 0}
         />
         <StatTile
           icon={<Layers className="h-5 w-5" />}
-          label="Overlap Edges"
+          label="Overlap edges"
           value={summary?.overlap_edges ?? 0}
         />
         <StatTile
           icon={<Link2 className="h-5 w-5" />}
-          label="Adjacent Edges"
+          label="Adjacent edges"
           value={summary?.adjacent_edges ?? 0}
         />
       </section>
@@ -401,7 +401,7 @@ export function DriverZoneGraphPage() {
               ) : (
                 <Network className="h-4 w-4" />
               )}
-              {rebuilding ? "Rebuilding…" : "Rebuild Graph"}
+              {rebuilding ? "Rebuilding…" : "Rebuild graph"}
             </Button>
             <Button
               variant="outline"
@@ -414,7 +414,7 @@ export function DriverZoneGraphPage() {
               ) : (
                 <RefreshCw className="h-4 w-4" />
               )}
-              {recalcing ? "Recalculating…" : "Recalculate Connections & Rebuild Graph"}
+              {recalcing ? "Recalculating…" : "Recalculate connections and rebuild"}
             </Button>
             <Button
               variant="outline"
@@ -467,7 +467,7 @@ export function DriverZoneGraphPage() {
         <CardHeader className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Network className="h-4 w-4" /> Transport Network Graph
+              <Network className="h-4 w-4" /> Transport network graph
             </CardTitle>
             <p className="text-xs text-muted-foreground mt-1">
               {viewMode === "map"
@@ -568,7 +568,7 @@ export function DriverZoneGraphPage() {
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Share2 className="h-4 w-4" /> Connected Components (
+              <Share2 className="h-4 w-4" /> Connected components (
               {filteredGraph.components.length})
             </CardTitle>
             <p className="text-xs text-muted-foreground mt-1">
@@ -589,9 +589,9 @@ export function DriverZoneGraphPage() {
                   <th className="py-3 pr-4 font-medium">Component</th>
                   <th className="py-3 pr-4 font-medium">Members</th>
                   <th className="py-3 pr-4 font-medium text-right">Zones</th>
-                  <th className="py-3 pr-4 font-medium text-right">Transports</th>
+                  <th className="py-3 pr-4 font-medium text-right">Drivers</th>
                   <th className="py-3 pr-4 font-medium text-right">Connections</th>
-                  <th className="py-3 pr-4 font-medium">Transport Methods</th>
+                  <th className="py-3 pr-4 font-medium">Transport methods</th>
                   <th className="py-3 pr-4 font-medium">Overlap</th>
                   <th className="py-3 pr-4 font-medium">Adjacency</th>
                   <th className="py-3 font-medium text-right">Action</th>
@@ -707,10 +707,10 @@ export function DriverZoneGraphPage() {
               <thead>
                 <tr className="border-b border-border text-left text-xs text-muted-foreground">
                   <th className="py-3 pr-4 font-medium">Transport</th>
-                  <th className="py-3 pr-4 font-medium">Zone Name</th>
-                  <th className="py-3 pr-4 font-medium">Transport Method</th>
-                  <th className="py-3 pr-4 font-medium text-right">Cell Count</th>
-                  <th className="py-3 pr-4 font-medium">Zone Type</th>
+                  <th className="py-3 pr-4 font-medium">Zone name</th>
+                  <th className="py-3 pr-4 font-medium">Transport method</th>
+                  <th className="py-3 pr-4 font-medium text-right">Cell count</th>
+                  <th className="py-3 pr-4 font-medium">Zone type</th>
                   <th className="py-3 font-medium text-right">Action</th>
                 </tr>
               </thead>
@@ -918,16 +918,16 @@ function NodeDetailCard({ node, degree, onClose }: NodeDetailCardProps) {
             </div>
           )}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-          <Field label="Transport Name" value={node.transport_name} />
-          <Field label="Zone Name" value={node.zone_name} />
+          <Field label="Driver name" value={node.transport_name} />
+          <Field label="Zone name" value={node.zone_name} />
           <Field
-            label="Transport Method"
+            label="Transport method"
             value={node.transport_method ?? "—"}
           />
-          <Field label="Zone Type" value={<span className="capitalize">{node.zone_type}</span>} />
+          <Field label="Zone type" value={<span className="capitalize">{node.zone_type}</span>} />
           <Field label="H3 Cell Count" value={node.h3_cell_count} />
           <Field
-            label="Primary Coordinate"
+            label="Primary coordinate"
             value={
               node.primary_coordinate
                 ? `${node.primary_coordinate.lat.toFixed(4)}, ${node.primary_coordinate.lng.toFixed(4)}`
@@ -935,9 +935,9 @@ function NodeDetailCard({ node, degree, onClose }: NodeDetailCardProps) {
             }
           />
           <Field label="Component ID" value={<code className="font-mono text-xs">{node.component_id}</code>} />
-          <Field label="Node Degree" value={`${degree} connection${degree === 1 ? "" : "s"}`} />
+          <Field label="Node degree" value={`${degree} connection${degree === 1 ? "" : "s"}`} />
           <Field
-            label="Is Isolated"
+            label="Isolated"
             value={<YesNoBadge value={node.is_isolated} />}
           />
         </div>
@@ -1022,7 +1022,7 @@ function EdgeDetailCard({ edge, endpointA, endpointB, onClose }: EdgeDetailCardP
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
           <Field
-            label="Connection Type"
+            label="Connection type"
             value={
               <span
                 className={cn(
@@ -1035,8 +1035,8 @@ function EdgeDetailCard({ edge, endpointA, endpointB, onClose }: EdgeDetailCardP
               </span>
             }
           />
-          <Field label="Transfer Cells" value={edge.transfer_cells.length} />
-          <Field label="Adjacent Cell Pairs" value={edge.adjacent_cell_pairs.length} />
+          <Field label="Transfer cells" value={edge.transfer_cells.length} />
+          <Field label="Adjacent cell pairs" value={edge.adjacent_cell_pairs.length} />
           <Field label="Transport Method A" value={edge.transport_method_a ?? "—"} />
           <Field label="Transport Method B" value={edge.transport_method_b ?? "—"} />
           <Field label="Weight" value={edge.weight} />

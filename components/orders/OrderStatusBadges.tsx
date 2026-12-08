@@ -20,7 +20,8 @@ interface OrderStatusBadgesProps {
 export function OrderStatusBadges({ order, compact = false, className }: OrderStatusBadgesProps) {
   const hasRoute = Boolean(order.selected_route_id);
 
-  if (order.tracking_status === "REJECTED") {
+  if (order.tracking_status === "REJECTED" || order.tracking_status === "CANCELLED") {
+    const cancelled = order.tracking_status === "CANCELLED";
     return (
       <span
         className={cn(
@@ -29,7 +30,7 @@ export function OrderStatusBadges({ order, compact = false, className }: OrderSt
           className
         )}
       >
-        Rejected
+        {cancelled ? "Cancelled" : "Rejected"}
       </span>
     );
   }

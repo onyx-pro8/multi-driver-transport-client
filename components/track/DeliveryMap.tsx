@@ -1,0 +1,138 @@
+"use client";
+
+import L from "leaflet";
+import { useEffect, useMemo } from "react";
+import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
+import type { DeliveryStop, LegState, TrackedDelivery } from "@/types/dashboard";
+
+const LEG_STYLE: Record<LegState, L.PathOptions> = {
+  done: { color: "#2ea043", weight: 5, opacity: 0.95 },
+  carrying: { color: "#d29922", weight: 6, opacity: 1 },
+  waiting: { color: "#8b949e", weight: 4, opacity: 0.85, dashArray: "8 10" },
+};
+
+const STOP_TEXT: Record<DeliveryStop["kind"], string> = {
+  pickup: "Pick-up",
+  handover: "Hand-over",
+  pitstop: "Pit-Stop",
+  dropoff: "Delivery",
+};
+
+const PITSTOP_SVG =
+  '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-8h10v8"/></svg>';
+const TRUCK_SVG =
+  '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>';
+
+function stopIcon(stop: DeliveryStop, n: number, here: boolean) {
+  const text = stop.kind === "pickup" ? "A" : stop.kind === "dropoff" ? "B" : stop.kind === "pitstop" ? PITSTOP_SVG : String(n);
+  const size = stop.kind === "handover" ? 26 : 30;
+  return L.divIcon({
+    className: `mdtms-track-stop mdtms-track-stop--${stop.kind}${here ? " is-here" : ""}`,
+    html: `<span class="mdtms-track-stop__body">${text}</span>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+}
+
+const truckIcon = () =>
+  L.divIcon({
+    className: "mdtms-track-truck",
+    html: `<span class="mdtms-track-truck__body">${TRUCK_SVG}</span>`,
+    iconSize: [34, 34],
+    iconAnchor: [17, 17],
+  });
+
+type Placed = DeliveryStop & { lat: number; lng: number; index: number };
+
+function FitRoute({ points, id }: { points: [number, number][]; id: number }) {
+  const map = useMap();
+  useEffect(() => {
+    if (points.length === 0) return;
+    if (points.length === 1) map.setView(points[0], 14);
+    else map.fitBounds(L.latLngBounds(points), { padding: [56, 56], maxZoom: 15 });
+    // Refit when another delivery is chosen, not on every refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, map]);
+  return null;
+}
+
+/** The route of one delivery: its stops, each leg coloured by progress, and where the package is now. */
+export function DeliveryMap({ delivery, height = "100%" }: { delivery: TrackedDelivery | null; height?: number | string }) {
+  const stops = useMemo<Placed[]>(
+    () =>
+      (delivery?.stops ?? [])
+        .map((s, index) => ({ ...s, index }))
+        .filter((s): s is Placed => s.lat != null && s.lng != null),
+    [delivery]
+  );
+  const points = stops.map((s) => [s.lat, s.lng] as [number, number]);
+  const center: [number, number] = points[0] ?? [43.6532, -79.3832];
+
+  const legs = (delivery?.legs ?? []).map((leg) => {
+    const a = stops.find((s) => s.index === leg.index);
+    const b = stops.find((s) => s.index === leg.index + 1);
+    return a && b ? { leg, from: a, to: b } : null;
+  });
+  const carrying = legs.find((l) => l?.leg.state === "carrying") ?? null;
+
+  return (
+    <div className="relative h-full w-full overflow-hidden" style={{ height }}>
+      <MapContainer center={center} zoom={12} scrollWheelZoom className="h-full w-full">
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        {delivery ? <FitRoute points={points} id={delivery.order_id} /> : null}
+        {legs.map((l) =>
+          l ? (
+            <Polyline
+              key={`leg-${l.leg.index}`}
+              positions={[
+                [l.from.lat, l.from.lng],
+                [l.to.lat, l.to.lng],
+              ]}
+              pathOptions={LEG_STYLE[l.leg.state]}
+            >
+              <Tooltip sticky>
+                Leg {l.leg.index + 1}: {l.leg.driver_name}
+                {l.leg.state === "done" ? " · done" : l.leg.state === "carrying" ? " · carrying it now" : " · not started"}
+              </Tooltip>
+            </Polyline>
+          ) : null
+        )}
+        {stops.map((s) => (
+          <Marker
+            key={`stop-${s.index}`}
+            position={[s.lat, s.lng]}
+            icon={stopIcon(s, s.index, delivery?.current_stop === s.index)}
+            zIndexOffset={s.kind === "handover" ? 0 : 500}
+          >
+            <Tooltip direction="top" offset={[0, -14]}>
+              <div className="text-xs">
+                <div className="font-semibold">{STOP_TEXT[s.kind]}</div>
+                <div>{s.label}</div>
+                {delivery?.current_stop === s.index && delivery.stage !== "delivered" ? <div>The package is here</div> : null}
+              </div>
+            </Tooltip>
+          </Marker>
+        ))}
+        {carrying ? (
+          <Marker
+            position={[(carrying.from.lat + carrying.to.lat) / 2, (carrying.from.lng + carrying.to.lng) / 2]}
+            icon={truckIcon()}
+            zIndexOffset={1000}
+          >
+            <Tooltip direction="top" offset={[0, -16]}>
+              <div className="text-xs">
+                <div className="font-semibold">{carrying.leg.driver_name}</div>
+                <div>
+                  Carrying it on leg {carrying.leg.index + 1} of {delivery?.legs.length}
+                </div>
+              </div>
+            </Tooltip>
+          </Marker>
+        ) : null}
+      </MapContainer>
+    </div>
+  );
+}

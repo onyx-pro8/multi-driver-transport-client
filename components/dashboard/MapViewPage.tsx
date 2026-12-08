@@ -59,7 +59,7 @@ export function MapViewPage() {
       : "All driver zones — land as coverage areas, air/sea as terminal-to-terminal routes.";
 
   return (
-    <DashboardShell title="Map View" subtitle={subtitle}>
+    <DashboardShell title="Map view" subtitle={subtitle}>
       <div className="px-6 pb-8 space-y-6">
         <section className="grid grid-cols-2 md:grid-cols-5 gap-4">
           <StatTile
@@ -75,7 +75,7 @@ export function MapViewPage() {
               <p className="text-xs text-muted-foreground mb-2">Legend</p>
               <div className="space-y-1.5 text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="inline-block h-3 w-5 rounded bg-blue-500/30 border border-blue-500" />
+                  <span className="inline-block h-3 w-5 rounded bg-green-500/30 border border-green-500" />
                   Land coverage
                 </div>
                 <div className="flex items-center gap-2">

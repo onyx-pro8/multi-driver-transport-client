@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { getPricingConfig, updatePricingConfig } from "@/lib/api";
 import type { PricingConfig } from "@/types";
 
-export function PricingSettingsCard() {
+export function PricingSettingsCard({ onSaved }: { onSaved?: () => void } = {}) {
   const [config, setConfig] = useState<PricingConfig | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -57,6 +57,7 @@ export function PricingSettingsCard() {
       });
       setConfig(updated);
       setMessage({ text: "Pricing settings saved.", type: "success" });
+      onSaved?.();
     } catch (err) {
       setMessage({
         text: err instanceof Error ? err.message : "Failed to save pricing settings",
@@ -66,6 +67,10 @@ export function PricingSettingsCard() {
       setSaving(false);
     }
   }
+
+  const changed =
+    config != null &&
+    (Number(bookingFeePct) !== Number((config.booking_fee_rate * 100).toFixed(2)) || Number(landSpeed) !== config.land_speed_kmh);
 
   if (loading) {
     return (
@@ -125,9 +130,9 @@ export function PricingSettingsCard() {
           {message.text}
         </p>
       )}
-      <Button type="button" size="sm" onClick={handleSave} disabled={saving}>
+      <Button type="button" onClick={handleSave} disabled={saving || !changed}>
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-        Save pricing settings
+        {saving ? "Saving…" : "Save fee and speed"}
       </Button>
     </CardShell>
   );

@@ -22,12 +22,15 @@ function variantStyles(variant: ToastVariant): string {
   }
 }
 
+const NO_TOASTS: never[] = [];
+const serverSnapshot = () => NO_TOASTS;
+
 export function Toaster() {
   const [mounted, setMounted] = useState(false);
   const toasts = useSyncExternalStore(
     subscribeToasts,
     getToastsSnapshot,
-    () => [],
+    serverSnapshot,
   );
 
   useEffect(() => {

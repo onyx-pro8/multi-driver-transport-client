@@ -6,8 +6,8 @@ export default function Page() {
   return (
     <RoleGuard allow={["admin"]}>
       <DashboardShell
-        title="Receivers"
-        subtitle="Browse registered receivers and use them when creating orders."
+        title="Buyers"
+        subtitle="Buyers you can send orders to"
       >
         <ReceiversPage />
       </DashboardShell>

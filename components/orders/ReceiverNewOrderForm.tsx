@@ -138,7 +138,7 @@ export function ReceiverNewOrderForm({
         })
         .catch((err) => {
           if (!cancelled) {
-            onMessage(err instanceof Error ? err.message : "Failed to search senders", "error");
+            onMessage(err instanceof Error ? err.message : "Failed to search sellers", "error");
             setSenders([]);
           }
         })
@@ -187,7 +187,7 @@ export function ReceiverNewOrderForm({
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!selectedSender) {
-      onMessage("Search and select a sender to ship with.", "error");
+      onMessage("Search and select a seller to ship with.", "error");
       return;
     }
     const dLat = Number(deliveryLat);
@@ -247,11 +247,11 @@ export function ReceiverNewOrderForm({
   return (
     <form id={formId} onSubmit={handleSubmit} className="space-y-5">
       <FormSection
-        title="Sender"
-        description="Search by name or email. Pickup uses the sender's address on file."
+        title="Seller"
+        description="Search by name or email. Pickup uses the seller's address on file."
       >
         <div ref={senderContainerRef} className="relative">
-          <Label htmlFor="sender-search">Search sender</Label>
+          <Label htmlFor="sender-search">Search seller</Label>
           <Input
             id="sender-search"
             placeholder="Type name or email (min. 2 characters)…"
@@ -272,7 +272,7 @@ export function ReceiverNewOrderForm({
                   <Loader2 className="h-4 w-4 animate-spin" /> Searching…
                 </p>
               ) : senders.length === 0 ? (
-                <p className="px-3 py-3 text-sm text-muted-foreground">No senders match your search.</p>
+                <p className="px-3 py-3 text-sm text-muted-foreground">No sellers match your search.</p>
               ) : (
                 <ul className="max-h-48 divide-y divide-border overflow-y-auto">
                   {senders.map((s) => (
@@ -337,7 +337,7 @@ export function ReceiverNewOrderForm({
 
       <FormSection
         title="Package & order details"
-        description="Describe what you are ordering so the sender can review your request."
+        description="Describe what you are ordering so the seller can review your request."
       >
         <PackageListFields packages={packages} onChange={setPackages} />
 
@@ -347,7 +347,7 @@ export function ReceiverNewOrderForm({
             className="mt-1 flex min-h-[88px] w-full rounded-lg border border-border bg-card px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             value={packageDescription}
             onChange={(e) => setPackageDescription(e.target.value)}
-            placeholder="What are you ordering? Include product details the sender needs to review."
+            placeholder="What are you ordering? Include product details the seller needs to review."
           />
         </div>
 
@@ -375,7 +375,7 @@ export function ReceiverNewOrderForm({
             ))}
           </Select>
           <p className="mt-1 text-xs text-muted-foreground">
-            Choose PFF (Advanced Payment) if a transporter delivers payment to the producer before
+            Choose PFF (Advanced Payment) if a driver delivers payment to the producer before
             goods ship.
           </p>
         </div>

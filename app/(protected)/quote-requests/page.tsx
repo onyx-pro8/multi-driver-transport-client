@@ -15,8 +15,8 @@ export default function QuoteRequestsRoutePage() {
         title={isAdmin ? "Set prices" : "Quote requests"}
         subtitle={
           isAdmin
-            ? "Review all pending quote requests and enter prices for any route segment."
-            : "Review sender quote requests and enter prices for your route segments."
+            ? "Price requests waiting for a quote"
+            : "Price your legs of new routes"
         }
       >
         <QuoteRequestsPage />

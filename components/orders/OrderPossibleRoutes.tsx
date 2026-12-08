@@ -28,6 +28,8 @@ interface Props {
    * its matching map on the Routes page).
    */
   purpose?: "payment" | "goods";
+  /** Plain view for sellers and buyers: hide the H3 and graph statistics. */
+  simple?: boolean;
 }
 
 /**
@@ -45,6 +47,7 @@ export function OrderPossibleRoutes({
   highlightedZoneIds = null,
   onClearHighlight,
   purpose,
+  simple = false,
 }: Props) {
   const { user } = useAuth();
   const [goodsPreview, setGoodsPreview] = useState<OrderDraftPreview | null>(null);
@@ -150,6 +153,7 @@ export function OrderPossibleRoutes({
         hidePathList={hidePathList}
         highlightedZoneIds={highlightedZoneIds}
         onClearHighlight={onClearHighlight}
+        simple={simple}
       />
     );
   }
@@ -164,6 +168,7 @@ export function OrderPossibleRoutes({
       hidePathList={hidePathList}
       highlightedZoneIds={highlightedZoneIds}
       onClearHighlight={onClearHighlight}
+      simple={simple}
     />
   );
 
@@ -179,6 +184,7 @@ export function OrderPossibleRoutes({
       hidePathList={hidePathList}
       highlightedZoneIds={highlightedZoneIds}
       onClearHighlight={onClearHighlight}
+      simple={simple}
     />
   );
 

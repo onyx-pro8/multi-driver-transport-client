@@ -177,16 +177,16 @@ export function ConfirmationSegmentMap({ item }: Props) {
   const endpointLabels = useMemo(() => {
     if (routePurpose === "payment") {
       return {
-        senderName: "Receiver",
+        senderName: "Buyer",
         senderAddress: item.destination_address,
-        receiverName: "Producer",
+        receiverName: "Seller",
         receiverAddress: item.sender_address,
       };
     }
     return {
-      senderName: "Sender",
+      senderName: "Seller",
       senderAddress: item.sender_address,
-      receiverName: "Receiver",
+      receiverName: "Buyer",
       receiverAddress: item.destination_address,
     };
   }, [routePurpose, item.sender_address, item.destination_address]);

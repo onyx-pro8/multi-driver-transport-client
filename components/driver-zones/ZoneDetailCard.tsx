@@ -9,6 +9,7 @@ import { formatBookingFeePercent } from "@/lib/pricing";
 import { formatDate } from "@/lib/utils";
 import { formatPricingMode, zoneRateDisplay } from "@/lib/zonePricing";
 import { formatZoneScheduleLabel } from "@/lib/zoneSchedule";
+import { dimensions, money, slotsSummary } from "@/lib/mdtmsLabels";
 import type { ConvertH3Response, DriverZone } from "@/types";
 
 import { H3MapView } from "@/components/map/H3MapViewDynamic";
@@ -33,7 +34,7 @@ export function ZoneDetailCard({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Zone Detail</CardTitle>
+          <CardTitle>Zone detail</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
@@ -67,7 +68,7 @@ export function ZoneDetailCard({
             <p className="font-medium">{zone.resolution}</p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Total Cells</p>
+            <p className="text-xs text-muted-foreground">Total cells</p>
             <p className="font-medium">{zone.cell_count}</p>
           </div>
           <div>
@@ -128,6 +129,37 @@ export function ZoneDetailCard({
             <p className="text-xs text-muted-foreground">Trust payment forwarder</p>
             <p className="font-medium">{zone.trust_payment_forwarder ? "Yes" : "No"}</p>
           </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Time slots</p>
+            <p className="font-medium">{slotsSummary(zone.time_slots ?? ["anytime"])}</p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Storage cooler</p>
+            <p className="font-medium">{zone.cooler_available ? "Yes" : "No"}</p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Max package</p>
+            <p className="font-medium">
+              {dimensions(zone.max_length_in, zone.max_width_in, zone.max_depth_in) === "—"
+                ? "No size limit"
+                : dimensions(zone.max_length_in, zone.max_width_in, zone.max_depth_in)}
+              {zone.max_weight_lbs ? ` · ${zone.max_weight_lbs} lb` : ""}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Minimum fee</p>
+            <p className="font-medium">{zone.minimum_fee != null ? money(zone.minimum_fee) : "None"}</p>
+          </div>
+          <div className="col-span-2">
+            <p className="text-xs text-muted-foreground">Pit-Stop</p>
+            <p className="font-medium">
+              {zone.pitstop
+                ? `${zone.pitstop.name} · ${zone.pitstop.company_name}${zone.pitstop_auto ? " (picked by the system)" : ""}`
+                : zone.pitstop_auto
+                  ? "None nearby yet — handover at the transfer point"
+                  : "No Pit-Stop — handover at the transfer point"}
+            </p>
+          </div>
           <div className="col-span-2">
             <p className="text-xs text-muted-foreground">Created at</p>
             <p className="font-medium">{formatDate(zone.created_at)}</p>
@@ -178,7 +210,7 @@ export function ZoneDetailCard({
           </div>
         ) : (
           <div>
-            <p className="text-xs text-muted-foreground mb-2">Sample Cell Coordinates</p>
+            <p className="text-xs text-muted-foreground mb-2">Sample cell coordinates</p>
             <div className="flex flex-wrap gap-2">
               {zone.h3_cells.slice(0, 8).map((cell) => (
                 <span

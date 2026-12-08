@@ -169,6 +169,7 @@ const TRACKING_STATUS_RANK: Record<TrackingStatus, number> = {
   PICKED_UP: 3,
   IN_TRANSIT: 4,
   DELIVERED: 5,
+  CANCELLED: -3,
 };
 
 function legsComplete(legs: SegmentLegStatus[]): boolean {

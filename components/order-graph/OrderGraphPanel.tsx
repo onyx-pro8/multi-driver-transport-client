@@ -91,11 +91,11 @@ export function OrderGraphPanel({ order }: Props) {
             <Network className="h-5 w-5" />
           </div>
           <div className="space-y-1 text-sm">
-            <p className="font-medium text-foreground">Transporter Graph for this order</p>
+            <p className="font-medium text-foreground">Driver Graph for this order</p>
             <p className="text-muted-foreground">
-              Sender and receiver are the graph endpoints; transporter zones are nodes and
+              Seller and buyer are the graph endpoints; driver zones are nodes and
               overlap/adjacency links are edges. This view shows whether a connected chain
-              exists from sender to receiver and which transporters are unreachable or
+              exists from seller to buyer and which drivers are unreachable or
               isolated for this order. It does not generate routes, cost, or ETA.
             </p>
           </div>
@@ -157,7 +157,7 @@ export function OrderGraphPanel({ order }: Props) {
             <div className="flex flex-wrap items-center gap-2">
               <Button onClick={() => handleBuild(false)} disabled={building || loading} size="sm">
                 {building ? <Loader2 className="h-4 w-4 animate-spin" /> : <Network className="h-4 w-4" />}
-                {building ? "Building…" : "Build Graph"}
+                {building ? "Building…" : "Build graph"}
               </Button>
               {canRecalc && (
                 <Button
@@ -211,8 +211,8 @@ export function OrderGraphPanel({ order }: Props) {
             <XCircle className="h-4 w-4" />
           )}
           {graph.has_complete_connection
-            ? "A connected chain exists from sender to receiver through transporter zones."
-            : "No complete sender → receiver chain yet on the current zone graph."}
+            ? "A connected chain exists from seller to buyer through driver zones."
+            : "No complete seller → buyer chain yet on the current zone graph."}
         </div>
       )}
 
@@ -238,31 +238,31 @@ export function OrderGraphPanel({ order }: Props) {
 
       {/* Summary cards */}
       <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-        <Stat label="Total Nodes" value={graph?.summary.total_nodes ?? 0} />
-        <Stat label="Total Edges" value={graph?.summary.total_edges ?? 0} />
-        <Stat label="Pickup Transporters" value={graph?.summary.pickup_covering_transporters ?? 0} />
-        <Stat label="Delivery Transporters" value={graph?.summary.delivery_covering_transporters ?? 0} />
-        <Stat label="Reachable Transporters" value={graph?.summary.reachable_transporters ?? 0} />
-        <Stat label="Unreachable Transporters" value={graph?.summary.unreachable_transporters ?? 0} />
+        <Stat label="Total nodes" value={graph?.summary.total_nodes ?? 0} />
+        <Stat label="Total edges" value={graph?.summary.total_edges ?? 0} />
+        <Stat label="Pickup drivers" value={graph?.summary.pickup_covering_transporters ?? 0} />
+        <Stat label="Delivery drivers" value={graph?.summary.delivery_covering_transporters ?? 0} />
+        <Stat label="Reachable drivers" value={graph?.summary.reachable_transporters ?? 0} />
+        <Stat label="Unreachable drivers" value={graph?.summary.unreachable_transporters ?? 0} />
       </section>
 
       {/* Unreachable / isolated transporters */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <CircleDashed className="h-4 w-4" /> Unreachable & isolated transporters ({unreachable.length})
+            <CircleDashed className="h-4 w-4" /> Unreachable & isolated drivers ({unreachable.length})
           </CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
           {unreachable.length === 0 ? (
             <div className="py-6 text-center text-sm text-muted-foreground">
-              Every transporter zone is reachable from the sender for this order.
+              Every driver zone is reachable from the seller for this order.
             </div>
           ) : (
             <table className="w-full min-w-[560px] text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="py-2 pr-4 font-medium">Transporter</th>
+                  <th className="py-2 pr-4 font-medium">Driver</th>
                   <th className="py-2 pr-4 font-medium">Zone</th>
                   <th className="py-2 pr-4 font-medium">Method</th>
                   <th className="py-2 pr-4 font-medium text-right">Cells</th>

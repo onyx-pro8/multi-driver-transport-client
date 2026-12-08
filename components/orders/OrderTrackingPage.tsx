@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Loader2, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Loader2, MapPin } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DeliveryStatusStepper } from "@/components/orders/DeliveryStatusStepper";
@@ -10,6 +10,7 @@ import { RoleBasedMapView } from "@/components/orders/RoleBasedMapView";
 import { RouteConfirmationStatusPanel } from "@/components/orders/ConfirmationPanel";
 import { OrderProgressBar } from "@/components/orders/SegmentTimeline";
 import { RouteStatusBadge } from "@/components/orders/RouteStatusBadge";
+import { StatusPill, trackingStatusPill } from "@/components/ui/StatusPill";
 import {
   getOrderById,
   getOrderTrackingStatus,
@@ -268,7 +269,7 @@ export function OrderTrackingPage({ orderId, audience = "default" }: Props) {
               {order.tracking_status === "REJECTED"
                 ? "This shipment was rejected and can no longer be tracked."
                 : order.route_selection_status === "rejected"
-                  ? "The selected route was rejected by a transporter. Open the Routes page to choose another route before tracking can continue."
+                  ? "The selected route was rejected by a driver. Open the Routes page to choose another route before tracking can continue."
                   : "This shipment is not ready for tracking yet."}
             </p>
           </CardContent>
@@ -281,6 +282,8 @@ export function OrderTrackingPage({ orderId, audience = "default" }: Props) {
     order.route_selection_status === "confirmed" ||
     confirmation?.selection_status === "confirmed";
   const bothRoutesConfirmed = isPffTrackingRouteConfirmed(isPff, routeSelections, routeConfirmed);
+  // Once drivers are confirmed, the header shows where the delivery is, not the route's approval.
+  const deliveryPill = trackingStatusPill(trackingStatus);
 
   return (
     <div className="px-6 pb-8 space-y-6">
@@ -315,7 +318,21 @@ export function OrderTrackingPage({ orderId, audience = "default" }: Props) {
               {refreshing && (
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
               )}
-              {isPff ? (
+              {bothRoutesConfirmed || (!isPff && routeConfirmed) ? (
+                <>
+                  <StatusPill tone={deliveryPill.tone} dot>
+                    {deliveryPill.label}
+                  </StatusPill>
+                  {order.shipping_method !== "pickup" ? (
+                    <Link
+                      href={`/track?order=${order.id}`}
+                      className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted"
+                    >
+                      Track deliveries <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                  ) : null}
+                </>
+              ) : isPff ? (
                 <>
                   {paymentConfirmation && (
                     <RouteStatusBadge status={paymentConfirmation.selection_status} />

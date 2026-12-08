@@ -16,9 +16,11 @@ import {
   persistAuthSession,
   refreshTokens,
   register as apiRegister,
+  switchParticipantRole,
 } from "@/lib/auth";
 import { getAccessToken, getRefreshToken, getStoredUser, setStoredUser } from "@/lib/token";
-import type { LoginRequest, RegisterRequest, User, UserRole } from "@/types/auth";
+import type { AuthResponse, LoginRequest, RegisterRequest, User, UserRole } from "@/types/auth";
+import { invalidateCache } from "@/lib/http";
 
 interface AuthContextValue {
   user: User | null;
@@ -28,6 +30,12 @@ interface AuthContextValue {
   register: (payload: RegisterRequest) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  /** Store a session that was created elsewhere (Safe Zone Patrol sign-in). */
+  adoptSession: (response: AuthResponse) => void;
+  /** Replace the cached user after a profile/role change. */
+  setCurrentUser: (user: User) => void;
+  /** Switch the dashboard to another participant type the account holds. */
+  switchRole: (role: UserRole) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -95,6 +103,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [router]
   );
 
+  const adoptSession = useCallback((response: AuthResponse) => {
+    persistAuthSession(response);
+    setUser(response.user);
+  }, []);
+
+  const setCurrentUser = useCallback((next: User) => {
+    setUser(next);
+    setStoredUser(next);
+  }, []);
+
+  const switchRole = useCallback(
+    async (role: UserRole) => {
+      const { user: next } = await switchParticipantRole(role);
+      invalidateCache();
+      setUser(next);
+      setStoredUser(next);
+      router.replace(defaultRouteForRole(next.role));
+    },
+    [router]
+  );
+
   const logout = useCallback(async () => {
     await apiLogout();
     setUser(null);
@@ -110,8 +139,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       register,
       logout,
       refreshUser,
+      adoptSession,
+      setCurrentUser,
+      switchRole,
     }),
-    [user, isLoading, login, register, logout, refreshUser]
+    [user, isLoading, login, register, logout, refreshUser, adoptSession, setCurrentUser, switchRole]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

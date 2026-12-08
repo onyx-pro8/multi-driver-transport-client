@@ -1,5 +1,6 @@
 "use client";
 
+import { BellRing } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   getOrderStepGuidance,
@@ -84,7 +85,8 @@ export function OrderStepInstruction({
       )}
 
       {shown.waitingForYou ? (
-        <p className="mt-4 text-center text-sm font-bold uppercase tracking-wide text-red-600 dark:text-red-400">
+        <p className="mt-4 flex items-center justify-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2.5 text-sm font-semibold text-amber-800 ring-1 ring-inset ring-amber-500/25 dark:text-amber-200">
+          <BellRing className="h-4 w-4 shrink-0" />
           {shown.waitingForYou}
         </p>
       ) : null}

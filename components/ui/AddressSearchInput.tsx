@@ -59,6 +59,9 @@ export function AddressSearchInput({
   // Suppress re-querying immediately after the user picks a result (we
   // intentionally write its full label into the input).
   const skipNextSearch = useRef(false);
+  // Set by a keystroke. Only typed text is searched: an address the page fills
+  // in (a saved one, for example) must not pop the suggestions open by itself.
+  const typedRef = useRef(false);
 
   useEffect(() => {
     if (skipNextSearch.current) {
@@ -68,9 +71,12 @@ export function AddressSearchInput({
     if (debounceRef.current) window.clearTimeout(debounceRef.current);
     if (abortRef.current) abortRef.current.abort();
 
+    const typed = typedRef.current;
+    typedRef.current = false;
     const q = value.trim();
-    if (q.length < 2) {
+    if (!typed || q.length < 2) {
       setResults([]);
+      setOpen(false);
       setLoading(false);
       return;
     }
@@ -163,7 +169,10 @@ export function AddressSearchInput({
           id={inputId}
           autoComplete="off"
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            typedRef.current = true;
+            onChange(e.target.value);
+          }}
           onFocus={() => results.length > 0 && setOpen(true)}
           onKeyDown={onKeyDown}
           placeholder={placeholder}

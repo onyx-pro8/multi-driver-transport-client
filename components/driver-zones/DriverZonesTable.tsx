@@ -4,6 +4,7 @@ import { Eye, Pencil, Plane, Ship, Trash2, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { slotsSummary } from "@/lib/mdtmsLabels";
 import { formatDate } from "@/lib/utils";
 import { formatPricingMode, zoneRateDisplay } from "@/lib/zonePricing";
 import type { DriverZone } from "@/types";
@@ -48,7 +49,7 @@ export function DriverZonesTable({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle>Driver Zones</CardTitle>
+        <CardTitle>Driver zones</CardTitle>
         {onAdd && (
           <Button size="sm" onClick={onAdd}>
             + Add Driver Zone
@@ -69,6 +70,7 @@ export function DriverZonesTable({
               <th className="py-3 pr-4 font-medium">Per hr</th>
               <th className="py-3 pr-4 font-medium">Available</th>
               <th className="py-3 pr-4 font-medium">Trust forwarder</th>
+              <th className="py-3 pr-4 font-medium">Slots · Pit-Stop</th>
               <th className="py-3 pr-4 font-medium">Cells</th>
               <th className="py-3 pr-4 font-medium">Created</th>
               <th className="py-3 font-medium text-right">Actions</th>
@@ -77,7 +79,7 @@ export function DriverZonesTable({
           <tbody>
             {zones.length === 0 && (
               <tr>
-                <td colSpan={13} className="py-8 text-center text-muted-foreground">
+                <td colSpan={14} className="py-8 text-center text-muted-foreground">
                   No driver zones yet.
                 </td>
               </tr>
@@ -132,6 +134,15 @@ export function DriverZonesTable({
                   )}
                 </td>
                 <td className="py-3 pr-4">{zone.trust_payment_forwarder ? "Yes" : "No"}</td>
+                <td className="py-3 pr-4 text-xs">
+                  <p>
+                    {slotsSummary(zone.time_slots ?? ["anytime"])}
+                    {zone.cooler_available ? " · Cooler" : ""}
+                  </p>
+                  <p className="text-muted-foreground truncate max-w-[180px]">
+                    {zone.pitstop ? zone.pitstop.name : "No Pit-Stop"}
+                  </p>
+                </td>
                 <td className="py-3 pr-4">{zone.cell_count}</td>
                 <td className="py-3 pr-4 text-muted-foreground">{formatDate(zone.created_at)}</td>
                 <td className="py-3">

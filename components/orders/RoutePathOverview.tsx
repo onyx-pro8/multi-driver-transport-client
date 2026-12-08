@@ -122,7 +122,7 @@ export function RoutePathOverview({
                   onChange={(e) => setShowZones(e.target.checked)}
                   className="rounded border-border"
                 />
-                Show transporter zones
+                Show driver zones
               </label>
             )}
           </div>

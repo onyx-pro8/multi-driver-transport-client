@@ -58,7 +58,7 @@ export function DeliveryProgressTimeline({
   if (showSenderReceiver) {
     nodes.push({
       key: "sender",
-      label: "Sender",
+      label: "Seller",
       phase: getSenderNodeState(
         trackingStatus,
         pickupReadyAt,
@@ -91,7 +91,7 @@ export function DeliveryProgressTimeline({
   if (showSenderReceiver) {
     nodes.push({
       key: "receiver",
-      label: "Receiver",
+      label: "Buyer",
       phase: getReceiverNodeState(trackingStatus, routeConfirmed, sorted, {
         isPff,
         pickupReadyAt,

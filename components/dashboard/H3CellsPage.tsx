@@ -59,7 +59,7 @@ export function H3CellsPage() {
   return (
     <DashboardShell
       title="Cells"
-      subtitle="Inventory of coverage cells across all transport zones, shown as map coordinates."
+      subtitle="Coverage cells across all zones"
     >
       <div className="px-6 pb-8">
         {error && (

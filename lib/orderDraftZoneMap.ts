@@ -1,4 +1,5 @@
 import type { DriverZone, OrderDraftZoneSummary, TransportMode } from "@/types";
+import { ZONE_DRAFT_DEFAULTS } from "@/lib/mdtmsLabels";
 import { isHubMode, normalizeTransportMode } from "@/lib/transportMode";
 
 export function zoneCells(z: OrderDraftZoneSummary): string[] {
@@ -44,6 +45,7 @@ export function summaryToDriverZone(z: OrderDraftZoneSummary): DriverZone {
     pricing_region_id: null,
     available: true,
     trust_payment_forwarder: z.trust_payment_forwarder ?? false,
+    ...ZONE_DRAFT_DEFAULTS,
     driver_trustworthiness: z.driver_trustworthiness ?? 0,
     created_at: "",
     updated_at: "",

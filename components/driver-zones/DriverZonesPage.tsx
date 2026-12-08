@@ -35,6 +35,23 @@ export function DriverZonesPage() {
     refreshZones();
   }, [refreshZones]);
 
+  // Notification links open /driver-zones?zone=ID: show that zone and open it for editing.
+  const [linkedZoneId] = useState<number | null>(() => {
+    if (typeof window === "undefined") return null;
+    const id = Number(new URLSearchParams(window.location.search).get("zone"));
+    return Number.isInteger(id) && id > 0 ? id : null;
+  });
+  const [linkHandled, setLinkHandled] = useState(false);
+  useEffect(() => {
+    if (linkHandled || linkedZoneId == null || zones.length === 0) return;
+    const zone = zones.find((z) => z.id === linkedZoneId);
+    setLinkHandled(true);
+    if (!zone) return;
+    setViewZone(zone);
+    setEditingZone(zone);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [linkHandled, linkedZoneId, zones]);
+
   function showMessage(text: string, type: "success" | "error" = "success") {
     showToast(text, type);
   }
@@ -85,7 +102,7 @@ export function DriverZonesPage() {
             icon={<Star className="h-5 w-5" />}
             label="Trustworthiness"
             value={String(user?.trustworthiness ?? 0)}
-            sub="Increases when senders/receivers follow you"
+            sub="Grows as sellers and buyers follow you"
           />
           <StatTile
             icon={<Users className="h-5 w-5" />}
@@ -118,7 +135,7 @@ export function DriverZonesPage() {
           {viewZone && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm">Zone Map</CardTitle>
+                <CardTitle className="text-sm">Zone map</CardTitle>
               </CardHeader>
               <CardContent>
                 <H3MapView

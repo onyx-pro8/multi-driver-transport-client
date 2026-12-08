@@ -19,42 +19,42 @@ export function UserMenu({ compact }: UserMenuProps) {
   const initials = userInitials(user.full_name);
 
   if (compact) {
+    // Lives at the bottom of the charcoal sidebar rail.
     return (
-      <div className="border-t border-border px-4 py-4 flex items-center gap-3">
+      <div className="border-t border-white/10 px-4 py-4 flex items-center gap-3">
         <Link
           href="/settings"
           aria-label="Open settings"
-          className="h-9 w-9 rounded-full bg-primary/15 text-primary flex items-center justify-center text-sm font-semibold shrink-0 hover:bg-primary/25 transition-colors"
+          className="h-9 w-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-semibold shrink-0 hover:opacity-90 transition-opacity"
         >
           {initials}
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium truncate">{user.full_name}</p>
-          <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+          <p className="text-sm font-medium text-white truncate">{user.full_name}</p>
+          <p className="text-xs text-white/50 truncate">{user.email}</p>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
+        <button
+          type="button"
           aria-label="Log out"
           onClick={() => logout()}
-          className="shrink-0"
+          className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white shrink-0"
         >
           <LogOut className="h-4 w-4" />
-        </Button>
+        </button>
       </div>
     );
   }
 
   return (
-    <div className="hidden sm:flex items-center gap-2 rounded-xl border border-border px-2 py-1.5">
+    <div className="hidden sm:flex items-center gap-2 rounded-full border border-border bg-card pl-1 pr-1.5 py-1">
       <Link
         href="/settings"
         aria-label="Open settings"
-        className="h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold hover:opacity-90 transition-opacity"
+        className="h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold hover:opacity-90 transition-opacity shrink-0"
       >
         {initials}
       </Link>
-      <div className="hidden md:flex flex-col leading-tight">
+      <div className="hidden 2xl:flex flex-col leading-tight">
         <span className="text-sm font-medium max-w-[120px] truncate">
           {user.full_name.split(" ")[0]}
         </span>

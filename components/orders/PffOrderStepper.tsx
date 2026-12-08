@@ -108,7 +108,7 @@ export function PffOrderStepper({
         <div className="rounded-lg border border-violet-500/50 bg-background px-3 py-2.5 space-y-2">
           <p className="text-sm font-medium">Both routes confirmed</p>
           <p className="text-xs text-muted-foreground">
-            Receiver: notify transporters when the payment package is ready for pickup.
+            Buyer: notify drivers when the payment package is ready for pickup.
           </p>
           {canPickup && (
             <Button

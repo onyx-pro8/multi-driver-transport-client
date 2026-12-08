@@ -1,19 +1,18 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-import { useAuth } from "@/hooks/useAuth";
+import { BrandWordmark } from "@/components/brand/BrandMark";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
 
-const navLinks = [
+export const PUBLIC_LINKS = [
   { href: "#features", label: "Features" },
   { href: "#how-it-works", label: "How it works" },
-  { href: "#for-drivers", label: "For Drivers" },
-  { href: "#about", label: "Pricing" },
-  { href: "#about", label: "About" },
+  { href: "#roles", label: "Who it's for" },
+  { href: "#pit-stops", label: "Pit-Stops" },
 ];
 
 export function PublicNav() {
@@ -27,28 +26,15 @@ export function PublicNav() {
   const isDark = (theme === "system" ? resolvedTheme : theme) === "dark";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/60 bg-card/80 backdrop-blur-md">
-      <div className="mx-auto max-w-6xl h-16 flex items-center justify-between gap-4 px-6">
-        <Link href="/" className="flex items-center gap-3 shrink-0">
-          <Image
-            src="/logo.png"
-            alt="Multi-Driver Transport"
-            width={36}
-            height={36}
-            className="rounded-lg"
-          />
-          <span className="text-sm font-semibold hidden sm:inline">
-            Multi-Driver Transport
-          </span>
+    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
+        <Link href="/" className="shrink-0" aria-label="MDTMS home">
+          <BrandWordmark />
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-7 text-sm text-muted-foreground">
-          {navLinks.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="hover:text-foreground transition-colors"
-            >
+        <nav className="hidden items-center gap-7 text-sm text-muted-foreground lg:flex">
+          {PUBLIC_LINKS.map((link) => (
+            <a key={link.href} href={link.href} className="transition-colors hover:text-foreground">
               {link.label}
             </a>
           ))}
@@ -58,18 +44,10 @@ export function PublicNav() {
           <Button
             variant="outline"
             size="sm"
-            aria-label="Toggle theme"
+            aria-label={mounted && isDark ? "Switch to light mode" : "Switch to dark mode"}
             onClick={() => setTheme(isDark ? "light" : "dark")}
           >
-            {mounted ? (
-              isDark ? (
-                <Moon className="h-4 w-4" />
-              ) : (
-                <Sun className="h-4 w-4" />
-              )
-            ) : (
-              <Sun className="h-4 w-4" />
-            )}
+            {mounted && isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </Button>
           {!isLoading && (
             <>
@@ -79,13 +57,13 @@ export function PublicNav() {
                 </Link>
               ) : (
                 <>
-                  <Link href="/register" className="hidden sm:block">
-                    <Button size="sm">Get Started</Button>
-                  </Link>
                   <Link href="/login" className="hidden sm:block">
                     <Button variant="outline" size="sm">
                       Sign in
                     </Button>
+                  </Link>
+                  <Link href="/register" className="hidden sm:block">
+                    <Button size="sm">Get started</Button>
                   </Link>
                 </>
               )}
@@ -96,6 +74,7 @@ export function PublicNav() {
             size="sm"
             className="lg:hidden"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
           >
             {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -104,8 +83,8 @@ export function PublicNav() {
       </div>
 
       {menuOpen && (
-        <div className="lg:hidden border-t border-border bg-card px-6 py-4 space-y-3">
-          {navLinks.map((link) => (
+        <div className="space-y-3 border-t border-border bg-card px-6 py-4 lg:hidden">
+          {PUBLIC_LINKS.map((link) => (
             <a
               key={link.href}
               href={link.href}
@@ -119,7 +98,7 @@ export function PublicNav() {
             <div className="flex flex-col gap-2 pt-2 sm:hidden">
               <Link href="/register" onClick={() => setMenuOpen(false)}>
                 <Button size="sm" className="w-full">
-                  Get Started
+                  Get started
                 </Button>
               </Link>
               <Link href="/login" onClick={() => setMenuOpen(false)}>

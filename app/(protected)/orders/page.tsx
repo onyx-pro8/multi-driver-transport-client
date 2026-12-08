@@ -7,7 +7,7 @@ export default function Page() {
     <RoleGuard allow={["sender", "receiver", "admin"]}>
       <DashboardShell
         title="Orders"
-        subtitle="Manage shipments between senders and receivers."
+        subtitle="Orders and their delivery status"
       >
         <OrdersPage />
       </DashboardShell>

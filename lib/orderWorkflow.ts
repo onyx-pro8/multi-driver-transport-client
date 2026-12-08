@@ -16,8 +16,8 @@ export const ORDER_WORKFLOW_FILTERS: {
 }[] = [
   { id: "awaiting_review", label: "Submitted, waiting review", shortLabel: "Submitted" },
   { id: "payment_transport", label: "Payment transport", shortLabel: "Payment" },
-  { id: "goods_transporter", label: "Goods transporter", shortLabel: "Goods" },
-  { id: "rejected", label: "Rejected", shortLabel: "Rejected" },
+  { id: "goods_transporter", label: "Goods driver", shortLabel: "Goods" },
+  { id: "rejected", label: "Rejected or cancelled", shortLabel: "Closed" },
   { id: "delivered", label: "Delivered", shortLabel: "Delivered" },
 ];
 
@@ -31,6 +31,7 @@ export function orderMatchesWorkflowFilter(
     case "rejected":
       return (
         order.tracking_status === "REJECTED" ||
+        order.tracking_status === "CANCELLED" ||
         order.route_selection_status === "rejected" ||
         order.payment_route_selection_status === "rejected" ||
         order.goods_route_selection_status === "rejected"
@@ -40,7 +41,11 @@ export function orderMatchesWorkflowFilter(
     case "payment_transport": {
       if (!isPffPaymentMethod(order.payment_method)) return false;
       if (order.tracking_status === "AWAITING_CONNECT") return false;
-      if (order.tracking_status === "REJECTED" || order.tracking_status === "DELIVERED") {
+      if (
+        order.tracking_status === "REJECTED" ||
+        order.tracking_status === "CANCELLED" ||
+        order.tracking_status === "DELIVERED"
+      ) {
         return false;
       }
       const paymentPending =
@@ -58,7 +63,11 @@ export function orderMatchesWorkflowFilter(
       );
     }
     case "goods_transporter": {
-      if (order.tracking_status === "AWAITING_CONNECT" || order.tracking_status === "REJECTED") {
+      if (
+        order.tracking_status === "AWAITING_CONNECT" ||
+        order.tracking_status === "REJECTED" ||
+        order.tracking_status === "CANCELLED"
+      ) {
         return false;
       }
       if (order.tracking_status === "DELIVERED") return false;
@@ -86,7 +95,11 @@ export function orderMatchesWorkflowFilter(
 }
 
 export function isActivelyDelivering(order: Order): boolean {
-  if (order.tracking_status === "REJECTED" || order.tracking_status === "DELIVERED") {
+  if (
+    order.tracking_status === "REJECTED" ||
+    order.tracking_status === "CANCELLED" ||
+    order.tracking_status === "DELIVERED"
+  ) {
     return false;
   }
   if (order.tracking_status === "AWAITING_CONNECT") return false;

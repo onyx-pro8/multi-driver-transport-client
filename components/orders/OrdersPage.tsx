@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowDown,
   ArrowUp,
@@ -22,8 +22,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   listOrders,
-  connectOrder,
-  rejectOrder,
   notifyPaymentPickedUpToSender,
   updateOrderTrackingStatus,
 } from "@/lib/api";
@@ -43,7 +41,8 @@ import {
 } from "@/lib/orderWorkflow";
 import type { Order, TrackingStatus } from "@/types";
 import { ReceiverNewOrderModal } from "./ReceiverNewOrderModal";
-import { InquiryReviewPanel } from "@/components/orders/InquiryReviewPanel";
+import { quantityLabel } from "@/lib/mdtmsLabels";
+import type { ProductUnit } from "@/types/mdtms";
 import { RejectionReasonDialog } from "@/components/orders/RejectionReasonDialog";
 import { OrderDetailModal } from "@/components/orders/OrderDetailModal";
 import { RouteStatusBadge, TrackingStatusBadge } from "@/components/orders/RouteStatusBadge";
@@ -53,6 +52,7 @@ type SortDir = "asc" | "desc";
 
 export function OrdersPage() {
   const { user } = useAuth();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const isSender = user?.role === "sender" || user?.role === "admin";
   const isReceiver = user?.role === "receiver" || user?.role === "admin";
@@ -62,9 +62,6 @@ export function OrdersPage() {
   const hasOrdersRef = useRef(false);
   const [updating, setUpdating] = useState<number | null>(null);
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
-  const [connecting, setConnecting] = useState<number | null>(null);
-  const [rejecting, setRejecting] = useState<number | null>(null);
-  const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [rejectionReasonOrder, setRejectionReasonOrder] = useState<Order | null>(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [orderFormModalOpen, setOrderFormModalOpen] = useState(false);
@@ -75,7 +72,8 @@ export function OrdersPage() {
   const [sortDir, setSortDir] = useState<SortDir>("desc");
 
   const isAwaitingConnect = (order: Order) => order.tracking_status === "AWAITING_CONNECT";
-  const isRejected = (order: Order) => order.tracking_status === "REJECTED";
+  const isRejected = (order: Order) =>
+    order.tracking_status === "REJECTED" || order.tracking_status === "CANCELLED";
 
   const refresh = useCallback(async () => {
     if (!hasOrdersRef.current) {
@@ -186,59 +184,17 @@ export function OrdersPage() {
   }
 
   function handleRowClick(order: Order) {
-    setSelectedOrderId(order.id);
-    if (isSender && isAwaitingConnect(order)) {
-      setReviewModalOpen(true);
-      setDetailModalOpen(false);
-    } else {
-      setDetailModalOpen(true);
-      setReviewModalOpen(false);
+    // Sellers handle an order on its own page (Process Order).
+    if (isSender) {
+      router.push(`/orders/${order.id}`);
+      return;
     }
-  }
-
-  function openReviewModal(order: Order) {
     setSelectedOrderId(order.id);
-    setReviewModalOpen(true);
-    setDetailModalOpen(false);
-  }
-
-  function closeReviewModal() {
-    if (connecting != null || rejecting != null) return;
-    setReviewModalOpen(false);
+    setDetailModalOpen(true);
   }
 
   function closeDetailModal() {
     setDetailModalOpen(false);
-  }
-
-  async function handleConnect(order: Order) {
-    setConnecting(order.id);
-    try {
-      const { route_recalc_warning, ...updated } = await connectOrder(order.id);
-      setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
-      setReviewModalOpen(false);
-      showMessage("Shipment connected. Open Routes to compare paths.");
-      if (route_recalc_warning) showMessage(route_recalc_warning, "error");
-    } catch (err) {
-      showMessage(err instanceof Error ? err.message : "Failed to connect shipment", "error");
-    } finally {
-      setConnecting(null);
-    }
-  }
-
-  async function handleReject(order: Order, reason: string) {
-    setRejecting(order.id);
-    try {
-      const updated = await rejectOrder(order.id, reason);
-      setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
-      setReviewModalOpen(false);
-      showMessage("Shipment request rejected.");
-    } catch (err) {
-      showMessage(err instanceof Error ? err.message : "Failed to reject shipment", "error");
-      throw err;
-    } finally {
-      setRejecting(null);
-    }
   }
 
   async function handleNotifyPaymentPickup(order: Order) {
@@ -256,7 +212,7 @@ export function OrdersPage() {
             : o
         )
       );
-      showMessage("Producer notified that payment was picked up.");
+      showMessage("The seller was told the payment was picked up.");
     } catch (err) {
       showMessage(err instanceof Error ? err.message : "Notify failed", "error");
     } finally {
@@ -325,7 +281,7 @@ export function OrdersPage() {
               <div className="space-y-1">
                 <h2 className="text-base font-semibold tracking-tight">Request a shipment</h2>
                 <p className="max-w-xl text-sm text-muted-foreground">
-                  Submit a request to a sender. They review it before routes are built.
+                  Submit a request to a seller. They review it before routes are built.
                 </p>
               </div>
             </div>
@@ -436,27 +392,28 @@ export function OrdersPage() {
                 )}
               </div>
             ) : (
-              <table className="w-full min-w-[960px] text-sm">
+              <table className="w-full min-w-[860px] text-sm">
                 <thead>
                   <tr className="border-b border-border text-left text-xs text-muted-foreground">
                     <th className="py-3 pr-4 font-medium">Number</th>
                     <th className="py-3 pr-4 font-medium">
-                      {isSender ? "Receiver" : "Sender"}
+                      {isSender ? "Buyer" : "Seller"}
                     </th>
                     <th className="py-3 pr-4 font-medium">Phone</th>
                     <th className="py-3 pr-4 font-medium">Status (Route)</th>
                     <th className="py-3 pr-4 font-medium">Status (Delivery)</th>
                     <SortableTh
-                      label="Submit Date"
+                      label="Submitted"
                       active={sortKey === "submitted_at"}
                       dir={sortDir}
                       onClick={() => handleSortClick("submitted_at")}
                     />
                     <SortableTh
-                      label="Update Date"
+                      label="Updated"
                       active={sortKey === "updated_at"}
                       dir={sortDir}
                       onClick={() => handleSortClick("updated_at")}
+                      className="hidden 2xl:table-cell"
                     />
                     <th className="py-3 font-medium text-right">Action</th>
                   </tr>
@@ -468,7 +425,7 @@ export function OrdersPage() {
                       ? order.receiver_phone
                       : order.sender_phone;
                     const isSelected =
-                      selectedOrderId === order.id && (detailModalOpen || reviewModalOpen);
+                      selectedOrderId === order.id && detailModalOpen;
                     const hasRoute = Boolean(
                       order.selected_route_id ||
                         order.goods_selected_route_id ||
@@ -484,8 +441,15 @@ export function OrdersPage() {
                         )}
                       >
                         <td className="py-3 pr-4 font-mono text-xs">{order.id}</td>
-                        <td className="py-3 pr-4 font-medium">{counterparty}</td>
-                        <td className="py-3 pr-4 text-muted-foreground">
+                        <td className="py-3 pr-4">
+                          <p className="font-medium">{counterparty}</p>
+                          {order.product ? (
+                            <p className="text-xs text-muted-foreground">
+                              {order.product.name} · {quantityLabel(order.product.quantity, order.product.unit as ProductUnit)}
+                            </p>
+                          ) : null}
+                        </td>
+                        <td className="py-3 pr-4 whitespace-nowrap text-muted-foreground">
                           {counterpartyPhone || "—"}
                         </td>
                         <td className="py-3 pr-4">
@@ -494,9 +458,11 @@ export function OrdersPage() {
                               Awaiting connect
                             </span>
                           ) : isRejected(order) ? (
-                            <TrackingStatusBadge status="REJECTED" />
+                            <TrackingStatusBadge status={order.tracking_status === "CANCELLED" ? "CANCELLED" : "REJECTED"} />
                           ) : hasRoute && order.route_selection_status ? (
                             <RouteStatusBadge status={order.route_selection_status} />
+                          ) : order.shipping_method === "pickup" ? (
+                            <span className="text-xs text-muted-foreground">Buyer picks up</span>
                           ) : (
                             <span className="text-xs text-muted-foreground">No route selected</span>
                           )}
@@ -516,18 +482,18 @@ export function OrdersPage() {
                         <td className="py-3 pr-4 text-muted-foreground">
                           {formatDate(order.submitted_at)}
                         </td>
-                        <td className="py-3 pr-4 text-muted-foreground">
+                        <td className="hidden py-3 pr-4 text-muted-foreground 2xl:table-cell">
                           {formatDate(order.updated_at)}
                         </td>
                         <td className="py-3 text-right" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-1.5">
-                            {isSender && isAwaitingConnect(order) && (
+                            {isSender && (
                               <Button
                                 size="sm"
-                                variant="outline"
-                                onClick={() => openReviewModal(order)}
+                                variant={isAwaitingConnect(order) ? "primary" : "outline"}
+                                onClick={() => router.push(`/orders/${order.id}`)}
                               >
-                                Review
+                                {isAwaitingConnect(order) ? "Review" : "Open"}
                               </Button>
                             )}
                             {isSender && canMarkPickReady(order) && (
@@ -614,19 +580,6 @@ export function OrdersPage() {
           </CardContent>
         </Card>
 
-        <InquiryReviewPanel
-          open={reviewModalOpen && selectedOrder != null && isAwaitingConnect(selectedOrder)}
-          order={selectedOrder}
-          canAct={isSender}
-          accepting={selectedOrder != null && connecting === selectedOrder.id}
-          rejecting={selectedOrder != null && rejecting === selectedOrder.id}
-          onClose={closeReviewModal}
-          onAccept={() => selectedOrder && void handleConnect(selectedOrder)}
-          onReject={(reason) =>
-            selectedOrder ? handleReject(selectedOrder, reason) : Promise.resolve()
-          }
-        />
-
         <RejectionReasonDialog
           open={rejectionReasonOrder != null}
           order={rejectionReasonOrder}
@@ -652,8 +605,8 @@ export function OrdersPage() {
           counterpartyLabel={
             selectedOrder
               ? isSender
-                ? `Receiver: ${selectedOrder.receiver_name}`
-                : `Sender: ${selectedOrder.sender_name}`
+                ? `Buyer: ${selectedOrder.receiver_name}`
+                : `Seller: ${selectedOrder.sender_name}`
               : ""
           }
           onClose={closeDetailModal}
@@ -672,15 +625,17 @@ function SortableTh({
   active,
   dir,
   onClick,
+  className,
 }: {
   label: string;
   active: boolean;
   dir: SortDir;
   onClick: () => void;
+  className?: string;
 }) {
   const Icon = !active ? ArrowUpDown : dir === "asc" ? ArrowUp : ArrowDown;
   return (
-    <th className="py-3 pr-4 font-medium">
+    <th className={cn("py-3 pr-4 font-medium whitespace-nowrap", className)}>
       <button
         type="button"
         onClick={onClick}

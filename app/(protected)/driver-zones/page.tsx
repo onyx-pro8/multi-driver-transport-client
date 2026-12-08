@@ -6,8 +6,8 @@ export default function Page() {
   return (
     <RoleGuard allow={["driver", "admin"]}>
       <DashboardShell
-        title="Driver Zones"
-        subtitle="Define coverage with H3 cells or geofences and set per-zone rates."
+        title="Driver zones"
+        subtitle="Where you drive, when, and your rates"
       >
         <DriverZonesPage />
       </DashboardShell>

@@ -1,129 +1,108 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import {
-  ArrowLeftRight,
   ArrowRight,
+  CalendarClock,
   CheckCircle2,
-  ClipboardList,
-  Globe2,
-  Hexagon,
-  MapPin,
-  Network,
-  Plane,
+  HandCoins,
+  KeyRound,
+  ListChecks,
+  Navigation,
+  PackageCheck,
+  Route,
   ShieldCheck,
+  ShoppingBag,
+  Snowflake,
+  Star,
+  Store,
   Truck,
-  UserRound,
-  Users,
+  Warehouse,
+  Waypoints,
+  type LucideIcon,
 } from "lucide-react";
-import { PublicNav } from "./PublicNav";
-import { ThemedImage } from "./ThemedImage";
+import { BrandWordmark } from "@/components/brand/BrandMark";
+import { RoutePreview } from "@/components/brand/RoutePreview";
+import { TemperatureBadge } from "@/components/pitstop/pitstopUi";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { StatusPill, type StatusTone } from "@/components/ui/StatusPill";
 import { cn } from "@/lib/utils";
+import { PUBLIC_LINKS, PublicNav } from "./PublicNav";
 
-const featurePills = [
-  { icon: Hexagon, label: "H3 Routing" },
-  { icon: Plane, label: "Air • Land • Sea" },
-  { icon: ArrowLeftRight, label: "Smart Transfers" },
-  { icon: MapPin, label: "Real-time Tracking" },
+const HERO_FACTS: { icon: LucideIcon; label: string }[] = [
+  { icon: Snowflake, label: "Chilled and frozen Pit-Stops" },
+  { icon: CalendarClock, label: "Morning, noon and evening slots" },
+  { icon: Star, label: "Ratings after every delivery" },
 ];
 
-const stats = [
+const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
   {
-    icon: Globe2,
-    value: "150+",
-    label: "Countries Covered",
-    iconWrap: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+    icon: Waypoints,
+    title: "Routes across driver zones",
+    text: "Drivers mark the zones they cover. MDTMS joins them into one route from the seller to the buyer's door.",
   },
   {
-    icon: Users,
-    value: "25+",
-    label: "Route Options Per Order",
-    iconWrap: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+    icon: Warehouse,
+    title: "Pit-Stop storage",
+    text: "When two drivers can't meet, the package waits in an approved box. Chilled and frozen boxes keep fresh goods cold.",
   },
+  {
+    icon: Navigation,
+    title: "Track deliveries",
+    text: "A map shows every leg, who is carrying it, where the package is now and how far it has come.",
+  },
+  {
+    icon: CalendarClock,
+    title: "Delivery slots",
+    text: "Buyers pick a day and a slot: morning, noon, evening or anytime. Every driver confirms before the trip starts.",
+  },
+  {
+    icon: HandCoins,
+    title: "Payment your way",
+    text: "Pay to Forwarder, cash on delivery, cash or online. Drivers carry the money when needed, and every payment is recorded.",
+  },
+  {
+    icon: Star,
+    title: "Ratings",
+    text: "After delivery, buyers and sellers rate each driver and Pit-Stop, so good work gets seen.",
+  },
+];
+
+const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
+  { icon: ShoppingBag, title: "Buyer orders", text: "From a seller's listing, with a delivery day and time slot." },
+  { icon: Route, title: "Route found", text: "The seller accepts. MDTMS finds drivers whose zones connect." },
+  { icon: CheckCircle2, title: "Drivers confirm", text: "Each driver accepts one leg. A Pit-Stop is booked for hand-overs." },
+  { icon: Truck, title: "Relay on the road", text: "Drivers hand over directly or at the Pit-Stop. Everyone sees it move." },
+  { icon: PackageCheck, title: "Delivered and rated", text: "The buyer receives it and rates the drivers and Pit-Stops." },
+];
+
+const ROLES: { icon: LucideIcon; title: string; points: string[] }[] = [
   {
     icon: Truck,
-    value: "10K+",
-    label: "Active Transporters",
-    iconWrap: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
+    title: "Drivers",
+    points: ["Set your zones, time slots and prices", "Accept the legs that suit you", "Get paid for every leg you carry"],
   },
   {
-    icon: ShieldCheck,
-    value: "99.8%",
-    label: "Successful Deliveries",
-    iconWrap: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+    icon: Store,
+    title: "Sellers",
+    points: ["List fresh produce, meat and meals", "Accept orders and get packages ready", "Follow each package to the buyer"],
+  },
+  {
+    icon: ShoppingBag,
+    title: "Buyers",
+    points: ["Order with a delivery day and slot", "See where your order is on the map", "Rate the drivers and Pit-Stops"],
+  },
+  {
+    icon: Warehouse,
+    title: "Pit-Stop Providers",
+    points: ["List your boxes, sizes and temperatures", "Check packages in and release them by code", "Earn an hourly storage fee"],
   },
 ];
 
-const steps = [
-  {
-    step: "1",
-    icon: ClipboardList,
-    title: "Create Order",
-    text: "Add pickup, drop-off, and package details in seconds.",
-  },
-  {
-    step: "2",
-    icon: Network,
-    title: "Smart Routing",
-    text: "H3 matching finds multi-mode paths across the network.",
-  },
-  {
-    step: "3",
-    icon: UserRound,
-    title: "Confirm Route",
-    text: "Compare time, cost, and transfers — then lock it in.",
-  },
-  {
-    step: "4",
-    icon: Truck,
-    title: "In Transit",
-    text: "Track live handoffs between drivers, hubs, and ports.",
-  },
-  {
-    step: "5",
-    icon: CheckCircle2,
-    title: "Delivered",
-    text: "Receiver confirms arrival and trust signals update.",
-  },
-];
-
-const audiences = [
-  {
-    title: "For Drivers",
-    description:
-      "Define coverage zones, set your rates, and earn on routes that match your mode and schedule.",
-    lightSrc: "/home-drivers.png",
-    darkSrc: "/home-drivers-dark.png",
-    href: "/register",
-  },
-  {
-    title: "For Senders",
-    description:
-      "Ship packages anywhere. Compare smart routes across air, land, and sea in one checkout.",
-    lightSrc: "/home-senders.png",
-    darkSrc: "/home-senders-dark.png",
-    href: "/register",
-  },
-  {
-    title: "For Receivers",
-    description:
-      "Follow inbound shipments in real time and confirm delivery the moment they arrive.",
-    lightSrc: "/home-receivers.png",
-    darkSrc: "/home-receivers-dark.png",
-    href: "/register",
-  },
-];
-
-const footerLinks = [
-  { href: "#features", label: "Features" },
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#about", label: "Pricing" },
-  { href: "#about", label: "About" },
-  { href: "/login", label: "Help Center" },
-  { href: "/register", label: "Contact" },
+const PITSTOP_POINTS: { icon: LucideIcon; title: string; text: string }[] = [
+  { icon: ShieldCheck, title: "Approved boxes", text: "The System Admin checks every box before drivers can use it." },
+  { icon: KeyRound, title: "Release codes", text: "Only the next driver on the route can collect the package." },
+  { icon: ListChecks, title: "Custody log", text: "Every drop-off, check-in and release is recorded with a time." },
 ];
 
 export function HomePage() {
@@ -131,278 +110,193 @@ export function HomePage() {
     <div className="min-h-screen bg-background">
       <PublicNav />
 
-      {/* Hero — page-colored surface + right-side illustration (no black plate) */}
-      <section className="relative overflow-hidden min-h-[560px] sm:min-h-[620px] lg:min-h-[660px] bg-background">
-        {/* Textured map surface (CSS) — replaces flat black image fill */}
-        {/* <div
-          className="absolute inset-0 hero-dot-map opacity-70 dark:opacity-90"
-          aria-hidden
-        /> */}
-        {/* <div
-          className="absolute inset-0 bg-gradient-to-br from-background via-background to-indigo-50/40 dark:from-background dark:via-[#070a12] dark:to-[#0c1224]"
-          aria-hidden
-        /> */}
-
-        {/* Illustration sits on the right only, faded into page bg on the left */}
-        <div
-          className="pointer-events-none absolute inset-y-0 right-0 h-full w-full"
-          aria-hidden
-        >
-          <ThemedImage
-            lightSrc="/home-hero.png"
-            darkSrc="/home-hero-dark.png"
-            alt=""
-            fill
-            sizes="(min-width: 1024px) 100vw, 100vw"
-            className="object-contain object-right-top h-full w-full"
-            priority
-          />
-          <div className="absolute left-[35%] inset-0 bg-gradient-to-r w-[40%] from-background via-background/70 to-[transparent]" />
-          {/* Soft bottom blend into feature section */}
-          <div className="absolute top-[50%] inset-0 bg-gradient-to-t h-[50%] from-background via-background/10 to-[transparent]" />
-        </div>
-        <div className="relative mx-auto max-w-6xl px-6 pt-14 pb-20 lg:pt-24 lg:pb-28">
-          <div className="max-w-xl animate-fade-in-up">
-            <p className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50/90 backdrop-blur-sm px-3.5 py-1.5 text-xs font-semibold text-violet-700 mb-6 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-300">
-              <span aria-hidden>🚀</span>
-              H3-Powered Multi-Transport Logistics
+      {/* Hero */}
+      <section className="relative overflow-hidden">
+        <div className="hero-dot-map pointer-events-none absolute inset-0 opacity-80" aria-hidden />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-14 lg:grid-cols-[1.05fr_1fr] lg:pb-24 lg:pt-20">
+          <div className="animate-fade-in-up">
+            <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-accent px-3.5 py-1.5 text-xs font-semibold text-primary">
+              <Waypoints className="h-3.5 w-3.5" />
+              Multi-Driver Transport Management
             </p>
-            <h1 className="text-4xl sm:text-5xl lg:text-[3.35rem] font-bold tracking-tight leading-[1.1]">
-              Smarter routes.
-              <br />
-              More connections.
-              <br />
-              <span className="text-gradient-brand">Delivered anywhere.</span>
+            <h1 className="text-balance text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.4rem]">
+              Local deliveries, relayed{" "}
+              <span className="text-gradient-brand">from driver to driver.</span>
             </h1>
-            <p className="mt-5 text-[15px] sm:text-base text-muted-foreground max-w-md leading-relaxed">
-              Plan multi-driver routes across land, air, and sea on one
-              H3-powered network — smarter connections, clearer handoffs,
-              delivered anywhere.
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground">
+              MDTMS links drivers who each cover their own zone into one route. They hand the package over directly or at a
+              Pit-Stop, so sellers reach buyers further away and everyone can see where it is.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/register">
-                <Button
-                  size="lg"
-                  className="h-12 px-6 rounded-xl bg-gradient-brand text-white border-0 shadow-card-lg hover:opacity-95 text-sm"
-                >
-                  Ship a Package
-                  <ArrowRight className="h-4 w-4" />
+                <Button size="lg" className="h-12 rounded-xl px-6 text-sm shadow-card-lg">
+                  Get started <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
-              <Link href="/register">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="h-12 px-6 rounded-xl text-sm bg-card/80 backdrop-blur-sm dark:bg-white/5 dark:border-white/20 dark:hover:bg-white/10"
-                >
-                  Become a Driver
+              <Link href="/login">
+                <Button size="lg" variant="outline" className="h-12 rounded-xl bg-card px-6 text-sm">
+                  Sign in
                 </Button>
               </Link>
+            </div>
+            <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted-foreground">
+              {HERO_FACTS.map(({ icon: Icon, label }) => (
+                <li key={label} className="flex items-center gap-2">
+                  <Icon className="h-4 w-4 text-primary" />
+                  {label}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="relative animate-fade-in-up [animation-delay:150ms]">
+            <div className="pointer-events-none absolute -inset-6 rounded-[2rem] bg-primary/10 blur-2xl" aria-hidden />
+            <RoutePreview className="relative" />
+            <div className="absolute -top-6 left-6 hidden w-60 rounded-2xl border border-border bg-card p-3.5 shadow-card-lg sm:block">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#b7791f] text-white">
+                  <KeyRound className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">Pit-Stop hand-over</p>
+                  <p className="truncate text-xs text-muted-foreground">Released to Maya by code</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Feature bar + stats */}
-      <section
-        id="features"
-        className="relative z-10 mx-auto max-w-6xl px-6 pb-16 -mt-6 sm:-mt-8"
-      >
-        <div className="rounded-2xl border border-border/80 bg-card/80 dark:bg-white/[0.04] dark:border-white/10 backdrop-blur-md shadow-card px-2 py-3 sm:px-2 sm:py-3.5 mb-5">
-          <div className="grid grid-cols-2 lg:grid-cols-4">
-            {featurePills.map((item, i) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.label}
-                  className={cn(
-                    "flex items-center justify-center sm:justify-start gap-3 px-3 py-2.5 sm:px-5",
-                    i > 0 &&
-                      "lg:border-l border-border/70 dark:border-white/10",
-                    i === 2 &&
-                      "border-t lg:border-t-0 border-border/70 dark:border-white/10",
-                    i === 3 &&
-                      "border-t lg:border-t-0 border-border/70 dark:border-white/10",
-                  )}
-                >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                    <Icon className="h-[18px] w-[18px]" />
-                  </span>
-                  <span className="text-sm font-medium">{item.label}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <Card className="rounded-2xl shadow-card-lg dark:bg-white/[0.04] dark:border-white/10 backdrop-blur-md">
-          <CardContent className="p-4 sm:p-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-2">
-              {stats.map((stat, i) => {
-                const Icon = stat.icon;
-                return (
-                  <div
-                    key={stat.label}
-                    className={cn(
-                      "flex items-center gap-3.5 px-2 py-1.5",
-                      i > 0 &&
-                        "lg:border-l border-border/60 dark:border-white/10 lg:pl-5",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-full",
-                        stat.iconWrap,
-                      )}
-                    >
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <p className="text-xl font-bold tracking-tight leading-none">
-                        {stat.value}
-                      </p>
-                      <p className="text-sm text-muted-foreground mt-1.5 leading-snug">
-                        {stat.label}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-      </section>
-
-      {/* How it works */}
-      <section
-        id="how-it-works"
-        className="border-y border-border bg-muted/35 dark:bg-muted/20"
-      >
+      {/* Features */}
+      <section id="features" className="scroll-mt-20 border-t border-border bg-card/40">
         <div className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
-          <div className="text-center max-w-xl mx-auto mb-12 lg:mb-14">
-            <h2 className="text-3xl font-bold tracking-tight">How it works</h2>
-            <p className="mt-3 text-muted-foreground">
-              From creating an order to confirming delivery — five clear steps
-              on one multi-driver network.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-3">
-            {steps.map((s, i) => {
-              const Icon = s.icon;
-              return (
-                <div key={s.step} className="relative text-center px-2">
-                  {i < steps.length - 1 && (
-                    <div
-                      className="hidden lg:block absolute top-[34px] left-[calc(50%+36px)] right-[-36px] h-0 border-t-2 border-dashed border-primary/35"
-                      aria-hidden
-                    />
-                  )}
-                  <div className="relative mx-auto mb-4 flex h-[68px] w-[68px] items-center justify-center rounded-full border border-border bg-card shadow-card">
-                    <Icon className="h-6 w-6 text-primary" />
-                    <span className="absolute -top-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground shadow-sm">
-                      {s.step}
-                    </span>
-                  </div>
-                  <h3 className="font-semibold text-[15px]">{s.title}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                    {s.text}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Live dashboard — coded UI matching design */}
-      {/* <section className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
-        <LiveRouteDashboard />
-      </section> */}
-
-      {/* Audience segments */}
-      <section
-        id="for-drivers"
-        className="border-y border-border border-t-0 bg-muted/30 dark:bg-muted/15"
-      >
-        <div className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {audiences.map((item) => (
-              <Card
-                key={item.title}
-                className="overflow-hidden rounded-2xl hover:shadow-card-lg transition-shadow"
-              >
-                <CardContent className="flex items-stretch p-0 min-h-[168px]">
-                  <div className="relative w-[44%] shrink-0 self-stretch overflow-hidden bg-muted/40 dark:bg-white/[0.04]">
-                    <ThemedImage
-                      lightSrc={item.lightSrc}
-                      darkSrc={item.darkSrc}
-                      alt={item.title}
-                      fill
-                      sizes="(min-width: 768px) 200px, 45vw"
-                      className="object-cover object-center"
-                    />
-                    {/* Soft blend from image into card text background */}
-                    <div
-                      className="pointer-events-none absolute inset-y-0 right-0 w-20 bg-gradient-to-r from-transparent via-card/55 to-card"
-                      aria-hidden
-                    />
-                  </div>
-                  <div className="relative z-[1] -ml-3 flex flex-1 flex-col justify-center bg-card py-5 pl-4 pr-5 sm:py-6 sm:pl-5 sm:pr-6">
-                    <h3 className="text-lg font-semibold">{item.title}</h3>
-                    <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                      {item.description}
-                    </p>
-                    <Link
-                      href={item.href}
-                      className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:opacity-80"
-                    >
-                      Learn more
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </div>
-                </CardContent>
-              </Card>
+          <SectionHeading
+            title="Everything a relay delivery needs"
+            text="From the seller's door to the buyer's, across as many drivers as the trip takes."
+          />
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map(({ icon: Icon, title, text }) => (
+              <div key={title} className="rounded-2xl border border-border bg-card p-6 shadow-card">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-primary">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 font-semibold">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Final CTA */}
-      <section id="about" className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
-        <div className="relative overflow-hidden rounded-[1.75rem] min-h-[280px] flex items-center">
-          <Image
-            src="/home-cta.png"
-            alt=""
-            fill
-            sizes="(min-width: 1024px) 1100px, 100vw"
-            className="object-cover"
+      {/* How it works */}
+      <section id="how-it-works" className="scroll-mt-20 border-y border-border bg-muted/40">
+        <div className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
+          <SectionHeading title="How it works" text="Five steps from order to doorstep." />
+          <ol className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5 lg:gap-3">
+            {STEPS.map(({ icon: Icon, title, text }, i) => (
+              <li key={title} className="relative px-2 text-center">
+                {i < STEPS.length - 1 ? (
+                  <div
+                    className="absolute left-[calc(50%+40px)] right-[-36px] top-[34px] hidden border-t-2 border-dashed border-primary/35 lg:block"
+                    aria-hidden
+                  />
+                ) : null}
+                <div className="relative mx-auto mb-4 flex h-[68px] w-[68px] items-center justify-center rounded-full border border-border bg-card shadow-card">
+                  <Icon className="h-6 w-6 text-primary" />
+                  <span className="absolute -right-0.5 -top-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground shadow-sm">
+                    {i + 1}
+                  </span>
+                </div>
+                <h3 className="text-[15px] font-semibold">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Roles */}
+      <section id="roles" className="scroll-mt-20">
+        <div className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
+          <SectionHeading title="One platform, four roles" text="Sign in once and use the role that fits what you do today." />
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {ROLES.map(({ icon: Icon, title, points }) => (
+              <div key={title} className="flex flex-col rounded-2xl border border-border bg-card p-6 shadow-card">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 text-lg font-semibold">{title}</h3>
+                <ul className="mt-3 flex-1 space-y-2 text-sm text-muted-foreground">
+                  {points.map((point) => (
+                    <li key={point} className="flex gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href="/register"
+                  className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:opacity-80"
+                >
+                  Join as {title === "Pit-Stop Providers" ? "a Pit-Stop Provider" : `a ${title.slice(0, -1)}`}
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Pit-Stops */}
+      <section id="pit-stops" className="scroll-mt-20 border-y border-border bg-muted/40">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 lg:grid-cols-2 lg:py-20">
+          <div>
+            <h2 className="text-3xl font-bold tracking-tight">Pit-Stops keep the relay moving</h2>
+            <p className="mt-3 max-w-md text-muted-foreground">
+              Shops and storage owners rent out boxes by the hour. Drivers drop packages off and the next driver collects them
+              when their leg starts.
+            </p>
+            <ul className="mt-8 space-y-5">
+              {PITSTOP_POINTS.map(({ icon: Icon, title, text }) => (
+                <li key={title} className="flex gap-4">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span>
+                    <span className="block font-semibold">{title}</span>
+                    <span className="block text-sm text-muted-foreground">{text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <PitStopCard />
+        </div>
+      </section>
+
+      {/* Call to action */}
+      <section className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
+        <div className="dark relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#0d100d] px-8 py-16 text-center text-white sm:px-14">
+          <div
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:22px_22px]"
             aria-hidden
           />
-          <div className="absolute inset-0 bg-[#0b0e14]/78" />
-          <div className="relative w-full px-8 py-16 sm:px-14 text-center text-white">
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-              Ready to move your world?
-            </h2>
-            <p className="mt-3 text-white/70 max-w-md mx-auto">
-              Create a free account and start shipping — or talk with sales
-              about fleet onboarding.
+          <div className="pointer-events-none absolute -left-20 -top-24 h-80 w-80 rounded-full bg-[#238636]/35 blur-3xl" aria-hidden />
+          <div className="pointer-events-none absolute -bottom-28 -right-16 h-80 w-80 rounded-full bg-[#2ea043]/20 blur-3xl" aria-hidden />
+          <div className="relative">
+            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Ready to deliver further?</h2>
+            <p className="mx-auto mt-3 max-w-md text-white/70">
+              Create your account, choose your role and set up in a few minutes.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link href="/register">
-                <Button
-                  size="lg"
-                  className="h-12 px-6 rounded-xl shadow-card-lg"
-                >
-                  Create Free Account
+                <Button size="lg" className="h-12 rounded-xl px-6 shadow-card-lg">
+                  Get started <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
-              <Link href="/register">
-                <Button
-                  size="lg"
-                  className="h-12 px-6 rounded-xl bg-white text-[#0b0e14] hover:bg-white/90"
-                >
-                  Talk to Sales
+              <Link href="/login">
+                <Button size="lg" className="h-12 rounded-xl bg-white px-6 text-[#171a17] hover:bg-white/90">
+                  Sign in
                 </Button>
               </Link>
             </div>
@@ -410,81 +304,83 @@ export function HomePage() {
         </div>
       </section>
 
-      <footer className="border-t border-border/70 bg-muted/40 dark:bg-muted/25">
-        <div className="mx-auto max-w-6xl px-6 py-8 lg:py-9">
-          <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-start gap-3 shrink-0">
-              <Image
-                src="/logo.png"
-                alt="Multi-Driver Transport"
-                width={32}
-                height={32}
-                className="rounded-lg mt-0.5"
-              />
-              <div>
-                <Link
-                  href="/"
-                  className="text-sm font-semibold text-foreground hover:opacity-80"
-                >
-                  Multi-Driver Transport
-                </Link>
-                <p className="mt-1 text-[13px] text-muted-foreground">
-                  &copy; {new Date().getFullYear()} Multi-Driver Transport. All
-                  rights reserved.
-                </p>
-              </div>
-            </div>
-
-            <nav className="flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-muted-foreground lg:justify-center">
-              {footerLinks.map((link) => (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  className="hover:text-foreground transition-colors"
-                >
-                  {link.label}
-                </a>
-              ))}
-            </nav>
-
-            <div className="flex items-center gap-2.5 shrink-0 lg:justify-end">
-              {[
-                {
-                  label: "Facebook",
-                  path: "M22 12.07C22 6.48 17.52 2 11.93 2S1.86 6.48 1.86 12.07c0 5.01 3.66 9.16 8.44 9.93v-7.02H7.9v-2.91h2.4V9.85c0-2.37 1.41-3.68 3.57-3.68 1.03 0 2.11.18 2.11.18v2.32h-1.19c-1.17 0-1.54.73-1.54 1.48v1.78h2.62l-.42 2.91h-2.2V22c4.78-.77 8.44-4.92 8.44-9.93z",
-                },
-                {
-                  label: "LinkedIn",
-                  path: "M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.36V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.11 20.45H3.56V9h3.55v11.45z",
-                },
-                {
-                  label: "Twitter",
-                  path: "M22.46 6c-.77.35-1.6.58-2.46.69a4.3 4.3 0 0 0 1.88-2.38 8.59 8.59 0 0 1-2.72 1.04A4.28 4.28 0 0 0 11.1 8.03c0 .34.04.67.11.98A12.15 12.15 0 0 1 3.15 5.16a4.28 4.28 0 0 0 1.32 5.71 4.25 4.25 0 0 1-1.94-.54v.05a4.28 4.28 0 0 0 3.43 4.19 4.3 4.3 0 0 1-1.93.07 4.28 4.28 0 0 0 4 2.97A8.6 8.6 0 0 1 2 18.41a12.13 12.13 0 0 0 6.56 1.92c7.88 0 12.2-6.53 12.2-12.2v-.56A8.7 8.7 0 0 0 22.46 6z",
-                },
-                {
-                  label: "YouTube",
-                  path: "M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.54 3.5 12 3.5 12 3.5s-7.54 0-9.38.55A3.02 3.02 0 0 0 .5 6.19 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.81 3.02 3.02 0 0 0 2.12 2.14c1.84.55 9.38.55 9.38.55s7.54 0 9.38-.55a3.02 3.02 0 0 0 2.12-2.14A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.81zM9.75 15.57V8.43L15.82 12l-6.07 3.57z",
-                },
-              ].map((social) => (
-                <a
-                  key={social.label}
-                  href="#"
-                  aria-label={social.label}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-500/10 text-blue-600 hover:bg-blue-500/15 hover:text-blue-700 dark:bg-blue-400/15 dark:text-blue-400 dark:hover:bg-blue-400/25 dark:hover:text-blue-300 transition-colors"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="h-3.5 w-3.5 fill-current"
-                    aria-hidden
-                  >
-                    <path d={social.path} />
-                  </svg>
-                </a>
-              ))}
-            </div>
+      <footer className="border-t border-border/70 bg-muted/40">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-8 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <Link href="/" aria-label="MDTMS home">
+              <BrandWordmark />
+            </Link>
+            <p className="mt-2 text-[13px] text-muted-foreground">
+              &copy; {new Date().getFullYear()} MDTMS · Multi-Driver Transport Management System
+            </p>
           </div>
+          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-muted-foreground">
+            {PUBLIC_LINKS.map((link) => (
+              <a key={link.href} href={link.href} className="transition-colors hover:text-foreground">
+                {link.label}
+              </a>
+            ))}
+            <Link href="/login" className="transition-colors hover:text-foreground">
+              Sign in
+            </Link>
+          </nav>
         </div>
       </footer>
+    </div>
+  );
+}
+
+function SectionHeading({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="mx-auto mb-12 max-w-xl text-center">
+      <h2 className="text-3xl font-bold tracking-tight">{title}</h2>
+      <p className="mt-3 text-muted-foreground">{text}</p>
+    </div>
+  );
+}
+
+/** A booked Pit-Stop box as the provider sees it. */
+const PITSTOP_ROWS: { pkg: string; item: string; line: string; pill: string; tone: StatusTone; border: string }[] = [
+  { pkg: "PKG-00128", item: "Heirloom tomatoes", line: "Box B2 · Sam → Maya", pill: "Stored", tone: "success", border: "border-l-brand-500" },
+  { pkg: "PKG-00131", item: "Lamb shoulder", line: "Expected 2:30 PM · Lee → Ana", pill: "Booked", tone: "neutral", border: "border-l-border" },
+  { pkg: "PKG-00117", item: "Farm eggs", line: "Collected by Ana with her code", pill: "Released", tone: "done", border: "border-l-charcoal dark:border-l-white/60" },
+];
+
+function PitStopCard() {
+  return (
+    <div className="relative" aria-hidden>
+      <div className="pointer-events-none absolute -inset-6 rounded-[2rem] bg-primary/10 blur-2xl" />
+      <div className="relative space-y-3 rounded-2xl border border-border bg-card p-5 shadow-card-lg">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#b7791f] text-white">
+              <Warehouse className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="font-semibold">Corner Box</p>
+              <p className="text-xs text-muted-foreground">Pit-Stop · 3 boxes · $3.00 per hour</p>
+            </div>
+          </div>
+          <TemperatureBadge temperature="chilled" />
+        </div>
+        {PITSTOP_ROWS.map((row) => (
+          <div
+            key={row.pkg}
+            className={cn("flex items-center justify-between gap-3 rounded-xl border border-l-4 border-border px-4 py-3", row.border)}
+          >
+            <div className="min-w-0">
+              <p className="truncate text-sm">
+                <span className="font-mono text-xs text-muted-foreground">{row.pkg}</span>{" "}
+                <span className="font-semibold">{row.item}</span>
+              </p>
+              <p className="truncate text-xs text-muted-foreground">{row.line}</p>
+            </div>
+            <StatusPill tone={row.tone} dot>
+              {row.pill}
+            </StatusPill>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

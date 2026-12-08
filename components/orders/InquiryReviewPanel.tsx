@@ -123,7 +123,7 @@ export function InquiryReviewPanel({
 
             {!canAct && (
               <p className="text-xs text-muted-foreground">
-                Waiting for the sender to review this shipment request.
+                Waiting for the seller to review this shipment request.
               </p>
             )}
           </div>

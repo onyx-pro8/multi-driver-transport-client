@@ -3,9 +3,12 @@ import type {
   AuthTokens,
   ForgotPasswordRequest,
   LoginRequest,
+  ParticipantRolesRequest,
   RegisterRequest,
   ResetPasswordRequest,
+  SzpLoginResponse,
   User,
+  UserRole,
 } from "@/types/auth";
 import { apiRequest } from "./http";
 import {
@@ -89,4 +92,47 @@ export async function refreshTokens(): Promise<AuthTokens | null> {
     clearAuthStorage();
     return null;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Safe Zone Patrol sign-in and participant types
+// ---------------------------------------------------------------------------
+
+export function fetchSzpConfig(): Promise<{ enabled: boolean }> {
+  return apiRequest<{ enabled: boolean }>("/api/auth/szp/config", {
+    public: true,
+    cacheOptions: { ttlMs: 60_000 },
+  });
+}
+
+/** Ask the server for the Safe Zone Patrol connect URL, then go there. */
+export async function startSzpLogin(redirectTo: string): Promise<void> {
+  const { url } = await apiRequest<{ url: string; state: string }>("/api/auth/szp/start", {
+    method: "POST",
+    body: JSON.stringify({ redirect_to: redirectTo }),
+    public: true,
+  });
+  window.location.assign(url);
+}
+
+export function completeSzpLogin(code: string, state: string): Promise<SzpLoginResponse> {
+  return apiRequest<SzpLoginResponse>("/api/auth/szp/callback", {
+    method: "POST",
+    body: JSON.stringify({ code, state }),
+    public: true,
+  });
+}
+
+export function saveParticipantRoles(payload: ParticipantRolesRequest): Promise<{ user: User }> {
+  return apiRequest<{ user: User }>("/api/auth/roles", {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function switchParticipantRole(role: UserRole): Promise<{ user: User }> {
+  return apiRequest<{ user: User }>("/api/auth/switch-role", {
+    method: "POST",
+    body: JSON.stringify({ role }),
+  });
 }

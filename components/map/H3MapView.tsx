@@ -34,7 +34,7 @@ import { TransferCellMapTooltip } from "@/components/map/TransferCellMapTooltip"
 import { ZONE_MAP_TOOLTIP_CLASS, ZoneMapTooltip } from "@/components/map/ZoneMapTooltip";
 import { computeSeaRoute } from "@/lib/seaRoute";
 
-const ZONE_PALETTE = ["#3b82f6", "#22c55e", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
+const ZONE_PALETTE = ["#22c55e", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
 
 // Stable empty collections — default props like `savedZones = []` create a
 // new array reference every render, which defeats memo() downstream.
@@ -489,7 +489,7 @@ const handoffIcon = L.divIcon({
 
 const handoffIconFocused = L.divIcon({
   className: "handoff-marker-icon",
-  html: `<div style="width:18px;height:18px;border-radius:50%;background:#f59e0b;border:3px solid #2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.35),0 2px 8px rgba(0,0,0,.5)"></div>`,
+  html: `<div style="width:18px;height:18px;border-radius:50%;background:#f59e0b;border:3px solid #238636;box-shadow:0 0 0 3px rgba(35,134,54,.35),0 2px 8px rgba(0,0,0,.5)"></div>`,
   iconSize: [24, 24],
   iconAnchor: [12, 12],
 });
@@ -504,8 +504,8 @@ const dropoffIcon = L.divIcon({
 const currentLocationIcon = L.divIcon({
   className: "current-delivery-marker",
   html: `<div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center">
-    <div style="position:absolute;width:36px;height:36px;border-radius:50%;background:rgba(37,99,235,.22);animation:currentPulse 1.5s ease-out infinite"></div>
-    <div style="position:relative;width:16px;height:16px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 3px rgba(37,99,235,.4),0 2px 8px rgba(0,0,0,.45)"></div>
+    <div style="position:absolute;width:36px;height:36px;border-radius:50%;background:rgba(210,153,34,.25);animation:currentPulse 1.5s ease-out infinite"></div>
+    <div style="position:relative;width:16px;height:16px;border-radius:50%;background:#d29922;border:3px solid #fff;box-shadow:0 0 0 3px rgba(210,153,34,.4),0 2px 8px rgba(0,0,0,.45)"></div>
   </div>
   <style>@keyframes currentPulse{0%{transform:scale(.7);opacity:.9}70%{transform:scale(1.15);opacity:0}100%{transform:scale(1.15);opacity:0}}</style>`,
   iconSize: [44, 44],
@@ -526,9 +526,9 @@ export interface H3MapProgressRouteLeg {
 }
 
 export const ROUTE_PROGRESS_LINE_COLORS: Record<RouteProgressPhase, string> = {
-  completed: "#22c55e",
-  current: "#2563eb",
-  upcoming: "#334155",
+  completed: "#2ea043",
+  current: "#d29922",
+  upcoming: "#8b949e",
 };
 
 export interface H3MapAdjacentPair {
@@ -1466,7 +1466,8 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
           zones, i.e. the overlap region). Rendered in a strong amber so
           they pop against either zone palette colour.
         */}
-        {transferCells.map((cell) => {
+        {/* Several zone links can share a transfer cell; draw each cell once. */}
+        {Array.from(new Set(transferCells)).map((cell) => {
           if (!isValidCell(cell)) return null;
           return (
             <Polygon
@@ -1549,10 +1550,10 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
               key={`sel-${cell}`}
               positions={boundaryPositions(cell)}
               pathOptions={{
-                color: "#2563eb",
+                color: "#238636",
                 weight: 2,
-                fillColor: "#3b82f6",
-                fillOpacity: 0.45,
+                fillColor: "#2ea043",
+                fillOpacity: 0.4,
               }}
             />
           );
@@ -1581,7 +1582,7 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
               >
                 <MapWideTooltipContent
                   title="Pickup"
-                  primary={endpointLabels?.senderName ?? "Sender"}
+                  primary={endpointLabels?.senderName ?? "Seller"}
                   secondary={endpointLabels?.senderAddress}
                 />
               </Tooltip>
@@ -1599,7 +1600,7 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
               >
                 <MapWideTooltipContent
                   title="Delivery"
-                  primary={endpointLabels?.receiverName ?? "Receiver"}
+                  primary={endpointLabels?.receiverName ?? "Buyer"}
                   secondary={endpointLabels?.receiverAddress}
                 />
               </Tooltip>
@@ -1686,7 +1687,7 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
                       key={`route-seg-${i}`}
                       points={seg}
                       pathOptions={{
-                        color: "#2563eb",
+                        color: "#238636",
                         weight: 4,
                         opacity: 0.95,
                         lineCap: "round",
@@ -1757,7 +1758,7 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
                   [pickupCenter.lat, pickupCenter.lng],
                   [dropoffCenter.lat, dropoffCenter.lng],
                 ]}
-                pathOptions={{ color: "#2563eb", weight: 4, opacity: 0.85 }}
+                pathOptions={{ color: "#238636", weight: 4, opacity: 0.85 }}
               />
             )}
             {currentLocation &&

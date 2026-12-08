@@ -192,7 +192,7 @@ export function OrderDetailModal({
 
   if (!open || !order || !mounted) return null;
 
-  const isRejected = order.tracking_status === "REJECTED";
+  const isRejected = order.tracking_status === "REJECTED" || order.tracking_status === "CANCELLED";
   const hasRoute = Boolean(
     order.selected_route_id || order.goods_selected_route_id || order.payment_selected_route_id
   );
@@ -257,7 +257,7 @@ export function OrderDetailModal({
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
           {isRejected && (
             <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm text-muted-foreground">
-              This shipment request was rejected by the sender.
+              This shipment request was rejected by the seller.
             </div>
           )}
 
@@ -277,7 +277,7 @@ export function OrderDetailModal({
             <InfoTile label="Package weight" value={formatPackageWeight(order)} />
             <InfoTile label="Package dimensions" value={formatPackageDimensions(order)} />
             <InfoTile
-              label="Pickup transporter"
+              label="Pickup driver"
               value={pickupTransporter ?? "—"}
               icon={<Truck className="h-3.5 w-3.5" />}
             />
@@ -301,7 +301,7 @@ export function OrderDetailModal({
               <p className="text-xs text-muted-foreground">Delivery status</p>
               <div className="mt-1">
                 {isRejected ? (
-                  <TrackingStatusBadge status="REJECTED" />
+                  <TrackingStatusBadge status={order.tracking_status === "CANCELLED" ? "CANCELLED" : "REJECTED"} />
                 ) : (
                   <TrackingStatusBadge status={trackingStatus || order.tracking_status} />
                 )}
@@ -321,7 +321,7 @@ export function OrderDetailModal({
           {/* Parties & contacts */}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg border border-border/70 px-3 py-2.5 space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground">Sender</p>
+              <p className="text-xs font-medium text-muted-foreground">Seller</p>
               <p className="text-sm font-semibold">{order.sender_name || "—"}</p>
               <p className="text-xs text-muted-foreground">{order.sender_phone || "No phone"}</p>
               {order.source_name?.trim() && (
@@ -332,7 +332,7 @@ export function OrderDetailModal({
               )}
             </div>
             <div className="rounded-lg border border-border/70 px-3 py-2.5 space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground">Receiver</p>
+              <p className="text-xs font-medium text-muted-foreground">Buyer</p>
               <p className="text-sm font-semibold">{order.receiver_name || "—"}</p>
               <p className="text-xs text-muted-foreground">{order.receiver_phone || "No phone"}</p>
             </div>
@@ -447,8 +447,8 @@ export function OrderDetailModal({
               </div>
             ) : !hasRoute && !isRejected ? (
               <p className="text-xs text-muted-foreground">
-                After the sender accepts this order, open the Routes page to compare costs and
-                choose a preferred multi-transporter path.
+                After the seller accepts this order, open the Routes page to compare costs and
+                choose a preferred multi-driver path.
               </p>
             ) : null}
           </div>
@@ -470,8 +470,8 @@ export function OrderDetailModal({
                     goodsReadyAt={order.goods_ready_at}
                     paymentMethod={order.payment_method}
                     routeConfirmed={bothRoutesConfirmed || routeConfirmed}
-                    senderLabel="Sender"
-                    receiverLabel="Receiver"
+                    senderLabel="Seller"
+                    receiverLabel="Buyer"
                     highlightSegmentIds={highlightSegmentIds}
                   />
                 </div>

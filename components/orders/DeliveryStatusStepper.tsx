@@ -25,7 +25,7 @@ import { OrderStepInstruction } from "@/components/orders/OrderStepInstruction";
 import type { SegmentConfirmationDetail, TrackingStatus } from "@/types";
 
 export const TRACKING_STATUS_LABELS: Record<TrackingStatus, string> = {
-  AWAITING_CONNECT: "Awaiting sender connect",
+  AWAITING_CONNECT: "Awaiting seller connect",
   REJECTED: "Rejected",
   CONFIRMED: "Confirmed",
   ROUTES_IN_PROGRESS: "Routes in progress",
@@ -35,42 +35,44 @@ export const TRACKING_STATUS_LABELS: Record<TrackingStatus, string> = {
   IN_TRANSIT: "In transit",
   PAYMENT_DELIVERED: "Payment delivered",
   DELIVERED: "Delivered",
+  CANCELLED: "Cancelled",
 };
 
 const TRACKING_STATUS_HINTS: Record<TrackingStatus, string> = {
-  AWAITING_CONNECT: "The receiver submitted this request. The sender must connect before routes are built.",
-  REJECTED: "The sender rejected this shipment request.",
-  CONFIRMED: "Route confirmed by all transporters. Sender can mark the package as pick ready.",
+  AWAITING_CONNECT: "The buyer submitted this request. The seller must connect before routes are built.",
+  REJECTED: "The seller rejected this shipment request.",
+  CONFIRMED: "Route confirmed by all drivers. Seller can mark the package as pick ready.",
   ROUTES_IN_PROGRESS: "Payment and/or goods routes are being selected and confirmed.",
-  ROUTES_READY: "Both payment and goods routes are confirmed. Receiver can mark payment pickup available.",
-  PICKUP_AVAILABLE: "Package is ready at the sender — waiting for the first transporter to pick up.",
+  ROUTES_READY: "Both payment and goods routes are confirmed. Buyer can mark payment pickup available.",
+  PICKUP_AVAILABLE: "Package is ready at the seller — waiting for the first driver to pick up.",
   PICKED_UP: "Package has been collected and is moving through the route.",
-  IN_TRANSIT: "Package is in transit through the multi-transporter chain toward the receiver.",
+  IN_TRANSIT: "Package is in transit through the multi-driver chain toward the buyer.",
   PAYMENT_DELIVERED:
-    "Payment reached the producer. Producer can mark goods ready for the return delivery leg.",
-  DELIVERED: "Package has been delivered to the receiver.",
+    "Payment reached the seller. The seller can now mark the goods ready for delivery.",
+  DELIVERED: "Package has been delivered to the buyer.",
+  CANCELLED: "This order was cancelled. Any stock it held went back to the listing.",
 };
 
 const PFF_TRACKING_STATUS_HINTS: Partial<Record<TrackingStatus, string>> = {
   ROUTES_IN_PROGRESS:
-    "Receiver and sender can each pick a route. Delivery starts after both are confirmed.",
+    "Buyer and seller can each pick a route. Delivery starts after both are confirmed.",
   ROUTES_READY:
-    "Both routes are confirmed. Receiver can mark payment pickup available on the payment route.",
+    "Both routes are confirmed. Buyer can mark payment pickup available on the payment route.",
   PICKUP_AVAILABLE:
-    "Payment package is ready at the receiver — waiting for the first transporter on the payment route.",
+    "Payment package is ready at the buyer — waiting for the first driver on the payment route.",
   PICKED_UP: "Payment is moving through the payment route toward the producer.",
   IN_TRANSIT:
     "Payment or goods are in transit on their respective routes. Check each row below.",
   PAYMENT_DELIVERED:
-    "Payment reached the producer. Sender can mark goods ready on the delivery route.",
-  DELIVERED: "Goods have been delivered to the receiver.",
+    "Payment reached the producer. Seller can mark goods ready on the delivery route.",
+  DELIVERED: "Goods have been delivered to the buyer.",
 };
 
 const ROUTE_NOT_CONFIRMED_HINT =
-  "Delivery tracking starts after all transporters confirm the selected route.";
+  "Delivery tracking starts after all drivers confirm the selected route.";
 
 const PFF_ROUTE_NOT_CONFIRMED_HINT =
-  "Tracking starts after both payment and goods routes are confirmed by all transporters.";
+  "Tracking starts after both payment and goods routes are confirmed by all drivers.";
 
 const DELIVERY_STEPS: { id: string; label: string }[] = [
   { id: "CONFIRMED", label: "Confirmed" },

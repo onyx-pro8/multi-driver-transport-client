@@ -1,7 +1,7 @@
 import { ButtonHTMLAttributes, forwardRef } from "react";
 import { cn } from "@/lib/utils";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "outline";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "destructive" | "outline";
 type Size = "sm" | "md" | "lg";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -16,6 +16,8 @@ const variants: Record<Variant, string> = {
     "bg-muted text-foreground border border-border hover:bg-accent",
   ghost: "bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
   danger: "bg-transparent text-danger hover:bg-red-50 dark:hover:bg-red-950/30",
+  /** The confirm step of a delete or suspend: solid, so it cannot be missed. */
+  destructive: "bg-red-600 text-white shadow-sm hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500",
   outline:
     "bg-transparent border border-border text-foreground hover:bg-muted",
 };

@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function LoginPage() {
   return (
-    <AuthShell title="Welcome back" subtitle="Sign in to your logistics command center.">
+    <AuthShell title="Welcome back" subtitle="Sign in to follow your deliveries.">
       <Suspense fallback={null}>
         <LoginForm />
       </Suspense>

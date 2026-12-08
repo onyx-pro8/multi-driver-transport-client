@@ -228,7 +228,7 @@ export function QuoteRequestsPage() {
               </CardTitle>
               <p className="text-xs text-muted-foreground mt-1">
                 {user?.role === "admin"
-                  ? "All pending quotes across transporters, grouped by order, route, and segment. Enter one quote per leg — it applies to every route on that order that uses the same segment and leg type."
+                  ? "All pending quotes across drivers, grouped by order, route, and segment. Enter one quote per leg — it applies to every route on that order that uses the same segment and leg type."
                   : "Grouped by order, route, and segment. Enter one quote per leg — it applies to every route on that order that uses the same segment and leg type (payment vs goods on PFF orders are priced separately)."}
               </p>
             </div>
@@ -257,7 +257,7 @@ export function QuoteRequestsPage() {
               <div className="py-10 text-center space-y-2">
                 <p className="text-sm text-muted-foreground">No pending quote requests.</p>
                 <p className="text-xs text-muted-foreground">
-                  When a sender clicks &ldquo;Request quote&rdquo; on your segment, it will appear
+                  When a seller clicks &ldquo;Request quote&rdquo; on your segment, it will appear
                   here.
                 </p>
               </div>
@@ -267,7 +267,7 @@ export function QuoteRequestsPage() {
                   <div className="flex items-start gap-2 rounded-lg border border-purple-500/30 bg-purple-500/5 px-3 py-2 text-xs text-purple-800 dark:text-purple-200">
                     <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                     {requestedCount} segment{requestedCount === 1 ? "" : "s"} explicitly requested
-                    by senders — enter your price below.
+                    by sellers — enter your price below.
                   </div>
                 )}
                 {orderGroups.map((group) => (

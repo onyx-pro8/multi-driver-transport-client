@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ZONE_DRAFT_DEFAULTS } from "@/lib/mdtmsLabels";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -276,27 +277,27 @@ export function ZoneConnectionsPage() {
       <section className="grid grid-cols-2 md:grid-cols-5 gap-4">
         <StatTile
           icon={<Workflow className="h-5 w-5" />}
-          label="Total Connections"
+          label="Total connections"
           value={stats.total}
         />
         <StatTile
           icon={<Layers className="h-5 w-5" />}
-          label="Overlap Connections"
+          label="Overlap connections"
           value={stats.overlap}
         />
         <StatTile
           icon={<Link2 className="h-5 w-5" />}
-          label="Adjacent Connections"
+          label="Adjacent connections"
           value={stats.adjacent}
         />
         <StatTile
           icon={<Plane className="h-5 w-5" />}
-          label="Hub Transfers"
+          label="Hub transfers"
           value={stats.hub}
         />
         <StatTile
           icon={<Hexagon className="h-5 w-5" />}
-          label="Transfer Cells Detected"
+          label="Transfer cells found"
           value={stats.transferCells}
         />
       </section>
@@ -319,7 +320,7 @@ export function ZoneConnectionsPage() {
               ) : (
                 <RefreshCw className="h-4 w-4" />
               )}
-              {recalcing ? "Recalculating…" : "Recalculate Connections"}
+              {recalcing ? "Recalculating…" : "Recalculate connections"}
             </Button>
             <Button
               variant="outline"
@@ -405,7 +406,7 @@ export function ZoneConnectionsPage() {
                   <th className="py-3 pr-4 font-medium text-right">
                     Transfer Cells
                   </th>
-                  <th className="py-3 pr-4 font-medium">Recommended Cell</th>
+                  <th className="py-3 pr-4 font-medium">Recommended cell</th>
                   <th className="py-3 pr-4 font-medium text-right">
                     Adjacent Pairs
                   </th>
@@ -970,6 +971,7 @@ function partyToDisplayZone(p: ZoneConnectionParty): DriverZone {
     pricing_region_id: null,
     available: true,
     trust_payment_forwarder: false,
+    ...ZONE_DRAFT_DEFAULTS,
     driver_trustworthiness: 0,
     created_at: "",
     updated_at: "",

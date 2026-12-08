@@ -26,6 +26,7 @@ import { getDashboardOverview, listDeliveries } from "@/lib/dashboardApi";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types/auth";
 import type { DashboardOverview, TrackedDelivery } from "@/types/dashboard";
+import { ListingStrip, WelcomeBanner } from "./DashboardBanner";
 import {
   DashStat,
   DeliveryMiniList,
@@ -83,7 +84,16 @@ export function DashboardPage() {
   const firstName = user?.full_name.split(/\s+/)[0] ?? "";
   return (
     <DashboardShell title="Dashboard" subtitle={user ? `${timeOfDayGreeting()}, ${firstName}` : undefined}>
-      <div className="space-y-6 px-4 pb-10 sm:px-6">{user ? <Overview role={user.role} /> : <DashboardLoading />}</div>
+      <div className="space-y-6 px-4 pb-10 sm:px-6">
+        {user ? (
+          <>
+            <WelcomeBanner role={user.role} />
+            <Overview role={user.role} />
+          </>
+        ) : (
+          <DashboardLoading />
+        )}
+      </div>
     </DashboardShell>
   );
 }
@@ -153,6 +163,12 @@ function Overview({ role }: { role: UserRole }) {
             </Link>
           </div>
         </Card>
+      ) : null}
+
+      {role === "sender" ? (
+        <SectionCard title="Your listings" action={{ label: "All listings", href: "/listings" }}>
+          <ListingStrip />
+        </SectionCard>
       ) : null}
 
       <section className="grid gap-6 lg:grid-cols-3">

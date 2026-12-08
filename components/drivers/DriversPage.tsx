@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Heart, MapPin, Plane, Ship, Star, Truck } from "lucide-react";
+import { Heart, MapPin, Phone, Plane, Shapes, Ship, Truck } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { OrderFact } from "@/components/orders/OrderJourneySteps";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,10 +26,16 @@ import {
 import { cn } from "@/lib/utils";
 import type { DriverSummary, DriverZone, LatLngPoint } from "@/types";
 
+/** "Dan Storage" -> "DS". */
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
+}
+
 function ModeBadge({ mode }: { mode: string }) {
   const Icon = mode === "air" ? Plane : mode === "sea" ? Ship : Truck;
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs capitalize">
+    <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium capitalize text-primary">
       <Icon className="h-3 w-3" /> {mode}
     </span>
   );
@@ -338,56 +345,73 @@ export function DriversPage() {
                 : "No drivers match your search."}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
               {filtered.map((d) => (
-                <Card key={d.id} className="border-border">
-                  <CardContent className="p-4 space-y-3">
+                <Card key={d.id}>
+                  <CardContent className="flex h-full flex-col gap-4 p-5">
                     <div className="flex items-start gap-3">
-                      <div className="h-11 w-11 rounded-full bg-primary/15 text-primary flex items-center justify-center font-semibold">
-                        {d.full_name.charAt(0).toUpperCase()}
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+                        {initials(d.full_name)}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold truncate">{d.full_name}</p>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {d.company_name || "—"}
+                        <p className="truncate font-semibold">{d.full_name}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {d.company_name || "Independent driver"}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 px-2 py-0.5 text-xs font-medium">
-                        <Star className="h-3 w-3" /> {d.trustworthiness}
+                      <span
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-500/20 dark:text-rose-300"
+                        title="People who follow this driver"
+                      >
+                        <Heart className="h-3 w-3" /> {d.trustworthiness}
                       </span>
                     </div>
 
-                    {activeCenter && (
-                      <div className="flex items-center gap-1.5 text-xs">
-                        <MapPin className="h-3 w-3 text-primary" />
-                        {d.distance_km != null ? (
-                          <span>
-                            <span className="font-medium text-foreground">
-                              {formatDistanceKm(d.distance_km)}
-                            </span>{" "}
-                            <span className="text-muted-foreground">to nearest zone</span>
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">
-                            No zone coordinates available
-                          </span>
-                        )}
-                      </div>
-                    )}
+                    <div className="space-y-3">
+                      <OrderFact
+                        icon={Shapes}
+                        label="Zones"
+                        value={
+                          d.zone_count === 0 ? (
+                            "No zones yet"
+                          ) : (
+                            <span className="flex flex-wrap items-center gap-1.5">
+                              {d.zone_count} zone{d.zone_count === 1 ? "" : "s"}
+                              {d.transport_modes.map((m) => (
+                                <ModeBadge key={m} mode={m} />
+                              ))}
+                            </span>
+                          )
+                        }
+                      />
+                      <OrderFact
+                        icon={Phone}
+                        label="Phone"
+                        value={
+                          d.phone ? (
+                            <a href={`tel:${d.phone}`} className="hover:underline">
+                              {d.phone}
+                            </a>
+                          ) : (
+                            "—"
+                          )
+                        }
+                      />
+                      {activeCenter ? (
+                        <OrderFact
+                          icon={MapPin}
+                          label="Nearest zone"
+                          value={
+                            d.distance_km != null
+                              ? `${formatDistanceKm(d.distance_km)} away`
+                              : "No zone location yet"
+                          }
+                        />
+                      ) : null}
+                    </div>
 
-                    <div className="flex flex-wrap gap-1.5">
-                      {d.transport_modes.length === 0 ? (
-                        <span className="text-xs text-muted-foreground">No zones yet</span>
-                      ) : (
-                        d.transport_modes.map((m) => <ModeBadge key={m} mode={m} />)
-                      )}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      Phone: <span className="font-mono">{d.phone || "—"}</span>
-                    </div>
-                    <div className="text-xs text-muted-foreground">Zones: {d.zone_count}</div>
                     {isAdmin && (
-                      <div className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
+                      <div className="flex items-center justify-between gap-2 rounded-xl bg-muted/50 px-3 py-2.5">
                         <span className="text-xs text-muted-foreground">All zones available</span>
                         <Switch
                           checked={driverAllAvailable(d.id)}
@@ -399,18 +423,13 @@ export function DriversPage() {
                     )}
                     <Button
                       type="button"
-                      variant={d.followed ? "outline" : "primary"}
+                      variant="outline"
                       size="sm"
                       disabled={pending === d.id}
                       onClick={() => toggleFollow(d)}
-                      className={cn("w-full")}
+                      className="mt-auto w-full"
                     >
-                      <Heart
-                        className={cn(
-                          "h-4 w-4",
-                          d.followed ? "fill-current text-rose-500" : ""
-                        )}
-                      />
+                      <Heart className={cn("h-4 w-4", d.followed && "fill-current text-rose-500")} />
                       {d.followed ? "Following" : "Follow"}
                     </Button>
                   </CardContent>

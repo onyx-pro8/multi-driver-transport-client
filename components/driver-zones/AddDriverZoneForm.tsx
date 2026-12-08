@@ -21,7 +21,7 @@ import {
 import { cn, currencyLabel } from "@/lib/utils";
 import { DEFAULT_BOOKING_FEE_RATE, formatBookingFeePercent } from "@/lib/pricing";
 import { isHubMode, type HubRole } from "@/lib/transportMode";
-import { todayOperationDate, SCHEDULE_PATTERNS, WEEKDAY_OPTIONS } from "@/lib/zoneSchedule";
+import { defaultOperationEndDate, todayOperationDate, SCHEDULE_PATTERNS, WEEKDAY_OPTIONS } from "@/lib/zoneSchedule";
 import type { SchedulePattern } from "@/types";
 import { isLikelyWater, reverseGeocode } from "@/lib/places";
 import { AddressSearchInput, type SelectedPlace } from "@/components/ui/AddressSearchInput";
@@ -163,7 +163,7 @@ export function AddDriverZoneForm({
   const [departureTime, setDepartureTime] = useState("");
   const [arrivalTime, setArrivalTime] = useState("");
   const [operationStartDate, setOperationStartDate] = useState(todayOperationDate);
-  const [operationEndDate, setOperationEndDate] = useState(todayOperationDate);
+  const [operationEndDate, setOperationEndDate] = useState(defaultOperationEndDate);
   const [schedulePattern, setSchedulePattern] = useState<SchedulePattern>("daily");
   const [weekdayStart, setWeekdayStart] = useState("1");
   const [weekdayEnd, setWeekdayEnd] = useState("5");
@@ -405,7 +405,7 @@ export function AddDriverZoneForm({
     setDepartureTime("");
     setArrivalTime("");
     setOperationStartDate(todayOperationDate());
-    setOperationEndDate(todayOperationDate());
+    setOperationEndDate(defaultOperationEndDate());
     setSchedulePattern("daily");
     setWeekdayStart("1");
     setWeekdayEnd("5");

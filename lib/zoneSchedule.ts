@@ -145,6 +145,13 @@ export function todayOperationDate(): string {
   return dateToYmd(new Date());
 }
 
+/** A new zone runs for a year unless the driver picks another end date, so "Every day" keeps working. */
+export function defaultOperationEndDate(): string {
+  const end = new Date();
+  end.setFullYear(end.getFullYear() + 1);
+  return dateToYmd(end);
+}
+
 export function formatZoneScheduleLabel(zone: DriverZone): string | null {
   const range = normalizeDateRange(zone);
   if (!range) return null;

@@ -49,6 +49,11 @@ const config: Config = {
         leaf: "#e9f4e7",
         sidebar: themeColor("--sidebar"),
         "sidebar-foreground": themeColor("--sidebar-foreground"),
+        "sidebar-strong": themeColor("--sidebar-strong"),
+        "sidebar-muted": themeColor("--sidebar-muted"),
+        "sidebar-hover": themeColor("--sidebar-hover"),
+        "sidebar-chip": themeColor("--sidebar-chip"),
+        "sidebar-border": themeColor("--sidebar-border"),
         "sidebar-active": themeColor("--sidebar-active"),
       },
       boxShadow: {

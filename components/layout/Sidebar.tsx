@@ -57,16 +57,16 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
 
   const navContent = (
     <>
-      <div className="h-20 flex items-center gap-3 px-5 border-b border-white/10">
+      <div className="h-20 flex items-center gap-3 px-5 border-b border-sidebar-border">
         <Link href="/dashboard" className="min-w-0 flex-1" aria-label="MDTMS dashboard">
-          <BrandWordmark inverted />
+          <BrandWordmark />
         </Link>
         {/* Close button only shows inside the mobile drawer. */}
         <button
           type="button"
           onClick={onMobileClose}
           aria-label="Close navigation"
-          className="lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white"
+          className="lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-lg text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-strong"
         >
           <X className="h-5 w-5" />
         </button>
@@ -76,7 +76,7 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
         {sections.map((section, idx) => (
           <div key={section.heading ?? `section-${idx}`} className="space-y-1">
             {section.heading && (
-              <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/35">
+              <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-muted">
                 {section.heading}
               </p>
             )}
@@ -92,13 +92,13 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
                     "group w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
                     active
                       ? "bg-sidebar-active text-white shadow-[0_8px_20px_-10px_rgba(35,134,54,0.9)]"
-                      : "text-sidebar-foreground hover:bg-white/[0.06] hover:text-white",
+                      : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-strong",
                   )}
                 >
                   <span
                     className={cn(
                       "inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors",
-                      active ? "bg-white/15" : "bg-white/[0.04] group-hover:bg-white/10",
+                      active ? "bg-white/15" : "bg-sidebar-chip group-hover:bg-sidebar-border",
                     )}
                   >
                     <Icon className="h-4 w-4" />
@@ -118,7 +118,7 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
   return (
     <>
       {/* Desktop: sticky vertical sidebar (>= lg). */}
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col bg-sidebar sticky top-0 h-screen z-30">
+      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar sticky top-0 h-screen z-30">
         {navContent}
       </aside>
 

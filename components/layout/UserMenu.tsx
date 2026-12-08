@@ -19,9 +19,9 @@ export function UserMenu({ compact }: UserMenuProps) {
   const initials = userInitials(user.full_name);
 
   if (compact) {
-    // Lives at the bottom of the charcoal sidebar rail.
+    // Lives at the bottom of the sidebar rail.
     return (
-      <div className="border-t border-white/10 px-4 py-4 flex items-center gap-3">
+      <div className="border-t border-sidebar-border px-4 py-4 flex items-center gap-3">
         <Link
           href="/settings"
           aria-label="Open settings"
@@ -30,14 +30,14 @@ export function UserMenu({ compact }: UserMenuProps) {
           {initials}
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-white truncate">{user.full_name}</p>
-          <p className="text-xs text-white/50 truncate">{user.email}</p>
+          <p className="text-sm font-medium text-sidebar-strong truncate">{user.full_name}</p>
+          <p className="text-xs text-sidebar-muted truncate">{user.email}</p>
         </div>
         <button
           type="button"
           aria-label="Log out"
           onClick={() => logout()}
-          className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white shrink-0"
+          className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-strong shrink-0"
         >
           <LogOut className="h-4 w-4" />
         </button>

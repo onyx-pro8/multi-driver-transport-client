@@ -44,6 +44,8 @@ interface RoleBasedMapViewProps {
   showSegmentCards?: boolean;
   /** Segment IDs belonging to the viewing transporter (emphasized on the path). */
   emphasizeSegmentIds?: number[];
+  /** Map height in pixels. */
+  mapHeight?: number;
 }
 
 function buildZonesById(preview: OrderDraftPreview): Map<number, OrderDraftZoneSummary> {
@@ -125,6 +127,7 @@ export function RoleBasedMapView({
   showTimeline = true,
   showSegmentCards = true,
   emphasizeSegmentIds = [],
+  mapHeight = 360,
 }: RoleBasedMapViewProps) {
   const [preview, setPreview] = useState<OrderDraftPreview | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
@@ -479,7 +482,7 @@ export function RoleBasedMapView({
           }}
           currentLocation={currentLocation}
           defaultShowZones={false}
-          height={360}
+          height={mapHeight}
         />
       ) : (
         <H3MapView
@@ -500,7 +503,7 @@ export function RoleBasedMapView({
           }}
           currentLocation={currentLocation}
           fitFocus="endpoints"
-          height={360}
+          height={mapHeight}
         />
       )}
 

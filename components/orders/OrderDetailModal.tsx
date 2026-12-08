@@ -38,6 +38,10 @@ import { RoleBasedMapView } from "@/components/orders/RoleBasedMapView";
 import { RouteStatusBadge, TrackingStatusBadge } from "@/components/orders/RouteStatusBadge";
 import type { OrderInstructionRole } from "@/lib/orderStepInstructions";
 
+/** Map height in the shipment window, in pixels. */
+const MAP_HEIGHT_WIDE = 560;
+const MAP_HEIGHT_NARROW = 420;
+
 interface Props {
   open: boolean;
   order: Order | null;
@@ -75,6 +79,16 @@ export function OrderDetailModal({
 
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  // A tall map on tablets and desktops; a shorter one on phones so the page still scrolls past it.
+  const [mapHeight, setMapHeight] = useState(MAP_HEIGHT_WIDE);
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 768px)");
+    const update = () => setMapHeight(wide.matches ? MAP_HEIGHT_WIDE : MAP_HEIGHT_NARROW);
+    update();
+    wide.addEventListener("change", update);
+    return () => wide.removeEventListener("change", update);
   }, []);
 
   useEffect(() => {
@@ -511,6 +525,7 @@ export function OrderDetailModal({
                   showTimeline={false}
                   showSegmentCards={false}
                   emphasizeSegmentIds={highlightSegmentIds}
+                  mapHeight={mapHeight}
                 />
               </div>
             </>

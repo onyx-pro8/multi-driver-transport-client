@@ -4,10 +4,10 @@ import { Suspense, useState } from "react";
 import Image, { type StaticImageData } from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
-import boxGreens from "@/assets/photos/box-greens.webp";
-import driverVan from "@/assets/photos/driver-van.webp";
-import pitstopShopkeeper from "@/assets/photos/pitstop-shopkeeper.webp";
-import sellerHarvest from "@/assets/photos/seller-harvest.webp";
+import courierAtDoor from "@/assets/photos/courier-at-door.webp";
+import driverWindow from "@/assets/photos/driver-window.webp";
+import pitstopShelf from "@/assets/photos/pitstop-shelf.webp";
+import sellerDispatch from "@/assets/photos/seller-dispatch.webp";
 import { BrandWordmark } from "@/components/brand/BrandMark";
 import { AddressSearchInput } from "@/components/ui/AddressSearchInput";
 import { Button } from "@/components/ui/button";
@@ -19,27 +19,31 @@ import { saveParticipantRoles } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import type { ParticipantRole, User } from "@/types/auth";
 
-// The same photos as "Who it's for" on the homepage.
-const PARTICIPANTS: { role: ParticipantRole; detail: string; photo: StaticImageData }[] = [
+// The same photos as "Who it's for" on the homepage; focus keeps faces in the wide crop.
+const PARTICIPANTS: { role: ParticipantRole; detail: string; photo: StaticImageData; focus: string }[] = [
   {
     role: "receiver",
     detail: "Open a product from a Safe Zone Patrol message, order it and track it to your door.",
-    photo: boxGreens,
+    photo: courierAtDoor,
+    focus: "object-[50%_40%]",
   },
   {
     role: "sender",
     detail: "Post items, broadcast them to nearby buyers and send accepted orders along a driver route.",
-    photo: sellerHarvest,
+    photo: sellerDispatch,
+    focus: "object-[50%_20%]",
   },
   {
     role: "driver",
     detail: "Add the zones you cover, your time slots and fees, and carry route segments.",
-    photo: driverVan,
+    photo: driverWindow,
+    focus: "object-[50%_12%]",
   },
   {
     role: "pitstop",
     detail: "List storage boxes where drivers hand packages over to the next driver.",
-    photo: pitstopShopkeeper,
+    photo: pitstopShelf,
+    focus: "object-[50%_75%]",
   },
 ];
 
@@ -131,7 +135,7 @@ function WelcomeContent() {
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {PARTICIPANTS.map(({ role, detail, photo }) => {
+          {PARTICIPANTS.map(({ role, detail, photo, focus }) => {
             const Icon = roleIcon(role);
             const selected = roles.includes(role);
             return (
@@ -154,7 +158,10 @@ function WelcomeContent() {
                     fill
                     placeholder="blur"
                     sizes="(min-width: 1024px) 480px, (min-width: 640px) 50vw, 100vw"
-                    className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
+                    className={cn(
+                      "object-cover transition-transform duration-500 motion-safe:group-hover:scale-105",
+                      focus,
+                    )}
                   />
                   <span
                     className={cn(

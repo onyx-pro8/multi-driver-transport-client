@@ -4,11 +4,11 @@ import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Leaf, Plus } from "lucide-react";
-import buyerKitchen from "@/assets/photos/buyer-kitchen.webp";
-import crateGarden from "@/assets/photos/crate-garden.webp";
-import driverVan from "@/assets/photos/driver-van.webp";
-import pitstopShopkeeper from "@/assets/photos/pitstop-shopkeeper.webp";
-import sellerHarvest from "@/assets/photos/seller-harvest.webp";
+import courierAtDoor from "@/assets/photos/courier-at-door.webp";
+import courierTrolley from "@/assets/photos/courier-trolley.webp";
+import highwayAerial from "@/assets/photos/highway-aerial.webp";
+import pitstopShelf from "@/assets/photos/pitstop-shelf.webp";
+import sellerDispatch from "@/assets/photos/seller-dispatch.webp";
 import { ProductCover, ProductStatusPill } from "@/components/products/productUi";
 import { listMyProducts } from "@/lib/mdtmsApi";
 import { cn } from "@/lib/utils";
@@ -29,8 +29,8 @@ interface BannerCopy {
 
 const BANNERS: Record<UserRole, BannerCopy> = {
   sender: {
-    photo: sellerHarvest,
-    focus: "object-[50%_35%]",
+    photo: sellerDispatch,
+    focus: "object-[50%_30%]",
     role: "Seller",
     title: "Sell fresh, deliver further",
     text: "List what you grow, cook or rear. MDTMS finds the drivers to take each order to the buyer's door.",
@@ -38,8 +38,8 @@ const BANNERS: Record<UserRole, BannerCopy> = {
     secondary: { label: "Review orders", href: "/orders" },
   },
   receiver: {
-    photo: buyerKitchen,
-    focus: "object-[60%_18%]",
+    photo: courierAtDoor,
+    focus: "object-[50%_40%]",
     role: "Buyer",
     title: "Fresh food, on its way to you",
     text: "Follow every order on the map, see who is carrying it and rate the drivers who bring it.",
@@ -47,8 +47,8 @@ const BANNERS: Record<UserRole, BannerCopy> = {
     secondary: { label: "My purchases", href: "/purchases" },
   },
   driver: {
-    photo: driverVan,
-    focus: "object-[50%_55%]",
+    photo: courierTrolley,
+    focus: "object-[50%_45%]",
     role: "Driver",
     title: "Drive your zone, earn on every leg",
     text: "Answer delivery requests, confirm your legs and keep your zones and time slots up to date.",
@@ -56,8 +56,8 @@ const BANNERS: Record<UserRole, BannerCopy> = {
     secondary: { label: "Driver zones", href: "/driver-zones" },
   },
   pitstop: {
-    photo: pitstopShopkeeper,
-    focus: "object-[55%_35%]",
+    photo: pitstopShelf,
+    focus: "object-[50%_60%]",
     role: "Pit-Stop Provider",
     title: "Your boxes keep the relay moving",
     text: "Check packages in, release them to the next driver by code and earn an hourly storage fee.",
@@ -65,7 +65,7 @@ const BANNERS: Record<UserRole, BannerCopy> = {
     secondary: { label: "My storage", href: "/pitstop" },
   },
   admin: {
-    photo: crateGarden,
+    photo: highwayAerial,
     focus: "object-[50%_50%]",
     role: "System Admin",
     title: "Everything moving across MDTMS",
@@ -92,7 +92,7 @@ export function WelcomeBanner({ role }: { role: UserRole }) {
           className={`object-cover ${copy.focus}`}
         />
         <div
-          className="absolute inset-0 bg-gradient-to-t from-[#0f2a16] via-[#0f2a16]/10 to-transparent sm:bg-gradient-to-r sm:via-[#0f2a16]/35"
+          className="absolute inset-0 bg-gradient-to-t from-[#0f2a16] via-[#0f2a16]/10 to-transparent sm:bg-gradient-to-r sm:via-[#0f2a16]/25 sm:via-20% sm:to-45%"
           aria-hidden
         />
       </div>

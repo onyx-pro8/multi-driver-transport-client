@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Box, MapPin, Plus, Warehouse } from "lucide-react";
-import pitstopCounter from "@/assets/photos/pitstop-counter.webp";
+import pitstopShelves from "@/assets/photos/pitstop-shelves.webp";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { PhotoEmptyState } from "@/components/brand/PhotoEmptyState";
 import { DashboardShell } from "@/components/layout/DashboardShell";
@@ -73,7 +73,7 @@ function MyStorage() {
 
       {items && items.length === 0 ? (
         <PhotoEmptyState
-          photo={pitstopCounter}
+          photo={pitstopShelves}
           icon={Warehouse}
           title="Add your first storage box"
           text="Set its size, temperature, opening times and hourly cost. Once the System Admin approves it, drivers can choose it as a transfer point."

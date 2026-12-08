@@ -20,24 +20,24 @@ import {
   Waypoints,
   type LucideIcon,
 } from "lucide-react";
-import boxGreens from "@/assets/photos/box-greens.webp";
-import boxHands from "@/assets/photos/box-hands.webp";
-import buyerDoor from "@/assets/photos/buyer-door.webp";
-import buyerKitchen from "@/assets/photos/buyer-kitchen.webp";
 import catFruits from "@/assets/photos/cat-fruits.webp";
 import catMeals from "@/assets/photos/cat-meals.webp";
 import catMeat from "@/assets/photos/cat-meat.webp";
 import catPantry from "@/assets/photos/cat-pantry.webp";
 import catVegetables from "@/assets/photos/cat-vegetables.webp";
-import courierPortrait from "@/assets/photos/courier-box-portrait.webp";
-import crateSquare from "@/assets/photos/crate-garden-square.webp";
-import driverVan from "@/assets/photos/driver-van.webp";
-import handoverCrate from "@/assets/photos/handover-crate.webp";
-import marketCrates from "@/assets/photos/market-crates.webp";
-import marketStall from "@/assets/photos/market-stall.webp";
-import pitstopCounter from "@/assets/photos/pitstop-counter.webp";
-import pitstopShopkeeper from "@/assets/photos/pitstop-shopkeeper.webp";
-import sellerHarvest from "@/assets/photos/seller-harvest.webp";
+import courierAtDoor from "@/assets/photos/courier-at-door.webp";
+import courierTrolley from "@/assets/photos/courier-trolley.webp";
+import doorstepDelivery from "@/assets/photos/doorstep-delivery.webp";
+import driverWindowPortrait from "@/assets/photos/driver-window-portrait.webp";
+import driverWindow from "@/assets/photos/driver-window.webp";
+import highwayTrucks from "@/assets/photos/highway-trucks.webp";
+import pitstopShelf from "@/assets/photos/pitstop-shelf.webp";
+import pitstopShelves from "@/assets/photos/pitstop-shelves.webp";
+import relayHandover from "@/assets/photos/relay-handover.webp";
+import routePhone from "@/assets/photos/route-phone.webp";
+import sellerDispatch from "@/assets/photos/seller-dispatch.webp";
+import sellerPacking from "@/assets/photos/seller-packing.webp";
+import truckDusk from "@/assets/photos/truck-dusk.webp";
 import { BrandWordmark } from "@/components/brand/BrandMark";
 import { RoutePreview } from "@/components/brand/RoutePreview";
 import { TrackingChip } from "@/components/brand/TrackingChip";
@@ -61,30 +61,31 @@ const CATEGORIES: { image: StaticImageData; title: string; text: string }[] = [
   { image: catPantry, title: "Pantry and more", text: "Bread, eggs and everyday basics" },
 ];
 
-const STEPS: { image: StaticImageData; alt: string; title: string; text: string }[] = [
+const STEPS: { image: StaticImageData; alt: string; focus?: string; title: string; text: string }[] = [
   {
-    image: buyerKitchen,
-    alt: "A buyer unpacking fresh vegetables in her kitchen",
-    title: "Buyer orders",
-    text: "From a seller's listing, with a delivery day and a morning, noon or evening slot.",
+    image: sellerPacking,
+    alt: "A seller checking boxes against the order on a tablet",
+    focus: "object-[30%_50%]",
+    title: "Buyer orders, seller packs",
+    text: "The buyer picks a delivery day and a morning, noon or evening slot. The seller accepts and packs it.",
   },
   {
-    image: boxHands,
-    alt: "Hands packing a box of fresh vegetables",
-    title: "Seller packs it",
-    text: "The seller accepts and packs the order. MDTMS finds drivers whose zones connect.",
+    image: courierTrolley,
+    alt: "A driver wheeling boxes to an open delivery van",
+    title: "First driver picks up",
+    text: "MDTMS joins drivers' zones into one route. The first driver collects the order at the seller's door.",
   },
   {
-    image: handoverCrate,
-    alt: "One driver handing a crate of produce to the next",
+    image: relayHandover,
+    alt: "One driver passing a box to the next at an open van",
     title: "Drivers relay it",
     text: "Each driver carries one leg and hands over directly, or at a Pit-Stop when they can't meet.",
   },
   {
-    image: buyerDoor,
-    alt: "A delivery of fresh food arriving at a buyer's door",
+    image: doorstepDelivery,
+    alt: "A courier delivering a box at a front door",
     title: "Delivered and rated",
-    text: "The buyer receives the order and rates every driver and Pit-Stop on the way.",
+    text: "The last driver brings it to the door. The buyer rates every driver and Pit-Stop on the way.",
   },
 ];
 
@@ -132,32 +133,32 @@ const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
 
 const ROLES: { image: StaticImageData; alt: string; role: string; title: string; cta: string; points: string[] }[] = [
   {
-    image: sellerHarvest,
-    alt: "A smiling grower carrying a crate of fresh eggplant",
+    image: sellerDispatch,
+    alt: "A seller loading boxes into a van while a colleague checks the order",
     role: "sender",
     title: "Sellers",
     cta: "Join as a seller",
     points: ["List fresh produce, meat and meals", "Accept orders and pack them", "Follow each package to the buyer"],
   },
   {
-    image: driverVan,
-    alt: "A driver loading boxes into a delivery van",
+    image: driverWindow,
+    alt: "A smiling driver handing a parcel from his van window",
     role: "driver",
     title: "Drivers",
     cta: "Join as a driver",
     points: ["Set your zones, slots and prices", "Accept the legs that suit you", "Get paid for every leg you carry"],
   },
   {
-    image: boxGreens,
-    alt: "A delivery box full of fresh greens and fruit",
+    image: courierAtDoor,
+    alt: "A buyer opening the door to a courier with a parcel",
     role: "receiver",
     title: "Buyers",
     cta: "Join as a buyer",
     points: ["Order with a delivery day and slot", "See your order move on the map", "Rate the drivers and Pit-Stops"],
   },
   {
-    image: pitstopShopkeeper,
-    alt: "A shopkeeper behind a counter of jars and groceries",
+    image: pitstopShelf,
+    alt: "A Pit-Stop Provider checking parcels on a storage shelf",
     role: "pitstop",
     title: "Pit-Stop Providers",
     cta: "Join as a Pit-Stop Provider",
@@ -281,7 +282,7 @@ export function HomePage() {
             text="Each driver covers their own zone. Together they take the order from the seller's door to the buyer's."
           />
           <ol className="grid grid-cols-1 gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map(({ image, alt, title, text }, i) => (
+            {STEPS.map(({ image, alt, focus, title, text }, i) => (
               <li key={title} className="relative">
                 <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-muted shadow-card">
                   <Image
@@ -290,7 +291,7 @@ export function HomePage() {
                     fill
                     placeholder="blur"
                     sizes="(min-width: 1024px) 270px, (min-width: 640px) 45vw, 100vw"
-                    className="object-cover"
+                    className={cn("object-cover", focus)}
                   />
                 </div>
                 <div className="relative mt-5 flex items-center">
@@ -372,8 +373,8 @@ export function HomePage() {
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-6 py-16 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:py-20">
           <div className="relative min-h-[320px] overflow-hidden rounded-3xl bg-muted shadow-card-lg lg:min-h-[520px] lg:self-stretch">
             <Image
-              src={marketStall}
-              alt="A market stall stacked with fresh vegetables and fruit"
+              src={highwayTrucks}
+              alt="Delivery trucks on a busy highway"
               fill
               placeholder="blur"
               sizes="(min-width: 1024px) 470px, 100vw"
@@ -381,9 +382,9 @@ export function HomePage() {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-6 text-white">
-              <p className="text-xl font-semibold leading-snug">Local sellers, further reach</p>
+              <p className="text-xl font-semibold leading-snug">Further than one driver can go</p>
               <p className="mt-1 max-w-xs text-sm text-white/80">
-                A relay of drivers takes their food to buyers no single driver could reach.
+                A relay of drivers carries each order across zones no single driver covers.
               </p>
             </div>
           </div>
@@ -493,8 +494,8 @@ export function HomePage() {
           <div className="relative lg:pb-36">
             <div className="relative ml-auto aspect-[4/3] overflow-hidden rounded-3xl bg-muted shadow-float lg:w-[88%]">
               <Image
-                src={pitstopCounter}
-                alt="A shop counter where packages wait for the next driver"
+                src={pitstopShelves}
+                alt="Parcels on storage shelves, waiting for the next driver"
                 fill
                 placeholder="blur"
                 sizes="(min-width: 1024px) 470px, 100vw"
@@ -510,7 +511,7 @@ export function HomePage() {
       <section className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
         <div className="relative overflow-hidden rounded-[1.75rem] bg-charcoal text-white shadow-float">
           <Image
-            src={marketCrates}
+            src={truckDusk}
             alt=""
             fill
             placeholder="blur"
@@ -624,14 +625,14 @@ function SectionHeading({
   );
 }
 
-/** The hero photos: a courier with a fresh box, a garden crate, and two cards from the app. */
+/** The hero photos: a driver at his van window, a route on a phone, and two cards from the app. */
 function HeroCollage() {
   return (
     <div className="relative mx-auto w-full max-w-[540px] animate-fade-in-up [animation-delay:150ms] lg:max-w-none">
       <div className="relative ml-auto aspect-[4/5] w-[80%] overflow-hidden rounded-[2rem] bg-muted shadow-float">
         <Image
-          src={courierPortrait}
-          alt="A delivery driver holding a box of fresh vegetables and fruit"
+          src={driverWindowPortrait}
+          alt="A smiling delivery driver handing a parcel from his van window"
           fill
           priority
           placeholder="blur"
@@ -641,8 +642,8 @@ function HeroCollage() {
       </div>
       <div className="absolute bottom-[12%] left-0 aspect-square w-[40%] overflow-hidden rounded-3xl bg-muted shadow-float ring-[6px] ring-card">
         <Image
-          src={crateSquare}
-          alt="A wooden crate of garden vegetables"
+          src={routePhone}
+          alt="A phone on a car mount showing the next turn of the route"
           fill
           placeholder="blur"
           sizes="(min-width: 1024px) 220px, 40vw"

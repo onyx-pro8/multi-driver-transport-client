@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Leaf, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-import courierBox from "@/assets/photos/courier-box.webp";
+import driverCab from "@/assets/photos/driver-cab.webp";
 import { BrandWordmark } from "@/components/brand/BrandMark";
 import { TrackingChip } from "@/components/brand/TrackingChip";
 import { Button } from "@/components/ui/button";
@@ -15,8 +15,10 @@ interface AuthShellProps {
   title: string;
   subtitle: string;
   children: React.ReactNode;
-  /** The photo behind the brand panel; a courier with a fresh box by default. */
+  /** The photo behind the brand panel; a driver in her cab by default. */
   photo?: StaticImageData;
+  /** Which part of the photo the banner on phones shows. */
+  stripFocus?: string;
 }
 
 const POINTS = [
@@ -25,7 +27,13 @@ const POINTS = [
   "Sellers and buyers follow every package on the map",
 ];
 
-export function AuthShell({ title, subtitle, children, photo = courierBox }: AuthShellProps) {
+export function AuthShell({
+  title,
+  subtitle,
+  children,
+  photo = driverCab,
+  stripFocus = "object-[50%_30%]",
+}: AuthShellProps) {
   const { theme, setTheme, resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -103,7 +111,7 @@ export function AuthShell({ title, subtitle, children, photo = courierBox }: Aut
         <div className="relative flex flex-1 items-center justify-center px-6 pb-12">
           <div className="w-full max-w-md animate-fade-in-up">
             <div className="relative mb-6 h-36 overflow-hidden rounded-2xl bg-muted shadow-card lg:hidden">
-              <Image src={photo} alt="" fill placeholder="blur" sizes="448px" className="object-cover object-[50%_30%]" />
+              <Image src={photo} alt="" fill placeholder="blur" sizes="448px" className={`object-cover ${stripFocus}`} />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0d100d]/80 via-[#0d100d]/10 to-transparent" aria-hidden />
               <p className="absolute bottom-3 left-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#8fd88f]">
                 <Leaf className="h-3.5 w-3.5" />

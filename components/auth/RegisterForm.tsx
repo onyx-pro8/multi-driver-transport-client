@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { FormEvent, useState } from "react";
 import { Building2, Inbox, MapPin, Send, Truck, Warehouse } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -44,7 +45,12 @@ const NEEDS_ADDRESS: Role[] = ["sender", "receiver", "pitstop"];
 
 export function RegisterForm() {
   const { register } = useAuth();
-  const [role, setRole] = useState<Role>("sender");
+  const searchParams = useSearchParams();
+  // "Join as a driver" and similar links open the form with ?role= already chosen.
+  const [role, setRole] = useState<Role>(() => {
+    const wanted = searchParams.get("role");
+    return ROLE_OPTIONS.find((option) => option.value === wanted)?.value ?? "sender";
+  });
   const [fullName, setFullName] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [phone, setPhone] = useState("");
@@ -138,6 +144,7 @@ export function RegisterForm() {
               <button
                 key={value}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setRole(value)}
                 className={cn(
                   "text-left rounded-xl border px-3 py-3 transition-colors",

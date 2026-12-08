@@ -38,7 +38,7 @@ export function ZoneDetailCard({
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            Select a zone from the table to preview its H3 cells on the map.
+            Pick a zone in the table above to see its cells and settings here.
           </p>
         </CardContent>
       </Card>

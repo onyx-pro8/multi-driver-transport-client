@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Shapes, Star, Users } from "lucide-react";
+import { Heart, Shapes, Users } from "lucide-react";
 import { AddDriverZoneForm } from "@/components/driver-zones/AddDriverZoneForm";
 import { DriverZonesTable } from "@/components/driver-zones/DriverZonesTable";
 import { ZoneDetailCard } from "@/components/driver-zones/ZoneDetailCard";
@@ -99,10 +99,10 @@ export function DriverZonesPage() {
             sub={`${availableCount} available · ${totalCells} cells`}
           />
           <StatTile
-            icon={<Star className="h-5 w-5" />}
-            label="Trustworthiness"
+            icon={<Heart className="h-5 w-5" />}
+            label="Followers"
             value={String(user?.trustworthiness ?? 0)}
-            sub="Grows as sellers and buyers follow you"
+            sub="Sellers and buyers who follow you"
           />
           <StatTile
             icon={<Users className="h-5 w-5" />}

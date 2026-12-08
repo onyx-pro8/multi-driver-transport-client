@@ -648,7 +648,7 @@ export function AddDriverZoneForm({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-3">
-        <CardTitle>{editingZone ? "Edit Driver Zone" : "Add Driver Zone"}</CardTitle>
+        <CardTitle>{editingZone ? "Edit zone" : "Add a zone"}</CardTitle>
         {editingZone && (
           <Button type="button" variant="ghost" size="sm" onClick={handleCancel}>
             Cancel edit
@@ -668,7 +668,7 @@ export function AddDriverZoneForm({
               />
             </div>
             <div>
-              <Label>Zone Name (Optional)</Label>
+              <Label>Zone name (optional)</Label>
               <Input
                 placeholder="e.g. Downtown SF Zone"
                 value={zoneName}
@@ -679,9 +679,9 @@ export function AddDriverZoneForm({
               {!isHubRoute && (
                 <div>
                   <Label>
-                    H3 Resolution
+                    Cell size (H3 resolution)
                     {mode === "geofence" && autoResolution && (
-                      <span className="ml-1.5 text-[10px] font-medium uppercase tracking-wide text-primary">
+                      <span className="ml-1.5 text-xs font-medium text-primary">
                         auto
                       </span>
                     )}
@@ -735,7 +735,7 @@ export function AddDriverZoneForm({
                   )}
                 </div>
               )}
-              <div className="space-y-3 rounded-lg border border-border/70 p-3">
+              <div className="space-y-3 rounded-xl bg-muted/50 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <Label>Pricing</Label>
@@ -880,8 +880,8 @@ export function AddDriverZoneForm({
               </div>
             </div>
 
-            <div className="rounded-lg border border-border p-3 space-y-3">
-              <p className="text-xs font-medium text-muted-foreground">Operation schedule</p>
+            <div className="space-y-3 rounded-xl bg-muted/50 p-4">
+              <p className="text-sm font-semibold">Operation schedule</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <Label>Operation start date</Label>
@@ -1245,7 +1245,7 @@ export function AddDriverZoneForm({
               </Button>
               <Button type="submit" disabled={saving}>
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                {editingZone ? "Update Zone" : "Save Zone"}
+                {editingZone ? "Save changes" : "Save zone"}
               </Button>
             </div>
           </div>

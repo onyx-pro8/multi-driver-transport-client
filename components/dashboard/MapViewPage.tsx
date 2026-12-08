@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Plane, Ship, Truck } from "lucide-react";
+import { AlertTriangle, Map as MapIcon, Plane, Shapes, Ship, Truck } from "lucide-react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/StatusPill";
 import { useAuth } from "@/hooks/useAuth";
 import { MAP_EMPTY_CELLS } from "@/lib/mapConstants";
 import { listDriverZones } from "@/lib/api";
 import { isHubMode, normalizeTransportMode, TRANSPORT_MODE_META } from "@/lib/transportMode";
-import { filterScheduleActiveZones } from "@/lib/zoneSchedule";
+import { filterScheduleActiveZones, formatZoneScheduleLabel } from "@/lib/zoneSchedule";
 import type { DriverZone } from "@/types";
 
 import { H3MapView } from "@/components/map/H3MapViewDynamic";
@@ -60,9 +61,10 @@ export function MapViewPage() {
 
   return (
     <DashboardShell title="Map view" subtitle={subtitle}>
-      <div className="px-6 pb-8 space-y-6">
+      <div className="space-y-6 px-4 pb-10 sm:px-6">
         <section className="grid grid-cols-2 md:grid-cols-5 gap-4">
           <StatTile
+            icon={<Shapes className="h-4 w-4" />}
             label="Zones"
             value={String(activeCount)}
             sub={`${activeCount} active now · ${total} total`}
@@ -92,7 +94,7 @@ export function MapViewPage() {
         </section>
 
         {incompleteRoutes.length > 0 && (
-          <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+          <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
             <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
             <span>
               {incompleteRoutes.length} air/sea{" "}
@@ -107,7 +109,10 @@ export function MapViewPage() {
         {routeZones.length > 0 && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm">Air &amp; sea routes</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <Plane className="h-4 w-4 text-primary" />
+                Air &amp; sea routes
+              </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
@@ -171,15 +176,9 @@ export function MapViewPage() {
                             )}
                           </td>
                           <td className="py-2.5 px-4">
-                            <span
-                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                                z.available
-                                  ? "bg-green-500/10 text-green-700 dark:text-green-300 border border-green-500/20"
-                                  : "bg-zinc-500/10 text-zinc-600 dark:text-zinc-300 border border-zinc-500/20"
-                              }`}
-                            >
+                            <StatusPill tone={z.available ? "success" : "neutral"} dot>
                               {z.available ? "Yes" : "No"}
-                            </span>
+                            </StatusPill>
                           </td>
                         </tr>
                       );
@@ -191,31 +190,84 @@ export function MapViewPage() {
           </Card>
         )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">Active zones</CardTitle>
-          </CardHeader>
-          <CardContent className="p-4">
-            {error && (
-              <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
-                {error}
-              </div>
-            )}
-            {activeZones.length === 0 && !error && (
-              <p className="mb-3 text-sm text-muted-foreground">
-                No zones are within their operation window right now. Expired or
-                unscheduled zones are hidden from this map.
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MapIcon className="h-4 w-4 text-primary" />
+                Zones on the map
+              </CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Only zones open right now are shown. Land zones are areas of cells; air and sea zones run between two
+                terminals.
               </p>
-            )}
-            <H3MapView
-              height={480}
-              resolution={resolution}
-              selectedCells={MAP_EMPTY_CELLS}
-              savedZones={activeZones}
-              interactive
-            />
-          </CardContent>
-        </Card>
+            </CardHeader>
+            <CardContent className="p-4 pt-3 sm:p-5 sm:pt-3">
+              {error && (
+                <div className="mb-3 rounded-xl border border-danger/30 bg-danger/5 px-3 py-2 text-sm text-danger">
+                  {error}
+                </div>
+              )}
+              {activeZones.length === 0 && !error && (
+                <p className="mb-3 text-sm text-muted-foreground">
+                  No zones are within their operation window right now. Expired or unscheduled zones are hidden from
+                  this map.
+                </p>
+              )}
+              <H3MapView
+                height={560}
+                resolution={resolution}
+                selectedCells={MAP_EMPTY_CELLS}
+                savedZones={activeZones}
+                interactive
+              />
+            </CardContent>
+          </Card>
+
+          <Card className="self-start">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Shapes className="h-4 w-4 text-primary" />
+                {user?.role === "driver" ? "Your zones" : "Zones"} ({zones.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 pt-3 sm:p-5 sm:pt-3">
+              {zones.length === 0 ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">No zones yet.</p>
+              ) : (
+                <ul className="max-h-[560px] space-y-2 overflow-y-auto pr-1">
+                  {zones.map((z) => {
+                    const mode = normalizeTransportMode(z.transport_mode);
+                    const ModeIcon = mode === "air" ? Plane : mode === "sea" ? Ship : Truck;
+                    const open = activeZones.some((a) => a.id === z.id);
+                    const schedule = formatZoneScheduleLabel(z);
+                    return (
+                      <li key={z.id} className="rounded-xl border border-border/70 px-3 py-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold">{z.zone_name}</p>
+                            <p className="truncate text-xs text-muted-foreground">{z.driver_name}</p>
+                          </div>
+                          <StatusPill tone={!z.available ? "neutral" : open ? "success" : "waiting"} dot>
+                            {!z.available ? "Off" : open ? "Open now" : "Closed now"}
+                          </StatusPill>
+                        </div>
+                        <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">
+                            <ModeIcon className="h-3 w-3" />
+                            {TRANSPORT_MODE_META[mode].label}
+                          </span>
+                          {mode === "land" ? <span>{z.h3_cells.length} cells</span> : null}
+                          {schedule ? <span>{schedule}</span> : null}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </DashboardShell>
   );

@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 
 export const PUBLIC_LINKS = [
-  { href: "#features", label: "Features" },
+  { href: "#categories", label: "Fresh food" },
   { href: "#how-it-works", label: "How it works" },
+  { href: "#tracking", label: "Tracking" },
   { href: "#roles", label: "Who it's for" },
   { href: "#pit-stops", label: "Pit-Stops" },
 ];

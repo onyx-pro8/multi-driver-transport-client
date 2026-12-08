@@ -1,4 +1,6 @@
+import Image from "next/image";
 import { Check, Truck } from "lucide-react";
+import catVegetables from "@/assets/photos/cat-vegetables.webp";
 import { cn } from "@/lib/utils";
 
 /**
@@ -91,15 +93,20 @@ export function RoutePreview({ compact = false, className }: { compact?: boolean
 
       <div className="space-y-3 border-t border-border p-4">
         <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="font-mono text-[11px] text-muted-foreground">PKG-00128</p>
-            <p className="truncate text-sm font-semibold">Heirloom tomatoes, 3 boxes</p>
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-muted">
+              <Image src={catVegetables} alt="" fill sizes="44px" className="object-cover" />
+            </span>
+            <div className="min-w-0">
+              <p className="font-mono text-[11px] text-muted-foreground">PKG-00128 · 3 boxes</p>
+              <p className="text-sm font-semibold leading-tight">Garden vegetables</p>
+            </div>
           </div>
           <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-sky-500/10 px-2.5 py-1 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-500/25 dark:text-sky-300">
             <span className="h-1.5 w-1.5 rounded-full bg-sky-500" /> On the way
           </span>
         </div>
-        <dl className="grid grid-cols-4 gap-3 rounded-xl bg-muted/60 px-3 py-2.5 text-xs">
+        <dl className="grid grid-cols-2 gap-3 rounded-xl bg-muted/60 px-3 py-2.5 text-xs sm:grid-cols-4">
           {[
             ["From", "Orchard Rd"],
             ["To", "Hill St"],

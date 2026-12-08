@@ -18,7 +18,6 @@ import {
   User,
   Wallet,
   X,
-  XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,9 +56,10 @@ import type {
 } from "@/types";
 import { OrderPackageEditor } from "@/components/orders/OrderPackageEditor";
 import { OrderDeliveryChainStatus } from "@/components/orders/OrderDeliveryChainStatus";
+import { OrderStepInstruction } from "@/components/orders/OrderStepInstruction";
 import { RoleBasedMapView } from "@/components/orders/RoleBasedMapView";
 import { RouteStatusBadge } from "@/components/orders/RouteStatusBadge";
-import { getOrderStepGuidance, type OrderInstructionRole } from "@/lib/orderStepInstructions";
+import type { OrderInstructionRole } from "@/lib/orderStepInstructions";
 import type { ProductCategory, ProductUnit } from "@/types/mdtms";
 
 /** Map height in the shipment window, in pixels. */
@@ -271,8 +271,6 @@ export function OrderDetailModal({
       : "REJECTED"
     : trackingStatus || order.tracking_status;
   const pill = trackingStatusPill(shownStatus);
-  const guidance = getOrderStepGuidance(instructionOrder, viewerRole);
-  const StepIcon = isRejected ? XCircle : shownStatus === "DELIVERED" ? CheckCircle2 : Clock;
   const pickupTime = pickupReadyAt || order.pickup_ready_at;
   const methodKm = order.selected_route_method_distance_km;
   const distanceText = [
@@ -357,41 +355,12 @@ export function OrderDetailModal({
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="min-w-0 space-y-5">
               {/* Where the shipment is now and what happens next */}
-              <div
-                className={cn(
-                  "rounded-2xl border p-4 shadow-card sm:p-5",
-                  isRejected ? "border-danger/30 bg-danger/5" : "border-primary/25 bg-primary/5"
-                )}
-                role="region"
-                aria-label="Where this shipment is now"
-              >
-                <div className="flex items-start gap-3">
-                  <div
-                    className={cn(
-                      "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
-                      isRejected ? "bg-danger/10 text-danger" : "bg-primary/10 text-primary"
-                    )}
-                  >
-                    <StepIcon className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0 flex-1 text-sm">
-                    <p className="font-semibold">
-                      {isRejected ? "This shipment request was turned down" : guidance.stepLabel}
-                    </p>
-                    <p className="mt-0.5 leading-relaxed text-muted-foreground">{guidance.currentStatus}</p>
-                    <p className="mt-3 border-t border-border/70 pt-3 leading-relaxed">
-                      <span className="font-medium">Next: </span>
-                      <span className="text-muted-foreground">{guidance.nextStatus}</span>
-                    </p>
-                    {guidance.waitingForYou ? (
-                      <p className="mt-3 flex items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2 font-semibold text-amber-800 ring-1 ring-inset ring-amber-500/25 dark:text-amber-200">
-                        <BellRing className="h-4 w-4 shrink-0" />
-                        {guidance.waitingForYou}
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
+              <OrderStepInstruction
+                order={instructionOrder}
+                role={viewerRole}
+                closedTitle={isRejected ? "This shipment request was turned down" : undefined}
+                className="shadow-card"
+              />
 
               {loadingExtras ? (
                 <Card>

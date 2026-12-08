@@ -17,7 +17,9 @@ import {
   XCircle,
   type LucideIcon,
 } from "lucide-react";
+import driverVan from "@/assets/photos/driver-van.webp";
 import { RoleGuard } from "@/components/auth/RoleGuard";
+import { PhotoEmptyState } from "@/components/brand/PhotoEmptyState";
 import { Countdown, DraftCode, Fact, SegmentLine, ago, clock, useNow, when } from "@/components/inbox/inboxUi";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { shortDate, slotText } from "@/components/orders/BuyerOrderCard";
@@ -234,17 +236,14 @@ function Inbox() {
 }
 
 function Empty({ tab }: { tab: (typeof TABS)[number] }) {
-  const Icon = tab.icon;
   return (
-    <Card>
-      <CardContent className="flex flex-col items-center gap-2 p-10 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-          <Icon className="h-6 w-6" />
-        </div>
-        <p className="font-semibold">Nothing here right now</p>
-        <p className="max-w-sm text-sm text-muted-foreground">{tab.empty}</p>
-      </CardContent>
-    </Card>
+    <PhotoEmptyState
+      photo={driverVan}
+      icon={tab.icon}
+      title="Nothing here right now"
+      text={tab.empty}
+      action={{ label: "Review your zones", href: "/driver-zones", icon: MapPin, variant: "outline" }}
+    />
   );
 }
 

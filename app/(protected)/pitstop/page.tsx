@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Box, MapPin, Plus, Warehouse } from "lucide-react";
+import pitstopCounter from "@/assets/photos/pitstop-counter.webp";
 import { RoleGuard } from "@/components/auth/RoleGuard";
+import { PhotoEmptyState } from "@/components/brand/PhotoEmptyState";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { StorageStatusPill, TemperatureBadge } from "@/components/pitstop/pitstopUi";
 import { Card, CardContent } from "@/components/ui/card";
@@ -70,24 +72,13 @@ function MyStorage() {
       ) : null}
 
       {items && items.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-primary">
-              <Warehouse className="h-7 w-7" />
-            </span>
-            <p className="text-lg font-semibold">Add your first storage box</p>
-            <p className="max-w-md text-sm text-muted-foreground">
-              Set its size, temperature, opening times and hourly cost. Once the System Admin approves it,
-              drivers can choose it as a transfer point.
-            </p>
-            <Link
-              href="/pitstop/new"
-              className="mt-2 inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground hover:opacity-90"
-            >
-              <Plus className="h-4 w-4" /> Add storage box
-            </Link>
-          </CardContent>
-        </Card>
+        <PhotoEmptyState
+          photo={pitstopCounter}
+          icon={Warehouse}
+          title="Add your first storage box"
+          text="Set its size, temperature, opening times and hourly cost. Once the System Admin approves it, drivers can choose it as a transfer point."
+          action={{ label: "Add storage box", href: "/pitstop/new", icon: Plus }}
+        />
       ) : null}
 
       {items && items.length > 0 ? (

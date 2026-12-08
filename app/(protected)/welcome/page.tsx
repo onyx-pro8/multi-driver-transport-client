@@ -1,8 +1,13 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import Image, { type StaticImageData } from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
+import boxGreens from "@/assets/photos/box-greens.webp";
+import driverVan from "@/assets/photos/driver-van.webp";
+import pitstopShopkeeper from "@/assets/photos/pitstop-shopkeeper.webp";
+import sellerHarvest from "@/assets/photos/seller-harvest.webp";
 import { BrandWordmark } from "@/components/brand/BrandMark";
 import { AddressSearchInput } from "@/components/ui/AddressSearchInput";
 import { Button } from "@/components/ui/button";
@@ -14,11 +19,28 @@ import { saveParticipantRoles } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import type { ParticipantRole, User } from "@/types/auth";
 
-const PARTICIPANTS: { role: ParticipantRole; detail: string }[] = [
-  { role: "receiver", detail: "Open a product from a Safe Zone Patrol message, order it and track it to your door." },
-  { role: "sender", detail: "Post items, broadcast them to nearby buyers and send accepted orders along a driver route." },
-  { role: "driver", detail: "Add the zones you cover, your time slots and fees, and carry route segments." },
-  { role: "pitstop", detail: "List storage boxes where drivers hand packages over to the next driver." },
+// The same photos as "Who it's for" on the homepage.
+const PARTICIPANTS: { role: ParticipantRole; detail: string; photo: StaticImageData }[] = [
+  {
+    role: "receiver",
+    detail: "Open a product from a Safe Zone Patrol message, order it and track it to your door.",
+    photo: boxGreens,
+  },
+  {
+    role: "sender",
+    detail: "Post items, broadcast them to nearby buyers and send accepted orders along a driver route.",
+    photo: sellerHarvest,
+  },
+  {
+    role: "driver",
+    detail: "Add the zones you cover, your time slots and fees, and carry route segments.",
+    photo: driverVan,
+  },
+  {
+    role: "pitstop",
+    detail: "List storage boxes where drivers hand packages over to the next driver.",
+    photo: pitstopShopkeeper,
+  },
 ];
 
 function initialRoles(user: User | null, editing: boolean): ParticipantRole[] {
@@ -108,8 +130,8 @@ function WelcomeContent() {
           </p>
         </div>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          {PARTICIPANTS.map(({ role, detail }) => {
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {PARTICIPANTS.map(({ role, detail, photo }) => {
             const Icon = roleIcon(role);
             const selected = roles.includes(role);
             return (
@@ -119,31 +141,46 @@ function WelcomeContent() {
                 aria-pressed={selected}
                 onClick={() => toggle(role)}
                 className={cn(
-                  "group relative flex gap-4 rounded-2xl border bg-card p-5 text-left shadow-card transition-all",
+                  "group relative flex flex-col overflow-hidden rounded-2xl border bg-card text-left shadow-card transition-all",
                   selected
                     ? "border-primary ring-2 ring-primary/25"
-                    : "border-border hover:border-primary/50",
+                    : "border-border hover:border-primary/50 hover:shadow-card-lg",
                 )}
               >
-                <span
-                  className={cn(
-                    "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-colors",
-                    selected ? "bg-primary text-primary-foreground" : "bg-accent text-primary",
-                  )}
-                >
-                  <Icon className="h-6 w-6" />
+                <span className="relative block aspect-[16/7] overflow-hidden bg-muted">
+                  <Image
+                    src={photo}
+                    alt=""
+                    fill
+                    placeholder="blur"
+                    sizes="(min-width: 1024px) 480px, (min-width: 640px) 50vw, 100vw"
+                    className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
+                  />
+                  <span
+                    className={cn(
+                      "absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full border-2 shadow-sm transition-colors",
+                      selected
+                        ? "border-white bg-primary text-primary-foreground"
+                        : "border-white/90 bg-black/25 backdrop-blur-sm",
+                    )}
+                    aria-hidden
+                  >
+                    {selected ? <Check className="h-4 w-4" /> : null}
+                  </span>
                 </span>
-                <span className="flex-1">
-                  <span className="block font-semibold">{roleLabel(role)}</span>
-                  <span className="mt-1 block text-sm text-muted-foreground">{detail}</span>
-                </span>
-                <span
-                  className={cn(
-                    "absolute right-4 top-4 flex h-5 w-5 items-center justify-center rounded-full border",
-                    selected ? "border-primary bg-primary text-primary-foreground" : "border-border",
-                  )}
-                >
-                  {selected ? <Check className="h-3.5 w-3.5" /> : null}
+                <span className="flex flex-1 gap-3 p-5">
+                  <span
+                    className={cn(
+                      "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors",
+                      selected ? "bg-primary text-primary-foreground" : "bg-accent text-primary",
+                    )}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{roleLabel(role)}</span>
+                    <span className="mt-1 block text-sm text-muted-foreground">{detail}</span>
+                  </span>
                 </span>
               </button>
             );

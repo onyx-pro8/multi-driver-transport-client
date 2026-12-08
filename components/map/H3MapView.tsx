@@ -1170,13 +1170,13 @@ export function H3MapView({
       )}
     >
       {drawEnabled && !geofenceEnabled && (
-        <div className="absolute top-3 left-3 z-[1000] rounded-lg bg-card/95 border border-border px-3 py-2 text-xs shadow-card max-w-[220px]">
+        <div className="pointer-events-none absolute top-3 left-3 z-[1000] rounded-lg bg-card/95 border border-border px-3 py-2 text-xs shadow-card max-w-[220px]">
           <p className="font-semibold mb-1">How to draw</p>
           <p className="text-muted-foreground">Click hex cells to select/deselect. Pan and zoom to explore.</p>
         </div>
       )}
       {hubPlacementEnabled && (
-        <div className="absolute top-3 left-3 z-[1000] rounded-lg bg-card/95 border border-border px-3 py-2 text-xs shadow-card max-w-[280px]">
+        <div className="pointer-events-none absolute top-3 left-3 z-[1000] rounded-lg bg-card/95 border border-border px-3 py-2 text-xs shadow-card max-w-[280px]">
           <p className="font-semibold mb-1">
             {hubMeta.label} route terminals
           </p>
@@ -1200,7 +1200,7 @@ export function H3MapView({
         </div>
       )}
       {geofenceEnabled && (
-        <div className="absolute top-3 left-3 z-[1000] rounded-lg bg-card/95 border border-border px-3 py-2 text-xs shadow-card max-w-[260px]">
+        <div className="pointer-events-none absolute top-3 left-3 z-[1000] rounded-lg bg-card/95 border border-border px-3 py-2 text-xs shadow-card max-w-[260px]">
           <p className="font-semibold mb-1">Geofence boundary</p>
           <p className="text-muted-foreground">
             {geofenceAppendOnMapClick
@@ -1222,7 +1222,7 @@ export function H3MapView({
         </div>
       )}
       {selectedCells.length > 0 && drawEnabled && (
-        <div className="absolute top-3 right-3 z-[1000] rounded-full bg-primary text-primary-foreground px-3 py-1 text-xs font-semibold shadow-card">
+        <div className="pointer-events-none absolute top-3 right-3 z-[1000] rounded-full bg-primary text-primary-foreground px-3 py-1 text-xs font-semibold shadow-card">
           Selected Cells: {selectedCells.length}
         </div>
       )}

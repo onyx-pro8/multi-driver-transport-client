@@ -169,6 +169,35 @@ export function buildRouteSegments(
   return segments;
 }
 
+/**
+ * The route as one leg per zone, in travel order: where each driver or carrier
+ * takes the package from and to (pickup, transfer point, airport or port,
+ * buyer) and how that leg travels. Empty when a hand-over point is unknown.
+ */
+export function buildChainLegs(
+  chain: OrderDraftChain,
+  connectionsById: Map<number, OrderDraftConnection>,
+  zonesById: Map<number, OrderDraftZoneSummary>,
+  source: LatLng,
+  destination: LatLng
+): (RouteMapLeg & { zoneId: number })[] {
+  const stops: LatLng[] = [source];
+  for (let i = 0; i < chain.zone_ids.length - 1; i++) {
+    const conn = connectionsById.get(chain.connection_ids[i]);
+    const point = conn
+      ? connectionWaypointForLeg(conn, chain.zone_ids[i], chain.zone_ids[i + 1], zonesById)
+      : null;
+    if (!point) return [];
+    stops.push(point);
+  }
+  stops.push(destination);
+  return chain.zone_ids.map((zoneId, i) => ({
+    zoneId,
+    points: [stops[i], stops[i + 1]],
+    transportMode: normalizeTransportMode(zonesById.get(zoneId)?.transport_method),
+  }));
+}
+
 /** All drawable legs for a route chain — land segments plus air/sea hub lanes. */
 export function buildFullRouteLegs(
   chain: OrderDraftChain,

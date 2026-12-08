@@ -12,7 +12,7 @@ import type {
 import { MAP_EMPTY_CELLS } from "@/lib/mapConstants";
 import { previewOrderZoneConnections } from "@/lib/api";
 import { partitionDriverZones, summaryToDriverZone } from "@/lib/orderDraftZoneMap";
-import { buildRouteHandoffs, buildRouteSegments, transporterZoneLabel } from "@/lib/orderRouteChain";
+import { buildChainLegs, buildRouteHandoffs, buildRouteSegments, transporterZoneLabel } from "@/lib/orderRouteChain";
 import type { RouteMapLeg } from "@/lib/orderRouteChain";
 import { getActiveDeliveryPosition, getSegmentNodeState } from "@/lib/deliveryProgress";
 import { isPffPaymentMethod } from "@/lib/paymentFlow";
@@ -260,6 +260,19 @@ export function RoleBasedMapView({
     return segs.length > 0 ? segs : null;
   }, [selectedChain, connectionsById, zonesById, endpointCoords]);
 
+  // One leg per zone with its real ends and mode (needed for air and sea hand-overs at airports and ports).
+  const chainLegs = useMemo(() => {
+    if (!selectedChain || !endpointCoords) return [];
+    const legs = buildChainLegs(
+      selectedChain,
+      connectionsById,
+      zonesById,
+      endpointCoords.pickup,
+      endpointCoords.dropoff
+    );
+    return legs.length === mapSegments.length ? legs : [];
+  }, [selectedChain, connectionsById, zonesById, endpointCoords, mapSegments.length]);
+
   const activePosition = useMemo(
     () =>
       getActiveDeliveryPosition(
@@ -285,6 +298,17 @@ export function RoleBasedMapView({
     waypoints.push(endpointCoords.dropoff);
 
     if (waypoints.length < 2) return null;
+
+    const phaseOf = (i: number): RouteProgressPhase => {
+      const seg = mapSegments[Math.min(i, mapSegments.length - 1)];
+      if (seg) return getSegmentNodeState(seg, activePosition);
+      if (activePosition === "receiver") return "completed";
+      if (activePosition === "sender") return i === 0 ? "current" : "upcoming";
+      return "upcoming";
+    };
+    if (chainLegs.length > 0) {
+      return chainLegs.map((leg, i) => ({ points: leg.points, phase: phaseOf(i), transportMode: leg.transportMode ?? "land" }));
+    }
 
     const legs: H3MapProgressRouteLeg[] = [];
     const legCount = waypoints.length - 1;
@@ -312,7 +336,7 @@ export function RoleBasedMapView({
       });
     }
     return legs;
-  }, [endpointCoords, handoffMarkers, mapSegments, activePosition, selectedChain, zonesById]);
+  }, [endpointCoords, handoffMarkers, mapSegments, activePosition, selectedChain, zonesById, chainLegs]);
 
   const accentRouteLegs = useMemo((): RouteMapLeg[] | null => {
     if (emphasizeSegmentIds.length === 0 || !progressRouteLegs?.length) return null;
@@ -383,6 +407,13 @@ export function RoleBasedMapView({
       ? `With ${activeSeg.transporter_name} — ${activeSeg.from_label} → ${activeSeg.to_label}`
       : "Package in transit";
 
+    // Routes with an airport or port: the hand-over this leg is heading to.
+    if (chainLegs.length > 0) {
+      const leg = chainLegs[Math.min(segIdx, chainLegs.length - 1)];
+      const end = leg.points[leg.points.length - 1];
+      return { lat: end.lat, lng: end.lng, label };
+    }
+
     // Prefer handoff just after this segment (package moving toward next zone)
     const handoff = handoffMarkers[Math.min(segIdx, Math.max(0, handoffMarkers.length - 1))];
     if (handoff && Number.isFinite(handoff.lat) && Number.isFinite(handoff.lng)) {
@@ -410,6 +441,7 @@ export function RoleBasedMapView({
     confirmation,
     handoffMarkers,
     routeSegments,
+    chainLegs,
   ]);
 
   const isProducerView = role === "sender";

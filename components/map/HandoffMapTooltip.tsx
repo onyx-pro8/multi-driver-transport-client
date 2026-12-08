@@ -19,10 +19,12 @@ interface Props {
   marker: H3MapHandoffMarker;
   /** `compact` = hover pin label; `full` = wide popup (default). */
   variant?: "compact" | "full";
+  /** Stack the two zones when the map is too narrow to show them side by side. */
+  narrow?: boolean;
 }
 
 /** Connection-point details — wide two-column layout for map popups. */
-export function HandoffMapTooltip({ marker, variant = "full" }: Props) {
+export function HandoffMapTooltip({ marker, variant = "full", narrow = false }: Props) {
   const fromAt = zoneAtLabel(marker.fromTransport, marker.fromZone);
   const toAt = zoneAtLabel(marker.toTransport, marker.toZone);
   const type = handoffTypeLabel(marker.connectionType);
@@ -44,15 +46,18 @@ export function HandoffMapTooltip({ marker, variant = "full" }: Props) {
   const hasDetails = marker.fromZoneDetail && marker.toZoneDetail;
 
   return (
-    <div className="text-xs leading-snug w-[min(94vw,680px)]">
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <div className="font-semibold text-sm">
-          {marker.index != null ? `Connection point #${marker.index}` : type}
+    <div className="text-xs leading-snug">
+      {/* Room on the right for the popup's close button. */}
+      <div className="pr-10">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <div className="font-semibold text-sm">
+            {marker.index != null ? `Connection point #${marker.index}` : type}
+          </div>
+          <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{type}</div>
         </div>
-        <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{type}</div>
-      </div>
-      <div className="font-medium mt-0.5">
-        {fromAt} → {toAt}
+        <div className="font-medium mt-0.5">
+          {fromAt} → {toAt}
+        </div>
       </div>
       {marker.transferCell && (
         <div className="text-muted-foreground mt-0.5 text-[11px]">
@@ -62,7 +67,7 @@ export function HandoffMapTooltip({ marker, variant = "full" }: Props) {
       )}
 
       {hasDetails ? (
-        <div className="mt-2 pt-2 border-t border-border grid grid-cols-2 gap-2.5">
+        <div className={`mt-2 pt-2 border-t border-border grid gap-2.5 ${narrow ? "grid-cols-1" : "grid-cols-2"}`}>
           <div className="min-w-0 rounded-md bg-muted/40 px-2 py-1.5">
             <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1">
               Handing off from

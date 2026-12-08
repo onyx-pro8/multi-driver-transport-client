@@ -55,16 +55,51 @@
   pointer-events: none;
 }
 
-/* Wide connection-point popup — auto-pans to stay fully on screen. */
+/* Map popups follow the theme, like the tooltips further down. */
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+}
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--muted-foreground);
+}
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus-visible {
+  color: var(--foreground);
+}
+
+/*
+ * Wide connection-point popup. Its width follows the map (set on the popup),
+ * and the space sits on the card itself so the title keeps clear of its edge.
+ */
 .leaflet-popup.map-handoff-popup .leaflet-popup-content-wrapper {
   border-radius: 0.75rem;
-  padding: 0;
+  padding: 12px 14px;
 }
 .leaflet-popup.map-handoff-popup .leaflet-popup-content {
-  margin: 10px 12px;
-  width: min(94vw, 680px) !important;
-  max-width: min(94vw, 680px);
+  margin: 0;
   line-height: 1.35;
+}
+/* Its close button sits inside the card, level with the title, not on the corner. */
+.leaflet-popup.map-handoff-popup a.leaflet-popup-close-button {
+  top: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 20px;
+  line-height: 1;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.leaflet-popup.map-handoff-popup a.leaflet-popup-close-button:hover,
+.leaflet-popup.map-handoff-popup a.leaflet-popup-close-button:focus-visible {
+  background: var(--muted);
 }
 
 /* Rounded map tiles without clipping tooltips on the wrapper. */

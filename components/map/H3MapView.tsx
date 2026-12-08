@@ -586,6 +586,10 @@ function HandoffConnectionMarker({
   onDismiss?: () => void;
 }) {
   const markerRef = useRef<L.Marker | null>(null);
+  // As wide as the map allows, so the popup never runs past its edge or under
+  // the zoom buttons and the Hexagons switch, which sit above it.
+  const map = useMap();
+  const popupWidth = Math.max(240, Math.min(680, map.getSize().x - 120));
 
   useEffect(() => {
     const m = markerRef.current;
@@ -628,16 +632,17 @@ function HandoffConnectionMarker({
     >
       <Popup
         autoPan
-        autoPanPadding={L.point(80, 80)}
+        autoPanPaddingTopLeft={L.point(60, 64)}
+        autoPanPaddingBottomRight={L.point(16, 16)}
         keepInView
-        minWidth={560}
-        maxWidth={720}
+        minWidth={popupWidth}
+        maxWidth={popupWidth}
         className={MAP_HANDOFF_POPUP_CLASS}
         closeButton
         closeOnClick={false}
         autoClose={false}
       >
-        <HandoffMapTooltip marker={marker} variant="full" />
+        <HandoffMapTooltip marker={marker} variant="full" narrow={popupWidth < 480} />
       </Popup>
       {!isFocused ? (
         <Tooltip

@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Loader2, MapPin, Package, Route as RouteIcon } from "lucide-react";
+import { Clock, Loader2, MapPin, Package, Route as RouteIcon, XCircle, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { OrderStatusBadges } from "@/components/orders/OrderStatusBadges";
+import { ShipmentThumb } from "@/components/orders/ShipmentCards";
 import { connectOrder, listOrders, rejectOrder } from "@/lib/api";
 import { getShipmentEntityLabels, shipmentRef } from "@/lib/entityLabels";
 import { showToast } from "@/lib/toast";
@@ -232,34 +233,35 @@ export function RoutesPage() {
                         type="button"
                         onClick={() => selectOrder(order)}
                         className={cn(
-                          "rounded-xl border p-3 text-left transition-colors",
+                          "flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors",
                           isSelected
                             ? "border-primary bg-primary/5 ring-1 ring-primary/30"
-                            : "border-border hover:bg-muted/50"
+                            : "border-border hover:border-primary/40 hover:bg-muted/40"
                         )}
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="font-medium truncate">{shipmentRef(order.id)}</p>
-                            <p className="text-xs text-muted-foreground mt-0.5 truncate">
-                              {isSender ? "To" : isDriver ? "Route" : "From"}: {counterparty}
+                        <ShipmentThumb order={order} className="h-12 w-12 sm:h-12 sm:w-12" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold">{order.product?.name ?? shipmentRef(order.id)}</p>
+                              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                                {shipmentRef(order.id)} · {isSender ? `to ${counterparty}` : isDriver ? counterparty : `from ${counterparty}`}
+                              </p>
+                            </div>
+                            <OrderStatusBadges order={order} compact />
+                          </div>
+                          <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+                            <p className="flex items-start gap-1.5">
+                              <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
+                              <span className="line-clamp-1">{order.sender_address || "—"}</span>
+                            </p>
+                            <p className="flex items-start gap-1.5">
+                              <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-primary" />
+                              <span className="line-clamp-1">{order.destination_address || "—"}</span>
                             </p>
                           </div>
-                          <OrderStatusBadges order={order} compact />
+                          <p className="mt-1.5 text-[11px] text-muted-foreground">{formatDate(order.created_at)}</p>
                         </div>
-                        <div className="mt-2 space-y-1 text-xs text-muted-foreground">
-                          <p className="flex items-start gap-1.5">
-                            <MapPin className="h-3 w-3 shrink-0 mt-0.5" />
-                            <span className="line-clamp-1">{order.sender_address || "—"}</span>
-                          </p>
-                          <p className="flex items-start gap-1.5">
-                            <MapPin className="h-3 w-3 shrink-0 mt-0.5 text-primary" />
-                            <span className="line-clamp-1">{order.destination_address || "—"}</span>
-                          </p>
-                        </div>
-                        <p className="mt-2 text-[10px] text-muted-foreground">
-                          {formatDate(order.created_at)}
-                        </p>
                       </button>
                     );
                   })}
@@ -285,26 +287,24 @@ export function RoutesPage() {
 
             {selectedOrder ? (
               isRejected(selectedOrder) ? (
-                <Card>
-                  <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                    This shipment request was rejected by the seller.
-                  </CardContent>
-                </Card>
+                <RoutesNotice
+                  icon={XCircle}
+                  tone="danger"
+                  title={selectedOrder.tracking_status === "CANCELLED" ? "This order was cancelled" : "The seller turned this order down"}
+                >
+                  {selectedOrder.cancel_reason ? `Reason: ${selectedOrder.cancel_reason}` : "There are no routes to compare."}
+                </RoutesNotice>
               ) : isAwaitingConnect(selectedOrder) ? (
-                <Card>
-                  <CardContent className="space-y-3 py-8 text-center text-sm text-muted-foreground">
-                    <p>
-                      {isSender
-                        ? "Accept this order to see the routes drivers can take."
-                        : "Routes appear once the seller accepts this order."}
-                    </p>
-                    {isSender ? (
-                      <Button size="sm" onClick={() => setReviewModalOpen(true)}>
-                        Review order
-                      </Button>
-                    ) : null}
-                  </CardContent>
-                </Card>
+                <RoutesNotice icon={Clock} title={isSender ? "Accept this order first" : "Waiting for the seller"}>
+                  {isSender
+                    ? "Accept this order to see the routes drivers can take."
+                    : "Routes appear once the seller accepts this order."}
+                  {isSender ? (
+                    <Button size="sm" className="mt-3" onClick={() => setReviewModalOpen(true)}>
+                      Review order
+                    </Button>
+                  ) : null}
+                </RoutesNotice>
               ) : (
                 <>
                   <RouteCostComparison
@@ -336,15 +336,43 @@ export function RoutesPage() {
                 </>
               )
             ) : !initialLoading && orders.length > 0 ? (
-              <Card>
-                <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                  Select {entity.indefiniteArticle} {entityLabel} to view route cost comparison.
-                </CardContent>
-              </Card>
+              <RoutesNotice icon={RouteIcon} title={`Pick ${entity.indefiniteArticle} ${entityLabel}`}>
+                Choose one on the left to compare its routes, drivers and costs.
+              </RoutesNotice>
             ) : null}
           </div>
         </div>
       </div>
     </>
+  );
+}
+
+/** A message in the right-hand pane: an icon, a title and a line or two of text. */
+function RoutesNotice({
+  icon: Icon,
+  title,
+  tone = "brand",
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  tone?: "brand" | "danger";
+  children: React.ReactNode;
+}) {
+  return (
+    <Card>
+      <CardContent className="flex flex-col items-center px-6 py-10 text-center">
+        <div
+          className={cn(
+            "flex h-12 w-12 items-center justify-center rounded-2xl",
+            tone === "danger" ? "bg-danger/10 text-danger" : "bg-primary/10 text-primary"
+          )}
+        >
+          <Icon className="h-6 w-6" />
+        </div>
+        <p className="mt-3 font-semibold">{title}</p>
+        <div className="mt-1 max-w-sm text-sm text-muted-foreground">{children}</div>
+      </CardContent>
+    </Card>
   );
 }

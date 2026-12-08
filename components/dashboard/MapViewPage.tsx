@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Map as MapIcon, Plane, Shapes, Ship, Truck } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, Map as MapIcon, Plane, Shapes, Ship, Truck, X } from "lucide-react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/StatusPill";
@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { MAP_EMPTY_CELLS } from "@/lib/mapConstants";
 import { listDriverZones } from "@/lib/api";
 import { isHubMode, normalizeTransportMode, TRANSPORT_MODE_META } from "@/lib/transportMode";
+import { cn } from "@/lib/utils";
 import { filterScheduleActiveZones, formatZoneScheduleLabel } from "@/lib/zoneSchedule";
 import type { DriverZone } from "@/types";
 
@@ -19,6 +20,8 @@ export function MapViewPage() {
   const [zones, setZones] = useState<DriverZone[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [scheduleTick, setScheduleTick] = useState(() => Date.now());
+  const [focusId, setFocusId] = useState<number | null>(null);
+  const mapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     listDriverZones()
@@ -34,6 +37,21 @@ export function MapViewPage() {
 
   const now = useMemo(() => new Date(scheduleTick), [scheduleTick]);
   const activeZones = useMemo(() => filterScheduleActiveZones(zones, now), [zones, now]);
+  const focusZone = useMemo(() => zones.find((z) => z.id === focusId) ?? null, [zones, focusId]);
+  // A zone picked from the list is drawn even when it is closed right now.
+  const mapZones = useMemo(
+    () => (focusZone && !activeZones.some((a) => a.id === focusZone.id) ? [...activeZones, focusZone] : activeZones),
+    [activeZones, focusZone]
+  );
+
+  /** Zoom the map to a zone from the list; picking it again shows every zone. */
+  function choose(id: number) {
+    setFocusId((current) => (current === id ? null : id));
+    // Below 1280px the map sits above the list: bring it into view.
+    if (window.matchMedia("(max-width: 1279px)").matches) {
+      mapRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
 
   const resolution = activeZones[0]?.resolution ?? zones[0]?.resolution ?? 9;
   const total = zones.length;
@@ -191,16 +209,31 @@ export function MapViewPage() {
         )}
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div ref={mapRef} className="min-w-0 scroll-mt-24">
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <MapIcon className="h-4 w-4 text-primary" />
-                Zones on the map
-              </CardTitle>
-              <p className="text-sm text-muted-foreground">
-                Only zones open right now are shown. Land zones are areas of cells; air and sea zones run between two
-                terminals.
-              </p>
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+              <div className="min-w-0">
+                <CardTitle className="flex items-center gap-2">
+                  <MapIcon className="h-4 w-4 text-primary" />
+                  {focusZone ? focusZone.zone_name : "Zones on the map"}
+                </CardTitle>
+                <p className="mt-1.5 text-sm text-muted-foreground">
+                  {focusZone
+                    ? `${focusZone.driver_name} · ${TRANSPORT_MODE_META[normalizeTransportMode(focusZone.transport_mode)].label}${
+                        activeZones.some((a) => a.id === focusZone.id) ? "" : " · closed right now"
+                      }`
+                    : "Only zones open right now are shown. Pick a zone in the list to zoom to it."}
+                </p>
+              </div>
+              {focusZone ? (
+                <button
+                  type="button"
+                  onClick={() => setFocusId(null)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-muted"
+                >
+                  <X className="h-3.5 w-3.5" /> Show all zones
+                </button>
+              ) : null}
             </CardHeader>
             <CardContent className="p-4 pt-3 sm:p-5 sm:pt-3">
               {error && (
@@ -218,11 +251,13 @@ export function MapViewPage() {
                 height={560}
                 resolution={resolution}
                 selectedCells={MAP_EMPTY_CELLS}
-                savedZones={activeZones}
+                savedZones={mapZones}
+                focusZone={focusZone}
                 interactive
               />
             </CardContent>
           </Card>
+          </div>
 
           <Card className="self-start">
             <CardHeader>
@@ -241,8 +276,19 @@ export function MapViewPage() {
                     const ModeIcon = mode === "air" ? Plane : mode === "sea" ? Ship : Truck;
                     const open = activeZones.some((a) => a.id === z.id);
                     const schedule = formatZoneScheduleLabel(z);
+                    const focused = z.id === focusId;
                     return (
-                      <li key={z.id} className="rounded-xl border border-border/70 px-3 py-2.5">
+                      <li key={z.id}>
+                        <button
+                          type="button"
+                          onClick={() => choose(z.id)}
+                          aria-pressed={focused}
+                          title={focused ? "Show every zone" : "Zoom the map to this zone"}
+                          className={cn(
+                            "w-full rounded-xl border px-3 py-2.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            focused ? "border-primary bg-primary/5 ring-1 ring-primary/40" : "border-border/70"
+                          )}
+                        >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold">{z.zone_name}</p>
@@ -260,6 +306,7 @@ export function MapViewPage() {
                           {mode === "land" ? <span>{z.h3_cells.length} cells</span> : null}
                           {schedule ? <span>{schedule}</span> : null}
                         </p>
+                        </button>
                       </li>
                     );
                   })}

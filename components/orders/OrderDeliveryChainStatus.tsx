@@ -136,7 +136,7 @@ export function OrderDeliveryChainStatus({
       <p className="text-sm font-medium">Current delivery status</p>
       <div className="space-y-10 overflow-x-auto overflow-y-visible pb-2 pt-3">
         {rows.map((row, rowIndex) => (
-          <div key={`row-${rowIndex}`} className="min-w-[720px] pr-2">
+          <div key={`row-${rowIndex}`} className="min-w-max pr-2">
             <div className="flex items-start w-full">
               {row.nodes.map((node, i) => {
                 const leg = i < row.nodes.length - 1 ? row.legs[i] : null;
@@ -161,7 +161,7 @@ export function OrderDeliveryChainStatus({
                       </div>
                       <p
                         className={cn(
-                          "mt-2 max-w-[7.5rem] text-center text-[10px] font-medium leading-tight line-clamp-3",
+                          "mt-2 max-w-[7.5rem] text-center text-[11px] font-medium leading-tight line-clamp-3",
                           node.phase === "current" ? "text-primary" : "text-foreground"
                         )}
                       >
@@ -190,7 +190,7 @@ export function OrderDeliveryChainStatus({
                           )}
                           <p
                             className={cn(
-                              "text-[10px] font-semibold leading-tight line-clamp-2",
+                              "text-[11px] font-semibold leading-tight line-clamp-2",
                               leg.mine
                                 ? "text-primary"
                                 : leg.phase === "current"

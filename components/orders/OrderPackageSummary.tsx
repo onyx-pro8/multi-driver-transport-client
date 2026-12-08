@@ -77,75 +77,79 @@ export function OrderPackageSummary({
         };
 
   return (
-    <div className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-xs space-y-3">
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        <div>
-          <p className="text-muted-foreground">Packages</p>
-          <p className="font-medium">{packages.length || "—"}</p>
-        </div>
-        <div>
-          <p className="text-muted-foreground">Total package factor</p>
-          <p className="font-medium">{order.package_factor ?? "—"}</p>
-        </div>
-        <div>
-          <p className="text-muted-foreground">Total weight</p>
-          <p className="font-medium">
-            {totals.weight_lbs != null ? `${totals.weight_lbs} lb` : "—"}
-          </p>
-        </div>
+    <div className="space-y-4 text-sm">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <PackageStat label="Packages" value={packages.length ? String(packages.length) : "—"} />
+        <PackageStat label="Total weight" value={totals.weight_lbs != null ? `${totals.weight_lbs} lb` : "—"} />
+        <PackageStat label="Package factor" value={order.package_factor != null ? String(order.package_factor) : "—"} />
       </div>
 
       {packages.length > 0 ? (
         <div className="space-y-2">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-            Goods packages
-          </p>
-          {packages.map((pkg, index) => (
-            <div
-              key={index}
-              className="rounded-md border border-border/50 bg-background/60 px-2 py-1.5"
-            >
-              <p className="font-medium">
-                Package {index + 1}: {PACKAGE_TYPE_LABELS[pkg.package_type as PackageType]}
-              </p>
-              <p className="text-muted-foreground">
-                {pkg.weight_lbs} lb · {formatPackageDimensions(pkg)}
-              </p>
-            </div>
-          ))}
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Goods packages</p>
+          <ol className="grid gap-2 sm:grid-cols-2">
+            {packages.map((pkg, index) => (
+              <li key={index} className="flex items-center gap-3 rounded-xl border border-border/70 px-3 py-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                  {index + 1}
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-medium">{PACKAGE_TYPE_LABELS[pkg.package_type as PackageType]}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {pkg.weight_lbs} lb · {formatPackageDimensions(pkg)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
         </div>
       ) : (
         <p className="text-muted-foreground">Package details not set</p>
       )}
 
       {paymentPackages.length > 0 ? (
-        <div className="space-y-2 pt-1 border-t border-border/50">
-          <p className="text-xs font-medium text-violet-700 dark:text-violet-300 uppercase tracking-wide">
+        <div className="space-y-2">
+          <p className="text-xs font-medium uppercase tracking-wide text-violet-700 dark:text-violet-300">
             Payment packages (PFF)
           </p>
-          {paymentPackages.map((pkg, index) => (
-            <div
-              key={`payment-${index}`}
-              className="rounded-md border border-violet-500/20 bg-violet-500/5 px-2 py-1.5"
-            >
-              <p className="font-medium">
-                Payment {index + 1}:{" "}
-                {PAYMENT_PACKAGE_TYPE_LABELS[pkg.payment_type as PaymentPackageType]}
-              </p>
-              <p className="text-muted-foreground">
-                {pkg.description} · {pkg.weight_lbs} lb · {formatPaymentPackageDimensions(pkg)}
-              </p>
-            </div>
-          ))}
+          <ol className="grid gap-2 sm:grid-cols-2">
+            {paymentPackages.map((pkg, index) => (
+              <li
+                key={`payment-${index}`}
+                className="flex items-center gap-3 rounded-xl border border-violet-500/25 bg-violet-500/5 px-3 py-2.5"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-500/15 text-xs font-semibold text-violet-700 dark:text-violet-300">
+                  {index + 1}
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-medium">
+                    {PAYMENT_PACKAGE_TYPE_LABELS[pkg.payment_type as PaymentPackageType]}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {pkg.description} · {pkg.weight_lbs} lb · {formatPaymentPackageDimensions(pkg)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
         </div>
       ) : null}
 
       {order.package_description ? (
-        <div>
-          <p className="text-muted-foreground">Description</p>
-          <p className="font-medium">{order.package_description}</p>
+        <div className="rounded-xl bg-muted/50 px-3 py-2.5">
+          <p className="text-xs text-muted-foreground">Description</p>
+          <p className="mt-0.5 whitespace-pre-wrap">{order.package_description}</p>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function PackageStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl bg-muted/50 px-3 py-2.5">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-0.5 font-semibold">{value}</p>
     </div>
   );
 }

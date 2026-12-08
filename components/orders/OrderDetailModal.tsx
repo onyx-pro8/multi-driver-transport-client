@@ -2,11 +2,35 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Loader2, MapPin, Package, Route as RouteIcon, Truck, X } from "lucide-react";
+import {
+  BellRing,
+  CalendarClock,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  MapPin,
+  Navigation,
+  Package,
+  Route as RouteIcon,
+  Store,
+  Truck,
+  User,
+  Wallet,
+  X,
+  XCircle,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatusPill, trackingStatusPill } from "@/components/ui/StatusPill";
+import { ProductCover } from "@/components/products/productUi";
+import { shortDate, slotText } from "@/components/orders/BuyerOrderCard";
+import { OrderFact } from "@/components/orders/OrderJourneySteps";
+import { money, quantityLabel } from "@/lib/mdtmsLabels";
+import { PACKAGE_TYPE_LABELS, type PackageType } from "@/lib/pricing";
 import { shipmentRef } from "@/lib/entityLabels";
 import { paymentMethodLabel, isPffPaymentMethod } from "@/lib/paymentFlow";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import {
   formatPackageDimensions,
   formatPackageWeight,
@@ -32,11 +56,11 @@ import type {
   TrackingStatus,
 } from "@/types";
 import { OrderPackageEditor } from "@/components/orders/OrderPackageEditor";
-import { OrderStepInstruction } from "@/components/orders/OrderStepInstruction";
 import { OrderDeliveryChainStatus } from "@/components/orders/OrderDeliveryChainStatus";
 import { RoleBasedMapView } from "@/components/orders/RoleBasedMapView";
-import { RouteStatusBadge, TrackingStatusBadge } from "@/components/orders/RouteStatusBadge";
-import type { OrderInstructionRole } from "@/lib/orderStepInstructions";
+import { RouteStatusBadge } from "@/components/orders/RouteStatusBadge";
+import { getOrderStepGuidance, type OrderInstructionRole } from "@/lib/orderStepInstructions";
+import type { ProductCategory, ProductUnit } from "@/types/mdtms";
 
 /** Map height in the shipment window, in pixels. */
 const MAP_HEIGHT_WIDE = 560;
@@ -239,9 +263,32 @@ export function OrderDetailModal({
     pickup_ready_at: pickupReadyAt ?? order.pickup_ready_at,
   };
 
+  const product = order.product ?? null;
+  const pickup = order.shipping_method === "pickup";
+  const shownStatus = isRejected
+    ? order.tracking_status === "CANCELLED"
+      ? "CANCELLED"
+      : "REJECTED"
+    : trackingStatus || order.tracking_status;
+  const pill = trackingStatusPill(shownStatus);
+  const guidance = getOrderStepGuidance(instructionOrder, viewerRole);
+  const StepIcon = isRejected ? XCircle : shownStatus === "DELIVERED" ? CheckCircle2 : Clock;
+  const pickupTime = pickupReadyAt || order.pickup_ready_at;
+  const methodKm = order.selected_route_method_distance_km;
+  const distanceText = [
+    order.selected_route_total_distance_km != null ? `${formatDistanceKm(order.selected_route_total_distance_km)} in total` : null,
+    methodKm?.land ? `land ${formatDistanceKm(methodKm.land)}` : null,
+    methodKm?.sea ? `sea ${formatDistanceKm(methodKm.sea)}` : null,
+    methodKm?.air ? `air ${formatDistanceKm(methodKm.air)}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const sourceExtra =
+    order.source_name?.trim() && order.source_name.trim() !== order.sender_name ? order.source_name.trim() : null;
+
   return createPortal(
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-[200] flex items-center justify-center p-2 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="order-detail-title"
@@ -252,314 +299,364 @@ export function OrderDetailModal({
         aria-label="Close"
         onClick={onClose}
       />
-      <div className="relative z-10 flex max-h-[min(96vh,920px)] w-full max-w-[min(96vw,1400px)] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl">
-        <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
-          <div className="min-w-0 space-y-1">
-            <h2 id="order-detail-title" className="text-base font-semibold">
-              {shipmentRef(order.id)}
+      <div className="relative z-10 flex max-h-[min(96vh,1000px)] w-full max-w-[min(96vw,1280px)] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-xl">
+        {/* Header: what is being shipped, its status and its value */}
+        <div className="flex items-start gap-4 border-b border-border bg-card px-4 py-4 sm:px-5">
+          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted sm:h-16 sm:w-16">
+            {product ? (
+              <ProductCover
+                url={product.image_url}
+                category={(product.category ?? "miscellaneous") as ProductCategory}
+                alt=""
+                sizes="64px"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                <Package className="h-6 w-6" />
+              </div>
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 id="order-detail-title" className="truncate text-lg font-semibold">
+              {product?.name ?? shipmentRef(order.id)}
             </h2>
-            <p className="text-xs text-muted-foreground">
-              {counterpartyLabel} · Submitted {formatDate(order.submitted_at)}
+            <p className="text-sm text-muted-foreground">
+              {product
+                ? `${quantityLabel(product.quantity, product.unit as ProductUnit)}${
+                    product.unit_price != null ? ` × ${money(product.unit_price)}` : ""
+                  } · ${shipmentRef(order.id)}`
+                : counterpartyLabel}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {product ? `${counterpartyLabel} · ` : ""}Submitted {formatDate(order.submitted_at)}
               {order.updated_at ? ` · Updated ${formatDate(order.updated_at)}` : ""}
             </p>
-          </div>
-          <Button type="button" variant="outline" size="sm" aria-label="Close" onClick={onClose}>
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
-
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
-          {isRejected && (
-            <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm text-muted-foreground">
-              This shipment request was rejected by the seller.
-            </div>
-          )}
-
-          {/* Previous modal: step introduction */}
-          <OrderStepInstruction order={instructionOrder} role={viewerRole} />
-
-          {/* Snapshot tiles */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <InfoTile
-              label="Order pickup time"
-              value={
-                pickupReadyAt || order.pickup_ready_at
-                  ? formatDate(pickupReadyAt || order.pickup_ready_at!)
-                  : "Not set"
-              }
-            />
-            <InfoTile label="Package weight" value={formatPackageWeight(order)} />
-            <InfoTile label="Package dimensions" value={formatPackageDimensions(order)} />
-            <InfoTile
-              label="Pickup driver"
-              value={pickupTransporter ?? "—"}
-              icon={<Truck className="h-3.5 w-3.5" />}
-            />
-            <InfoTile label="Estimated delivery" value={estimatedDelivery} />
-            <InfoTile label="Payment method" value={paymentMethodLabel(order.payment_method)} />
-            <InfoTile label="Shipping method" value={order.shipping_method || "—"} />
-            <InfoTile label="Package type" value={order.package_type || "—"} />
-            <div className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5">
-              <p className="text-xs text-muted-foreground">Route status</p>
-              <div className="mt-1">
-                {hasRoute && order.route_selection_status ? (
-                  <RouteStatusBadge status={order.route_selection_status} />
-                ) : !isRejected ? (
-                  <span className="text-sm font-medium">Not selected</span>
-                ) : (
-                  <span className="text-sm font-medium">—</span>
-                )}
-              </div>
-            </div>
-            <div className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5">
-              <p className="text-xs text-muted-foreground">Delivery status</p>
-              <div className="mt-1">
-                {isRejected ? (
-                  <TrackingStatusBadge status={order.tracking_status === "CANCELLED" ? "CANCELLED" : "REJECTED"} />
-                ) : (
-                  <TrackingStatusBadge status={trackingStatus || order.tracking_status} />
-                )}
-              </div>
-            </div>
-            {order.goods_ready_at && (
-              <InfoTile label="Goods ready" value={formatDate(order.goods_ready_at)} />
-            )}
-            {order.payment_pickup_notified_at && (
-              <InfoTile
-                label="Payment pickup notified"
-                value={formatDate(order.payment_pickup_notified_at)}
-              />
-            )}
-          </div>
-
-          {/* Parties & contacts */}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border border-border/70 px-3 py-2.5 space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground">Seller</p>
-              <p className="text-sm font-semibold">{order.sender_name || "—"}</p>
-              <p className="text-xs text-muted-foreground">{order.sender_phone || "No phone"}</p>
-              {order.source_name?.trim() && (
-                <p className="text-xs text-muted-foreground">Source: {order.source_name}</p>
-              )}
-              {order.source_contact?.trim() && (
-                <p className="text-xs text-muted-foreground">Contact: {order.source_contact}</p>
-              )}
-            </div>
-            <div className="rounded-lg border border-border/70 px-3 py-2.5 space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground">Buyer</p>
-              <p className="text-sm font-semibold">{order.receiver_name || "—"}</p>
-              <p className="text-xs text-muted-foreground">{order.receiver_phone || "No phone"}</p>
+            <div className="mt-2 flex items-center gap-3 sm:hidden">
+              <StatusPill tone={pill.tone} dot>
+                {pill.label}
+              </StatusPill>
+              {product?.goods_total != null ? <span className="font-bold">{money(product.goods_total)}</span> : null}
             </div>
           </div>
-
-          {/* Addresses */}
-          <div className="space-y-2 text-sm">
-            <div className="flex items-start gap-2 rounded-lg border border-border/70 px-3 py-2.5">
-              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">From (pickup)</p>
-                <p className="font-medium">{order.sender_address || "—"}</p>
-                {order.sender_billing_address?.trim() &&
-                  order.sender_billing_address !== order.sender_address && (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Billing: {order.sender_billing_address}
-                    </p>
-                  )}
-              </div>
-            </div>
-            <div className="flex items-start gap-2 rounded-lg border border-border/70 px-3 py-2.5">
-              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">To (destination)</p>
-                <p className="font-medium">{order.destination_address || "—"}</p>
-                {order.receiver_billing_address?.trim() &&
-                  order.receiver_billing_address !== order.destination_address && (
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Billing: {order.receiver_billing_address}
-                    </p>
-                  )}
-              </div>
-            </div>
-          </div>
-
-          {/* Previous modal: route summary + segments */}
-          <div className="rounded-lg border border-border/70 px-3 py-3 space-y-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2 min-w-0">
-                <RouteIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <div className="min-w-0">
-                  <p className="text-sm font-medium">Route</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {hasRoute
-                      ? order.selected_route_label ||
-                        (order.selected_route_id
-                          ? `Route #${order.selected_route_id}`
-                          : "Route selected")
-                      : "No route selected yet"}
-                  </p>
-                </div>
-              </div>
-              {hasRoute && order.route_selection_status ? (
-                <RouteStatusBadge status={order.route_selection_status} />
-              ) : !isRejected ? (
-                <span className="text-xs text-muted-foreground shrink-0">Not selected</span>
+          <div className="flex shrink-0 items-start gap-3">
+            <div className="hidden text-right sm:block">
+              <StatusPill tone={pill.tone} dot>
+                {pill.label}
+              </StatusPill>
+              {product?.goods_total != null ? (
+                <p className="mt-1.5 text-lg font-bold">{money(product.goods_total)}</p>
               ) : null}
             </div>
-
-            {isPff && (
-              <div className="grid gap-2 sm:grid-cols-2 text-xs">
-                <p className="text-muted-foreground">
-                  {PFF_PAYMENT_ROUTE_TITLE}:{" "}
-                  <span className="text-foreground font-medium">
-                    {order.payment_selected_route_id
-                      ? `#${order.payment_selected_route_id} · ${
-                          order.payment_route_selection_status ?? "pending"
-                        }`
-                      : "Not selected"}
-                  </span>
-                </p>
-                <p className="text-muted-foreground">
-                  {PFF_GOODS_ROUTE_TITLE}:{" "}
-                  <span className="text-foreground font-medium">
-                    {order.goods_selected_route_id
-                      ? `#${order.goods_selected_route_id} · ${
-                          order.goods_route_selection_status ?? "pending"
-                        }`
-                      : "Not selected"}
-                  </span>
-                </p>
-              </div>
-            )}
-
-            {hasRoute && (
-              <p className="text-xs text-muted-foreground">
-                Total {formatDistanceKm(order.selected_route_total_distance_km)} · Sea{" "}
-                {formatDistanceKm(order.selected_route_method_distance_km?.sea ?? 0)} · Air{" "}
-                {formatDistanceKm(order.selected_route_method_distance_km?.air ?? 0)} · Land{" "}
-                {formatDistanceKm(order.selected_route_method_distance_km?.land ?? 0)}
-              </p>
-            )}
-
-            {segments.length > 0 ? (
-              <div className="space-y-2">
-                {segments.map((segment) => (
-                  <div
-                    key={`${segment.route_id}-${segment.segment_index}-${segment.transport_method}-${segment.from_label}-${segment.to_label}`}
-                    className="rounded-md border border-border/70 px-3 py-2 text-sm"
-                  >
-                    <p className="font-medium">
-                      Segment {segment.segment_index + 1}: {segment.from_label} →{" "}
-                      {segment.to_label}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {segment.transport_method.toUpperCase()} ·{" "}
-                      {formatDistanceKm(segment.distance_km)}
-                      {segment.route_purpose ? ` · ${segment.route_purpose}` : ""}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            ) : !hasRoute && !isRejected ? (
-              <p className="text-xs text-muted-foreground">
-                After the seller accepts this order, open the Routes page to compare costs and
-                choose a preferred multi-driver path.
-              </p>
-            ) : null}
-          </div>
-
-          {/* Live delivery status chain + map */}
-          {loadingExtras ? (
-            <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Loading delivery status…
-            </div>
-          ) : (
-            <>
-              {chainSegments.length > 0 && (
-                <div className="rounded-lg border border-border/70 px-4 py-4 overflow-visible">
-                  <OrderDeliveryChainStatus
-                    segments={chainSegments}
-                    trackingStatus={trackingStatus}
-                    pickupReadyAt={pickupReadyAt ?? order.pickup_ready_at}
-                    goodsReadyAt={order.goods_ready_at}
-                    paymentMethod={order.payment_method}
-                    routeConfirmed={bothRoutesConfirmed || routeConfirmed}
-                    senderLabel="Seller"
-                    receiverLabel="Buyer"
-                    highlightSegmentIds={highlightSegmentIds}
-                  />
-                </div>
-              )}
-
-              {isPff && (paymentConfirmation || goodsConfirmation) && (
-                <div className="grid gap-3 sm:grid-cols-2 text-xs text-muted-foreground">
-                  {paymentConfirmation && (
-                    <p>
-                      {PFF_PAYMENT_ROUTE_TITLE}: {paymentConfirmation.progress_percent}% confirmed
-                      ({paymentConfirmation.confirmed_count}/
-                      {paymentConfirmation.total_segments})
-                    </p>
-                  )}
-                  {goodsConfirmation && (
-                    <p>
-                      {PFF_GOODS_ROUTE_TITLE}: {goodsConfirmation.progress_percent}% confirmed (
-                      {goodsConfirmation.confirmed_count}/{goodsConfirmation.total_segments})
-                    </p>
-                  )}
-                </div>
-              )}
-
-              <div className="rounded-lg border border-border/70 px-4 py-4 space-y-3">
-                <p className="text-sm font-medium flex items-center gap-2">
-                  <MapPin className="h-4 w-4" />
-                  Interactive map — current delivery location
-                </p>
-                <RoleBasedMapView
-                  order={order}
-                  confirmation={trackingConfirmation}
-                  trackingStatus={trackingStatus}
-                  pickupReadyAt={pickupReadyAt ?? order.pickup_ready_at}
-                  goodsReadyAt={order.goods_ready_at}
-                  routeConfirmed={bothRoutesConfirmed || routeConfirmed}
-                  role={mapRole}
-                  showTimeline={false}
-                  showSegmentCards={false}
-                  emphasizeSegmentIds={highlightSegmentIds}
-                  mapHeight={mapHeight}
-                />
-              </div>
-            </>
-          )}
-
-          {(order.package_description?.trim() || order.notes?.trim()) && (
-            <div className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5">
-              <p className="text-xs text-muted-foreground">Description / notes</p>
-              <p className="mt-1 text-sm whitespace-pre-wrap">
-                {order.package_description?.trim() || order.notes?.trim()}
-              </p>
-              {order.package_description?.trim() && order.notes?.trim() && (
-                <p className="mt-2 text-sm whitespace-pre-wrap text-muted-foreground">
-                  Notes: {order.notes.trim()}
-                </p>
-              )}
-            </div>
-          )}
-
-          <div className="rounded-lg border border-border/70 px-3 py-3">
-            <p className="mb-3 text-sm font-medium flex items-center gap-2">
-              <Package className="h-4 w-4" />
-              Package details
-            </p>
-            <OrderPackageEditor
-              order={order}
-              canEdit={canEditPackage}
-              onUpdated={onUpdated}
-              onMessage={onMessage}
-            />
+            <Button type="button" variant="outline" size="sm" aria-label="Close" onClick={onClose}>
+              <X className="h-4 w-4" />
+            </Button>
           </div>
         </div>
 
-        <div className="flex justify-end border-t border-border px-5 py-4">
+        <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-5 sm:py-5">
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="min-w-0 space-y-5">
+              {/* Where the shipment is now and what happens next */}
+              <div
+                className={cn(
+                  "rounded-2xl border p-4 shadow-card sm:p-5",
+                  isRejected ? "border-danger/30 bg-danger/5" : "border-primary/25 bg-primary/5"
+                )}
+                role="region"
+                aria-label="Where this shipment is now"
+              >
+                <div className="flex items-start gap-3">
+                  <div
+                    className={cn(
+                      "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+                      isRejected ? "bg-danger/10 text-danger" : "bg-primary/10 text-primary"
+                    )}
+                  >
+                    <StepIcon className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="font-semibold">
+                      {isRejected ? "This shipment request was turned down" : guidance.stepLabel}
+                    </p>
+                    <p className="mt-0.5 leading-relaxed text-muted-foreground">{guidance.currentStatus}</p>
+                    <p className="mt-3 border-t border-border/70 pt-3 leading-relaxed">
+                      <span className="font-medium">Next: </span>
+                      <span className="text-muted-foreground">{guidance.nextStatus}</span>
+                    </p>
+                    {guidance.waitingForYou ? (
+                      <p className="mt-3 flex items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2 font-semibold text-amber-800 ring-1 ring-inset ring-amber-500/25 dark:text-amber-200">
+                        <BellRing className="h-4 w-4 shrink-0" />
+                        {guidance.waitingForYou}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+
+              {loadingExtras ? (
+                <Card>
+                  <CardContent className="flex items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Loading delivery status…
+                  </CardContent>
+                </Card>
+              ) : (
+                <>
+                  {chainSegments.length > 0 && (
+                    <Card>
+                      <CardContent className="space-y-3 overflow-visible p-4 sm:p-5">
+                        <OrderDeliveryChainStatus
+                          segments={chainSegments}
+                          trackingStatus={trackingStatus}
+                          pickupReadyAt={pickupReadyAt ?? order.pickup_ready_at}
+                          goodsReadyAt={order.goods_ready_at}
+                          paymentMethod={order.payment_method}
+                          routeConfirmed={bothRoutesConfirmed || routeConfirmed}
+                          senderLabel="Seller"
+                          receiverLabel="Buyer"
+                          highlightSegmentIds={highlightSegmentIds}
+                        />
+                        {isPff && (paymentConfirmation || goodsConfirmation) && (
+                          <div className="grid gap-2 border-t border-border/70 pt-3 text-xs text-muted-foreground sm:grid-cols-2">
+                            {paymentConfirmation && (
+                              <p>
+                                {PFF_PAYMENT_ROUTE_TITLE}: {paymentConfirmation.progress_percent}% confirmed (
+                                {paymentConfirmation.confirmed_count}/{paymentConfirmation.total_segments})
+                              </p>
+                            )}
+                            {goodsConfirmation && (
+                              <p>
+                                {PFF_GOODS_ROUTE_TITLE}: {goodsConfirmation.progress_percent}% confirmed (
+                                {goodsConfirmation.confirmed_count}/{goodsConfirmation.total_segments})
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <MapPin className="h-4 w-4 text-primary" />
+                        Live map
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-4 pt-3 sm:p-5 sm:pt-3">
+                      <RoleBasedMapView
+                        order={order}
+                        confirmation={trackingConfirmation}
+                        trackingStatus={trackingStatus}
+                        pickupReadyAt={pickupReadyAt ?? order.pickup_ready_at}
+                        goodsReadyAt={order.goods_ready_at}
+                        routeConfirmed={bothRoutesConfirmed || routeConfirmed}
+                        role={mapRole}
+                        showTimeline={false}
+                        showSegmentCards={false}
+                        emphasizeSegmentIds={highlightSegmentIds}
+                        mapHeight={mapHeight}
+                      />
+                    </CardContent>
+                  </Card>
+                </>
+              )}
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Package className="h-4 w-4 text-primary" />
+                    Packages
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4 p-4 pt-3 sm:p-5 sm:pt-3">
+                  {order.notes?.trim() ? (
+                    <div className="rounded-xl bg-muted/50 px-3 py-2.5 text-sm">
+                      <p className="text-xs text-muted-foreground">Notes</p>
+                      <p className="mt-0.5 whitespace-pre-wrap">{order.notes.trim()}</p>
+                    </div>
+                  ) : null}
+                  <OrderPackageEditor
+                    order={order}
+                    canEdit={canEditPackage}
+                    onUpdated={onUpdated}
+                    onMessage={onMessage}
+                  />
+                </CardContent>
+              </Card>
+            </div>
+
+            <aside className="grid min-w-0 content-start items-start gap-5 md:grid-cols-2 lg:grid-cols-1">
+              <Card>
+                <CardContent className="space-y-4 p-5">
+                  <p className="font-semibold">Shipment</p>
+                  <OrderFact
+                    icon={CalendarClock}
+                    label="Pickup time"
+                    value={pickupTime ? formatDate(pickupTime) : "Not set yet"}
+                  />
+                  {order.delivery_date ? (
+                    <OrderFact
+                      icon={CalendarDays}
+                      label={pickup ? "Buyer collects on" : "Buyer wants it on"}
+                      value={`${shortDate(order.delivery_date)} · ${slotText(order.delivery_slot)}`}
+                    />
+                  ) : null}
+                  <OrderFact icon={Clock} label="Estimated delivery" value={estimatedDelivery} />
+                  <OrderFact icon={Truck} label="First driver" value={pickupTransporter ?? "Not assigned yet"} />
+                  <OrderFact
+                    icon={pickup ? Store : Navigation}
+                    label="Shipping"
+                    value={pickup ? "Buyer picks up from the seller" : order.shipping_method === "mdtms" ? "MDTMS delivery" : order.shipping_method || "—"}
+                  />
+                  <OrderFact icon={Wallet} label="Payment" value={paymentMethodLabel(order.payment_method)} />
+                  <OrderFact
+                    icon={Package}
+                    label="Package"
+                    value={
+                      (order.packages?.length ?? 0) > 1 ? (
+                        `${formatPackageWeight(order)} · ${order.packages!.length} packages`
+                      ) : (
+                        <>
+                          {formatPackageWeight(order)}
+                          {order.package_type
+                            ? ` · ${PACKAGE_TYPE_LABELS[order.package_type as PackageType] ?? capitalize(order.package_type)}`
+                            : ""}
+                          <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+                            {formatPackageDimensions(order)}
+                          </span>
+                        </>
+                      )
+                    }
+                  />
+                  {order.goods_ready_at ? (
+                    <OrderFact icon={CheckCircle2} label="Goods ready" value={formatDate(order.goods_ready_at)} />
+                  ) : null}
+                  {order.payment_pickup_notified_at ? (
+                    <OrderFact
+                      icon={BellRing}
+                      label="Payment pickup notified"
+                      value={formatDate(order.payment_pickup_notified_at)}
+                    />
+                  ) : null}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="space-y-4 p-5">
+                  <p className="font-semibold">People</p>
+                  <OrderFact
+                    icon={Store}
+                    label="Seller"
+                    value={<PersonValue name={order.sender_name} phone={order.sender_phone} extra={sourceExtra} />}
+                  />
+                  <OrderFact
+                    icon={User}
+                    label="Buyer"
+                    value={<PersonValue name={order.receiver_name} phone={order.receiver_phone} />}
+                  />
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="p-5">
+                  <p className="mb-4 font-semibold">Addresses</p>
+                  <ol className="relative space-y-5 before:absolute before:bottom-6 before:left-[17px] before:top-6 before:w-px before:bg-border">
+                    <AddressStop
+                      label="From (pickup)"
+                      address={order.sender_address}
+                      billing={order.sender_billing_address}
+                    />
+                    <AddressStop
+                      label="To (destination)"
+                      address={order.destination_address}
+                      billing={order.receiver_billing_address}
+                      end
+                    />
+                  </ol>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="space-y-3 p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="flex items-center gap-2 font-semibold">
+                      <RouteIcon className="h-4 w-4 text-primary" />
+                      Route
+                    </p>
+                    {hasRoute && order.route_selection_status ? (
+                      <RouteStatusBadge status={order.route_selection_status} />
+                    ) : !isRejected ? (
+                      <StatusPill tone="neutral">Not selected</StatusPill>
+                    ) : null}
+                  </div>
+                  <div className="text-sm">
+                    <p className="font-medium">
+                      {hasRoute
+                        ? order.selected_route_label ||
+                          (order.selected_route_id ? `Route #${order.selected_route_id}` : "Route selected")
+                        : "No route selected yet"}
+                    </p>
+                    {hasRoute && distanceText ? (
+                      <p className="mt-0.5 text-xs text-muted-foreground">{distanceText}</p>
+                    ) : null}
+                  </div>
+
+                  {isPff && (
+                    <div className="space-y-1 text-xs text-muted-foreground">
+                      <p>
+                        {PFF_PAYMENT_ROUTE_TITLE}:{" "}
+                        <span className="font-medium text-foreground">
+                          {order.payment_selected_route_id
+                            ? `#${order.payment_selected_route_id} · ${order.payment_route_selection_status ?? "pending"}`
+                            : "Not selected"}
+                        </span>
+                      </p>
+                      <p>
+                        {PFF_GOODS_ROUTE_TITLE}:{" "}
+                        <span className="font-medium text-foreground">
+                          {order.goods_selected_route_id
+                            ? `#${order.goods_selected_route_id} · ${order.goods_route_selection_status ?? "pending"}`
+                            : "Not selected"}
+                        </span>
+                      </p>
+                    </div>
+                  )}
+
+                  {segments.length > 0 ? (
+                    <ol className="space-y-2">
+                      {segments.map((segment) => (
+                        <li
+                          key={`${segment.route_id}-${segment.segment_index}-${segment.transport_method}-${segment.from_label}-${segment.to_label}`}
+                          className="flex items-start gap-3 rounded-xl border border-border/70 px-3 py-2.5 text-sm"
+                        >
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                            {segment.segment_index + 1}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block break-words font-medium">
+                              {segment.from_label} → {segment.to_label}
+                            </span>
+                            <span className="block text-xs text-muted-foreground">
+                              {capitalize(segment.transport_method)} · {formatDistanceKm(segment.distance_km)}
+                              {segment.route_purpose ? ` · ${segment.route_purpose}` : ""}
+                            </span>
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : !hasRoute && !isRejected ? (
+                    <p className="text-xs text-muted-foreground">
+                      After the seller accepts this order, they compare routes and choose the drivers.
+                    </p>
+                  ) : null}
+                </CardContent>
+              </Card>
+            </aside>
+          </div>
+        </div>
+
+        <div className="flex justify-end border-t border-border bg-card px-5 py-3">
           <Button type="button" variant="outline" onClick={onClose}>
             Close
           </Button>
@@ -570,26 +667,58 @@ export function OrderDetailModal({
   );
 }
 
-function InfoTile({
+function PersonValue({ name, phone, extra }: { name?: string | null; phone?: string | null; extra?: string | null }) {
+  return (
+    <>
+      {name || "—"}
+      <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+        {phone ? (
+          <a href={`tel:${phone}`} className="hover:underline">
+            {phone}
+          </a>
+        ) : (
+          "No phone"
+        )}
+        {extra ? ` · ${extra}` : ""}
+      </span>
+    </>
+  );
+}
+
+function AddressStop({
   label,
-  value,
-  icon,
+  address,
+  billing,
+  end = false,
 }: {
   label: string;
-  value: string;
-  icon?: React.ReactNode;
+  address?: string | null;
+  billing?: string | null;
+  end?: boolean;
 }) {
   return (
-    <div className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5">
-      <p className="text-xs text-muted-foreground flex items-center gap-1">
-        {icon}
-        {label}
-      </p>
-      <p className="mt-1 text-sm font-medium truncate" title={value}>
-        {value}
-      </p>
-    </div>
+    <li className="relative flex items-start gap-3">
+      <span
+        className={cn(
+          "relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
+          end ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"
+        )}
+      >
+        <MapPin className="h-4 w-4" />
+      </span>
+      <span className="min-w-0 text-sm">
+        <span className="block text-xs text-muted-foreground">{label}</span>
+        <span className="block break-words font-medium">{address || "—"}</span>
+        {billing?.trim() && billing !== address ? (
+          <span className="mt-0.5 block text-xs text-muted-foreground">Billing: {billing}</span>
+        ) : null}
+      </span>
+    </li>
   );
+}
+
+function capitalize(text: string): string {
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }
 
 function formatDistanceKm(value: number | null | undefined): string {

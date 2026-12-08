@@ -1,9 +1,15 @@
 "use client";
 
+import Image, { type StaticImageData } from "next/image";
 import { Apple, Beef, Carrot, Package, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import catFruits from "@/assets/photos/cat-fruits.webp";
+import catMeals from "@/assets/photos/cat-meals.webp";
+import catMeat from "@/assets/photos/cat-meat.webp";
+import catPantry from "@/assets/photos/cat-pantry.webp";
+import catVegetables from "@/assets/photos/cat-vegetables.webp";
 import { StatusPill, type StatusTone } from "@/components/ui/StatusPill";
 import { productImageSrc } from "@/lib/mdtmsApi";
-import { PRODUCT_STATUS_LABELS } from "@/lib/mdtmsLabels";
+import { CATEGORY_LABELS, PRODUCT_STATUS_LABELS } from "@/lib/mdtmsLabels";
 import { cn } from "@/lib/utils";
 import type { ProductCategory, ProductStatus } from "@/types/mdtms";
 
@@ -30,20 +36,36 @@ export const CATEGORY_ICON: Record<ProductCategory, LucideIcon> = {
   miscellaneous: Package,
 };
 
-/** Cover photo, or the category icon on a soft green tile when there is none. */
+/** A stock photo for each category, shown until the seller adds their own. */
+export const CATEGORY_PHOTO: Record<ProductCategory, StaticImageData> = {
+  vegetables: catVegetables,
+  fruits: catFruits,
+  meat: catMeat,
+  meals: catMeals,
+  miscellaneous: catPantry,
+};
+
+/**
+ * The seller's cover photo, or the category's stock photo when there is none.
+ * Large covers set `fallbackLabel` so a stock photo is never taken for the seller's own.
+ */
 export function ProductCover({
   url,
   category,
   alt,
   className,
+  sizes = "160px",
+  fallbackLabel = false,
 }: {
   url: string | null | undefined;
   category: ProductCategory;
   alt: string;
   className?: string;
+  /** How wide the cover is drawn, for the stock photo's srcset. */
+  sizes?: string;
+  fallbackLabel?: boolean;
 }) {
   const src = productImageSrc(url);
-  const Icon = CATEGORY_ICON[category];
   if (src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- photos come from the API, not the Next image pipeline
@@ -51,14 +73,20 @@ export function ProductCover({
     );
   }
   return (
-    <div
-      className={cn(
-        "flex h-full w-full items-center justify-center bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300",
-        className,
-      )}
-      aria-hidden
-    >
-      <Icon className="h-10 w-10" />
+    <div className={cn("relative h-full w-full overflow-hidden bg-muted", className)}>
+      <Image
+        src={CATEGORY_PHOTO[category]}
+        alt={alt ? `${CATEGORY_LABELS[category]} category photo` : ""}
+        fill
+        sizes={sizes}
+        placeholder="blur"
+        className="object-cover"
+      />
+      {fallbackLabel ? (
+        <span className="absolute bottom-2.5 left-2.5 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+          Category photo
+        </span>
+      ) : null}
     </div>
   );
 }

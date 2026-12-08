@@ -156,7 +156,13 @@ function MyListings() {
         {shown.map((p) => (
           <Card key={p.id} className="overflow-hidden">
             <Link href={`/listings/${p.id}`} className="block aspect-[16/10] overflow-hidden bg-muted">
-              <ProductCover url={p.image_url} category={p.category} alt={p.name} />
+              <ProductCover
+                url={p.image_url}
+                category={p.category}
+                alt={p.name}
+                sizes="(min-width: 1280px) 360px, (min-width: 640px) 50vw, 100vw"
+                fallbackLabel
+              />
             </Link>
             <CardContent className="space-y-3 p-4">
               <div className="flex items-start justify-between gap-2">

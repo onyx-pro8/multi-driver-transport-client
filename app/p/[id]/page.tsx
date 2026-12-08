@@ -149,7 +149,13 @@ export default function ProductPage() {
                   // eslint-disable-next-line @next/next/no-img-element -- photos come from the API
                   <img src={mainSrc} alt={preview.name} className="h-full w-full object-cover" />
                 ) : (
-                  <ProductCover url={null} category={preview.category} alt={preview.name} />
+                  <ProductCover
+                    url={null}
+                    category={preview.category}
+                    alt={preview.name}
+                    sizes="(min-width: 1024px) 560px, 100vw"
+                    fallbackLabel
+                  />
                 )}
               </div>
               {images.length > 1 ? (

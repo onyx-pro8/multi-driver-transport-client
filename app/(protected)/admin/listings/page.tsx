@@ -178,7 +178,7 @@ function AdminListings() {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-muted">
-                            <ProductCover url={p.image_url} category={p.category} alt="" className="[&_svg]:h-5 [&_svg]:w-5" />
+                            <ProductCover url={p.image_url} category={p.category} alt="" />
                           </div>
                           <div className="min-w-0">
                             <p className="truncate font-medium">{p.name || "Untitled item"}</p>

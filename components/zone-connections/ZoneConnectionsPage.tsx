@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ZONE_DRAFT_DEFAULTS } from "@/lib/mdtmsLabels";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeftRight,
   ArrowRight,
   CheckCircle2,
   Eye,
@@ -13,6 +14,7 @@ import {
   Link2,
   Loader2,
   Map as MapIcon,
+  MapPin,
   Plane,
   RefreshCw,
   Shapes,
@@ -375,15 +377,13 @@ export function ZoneConnectionsPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle className="flex items-center gap-2">
-            <Workflow className="h-4 w-4" /> Zone Connections ({filtered.length}
-            )
+            <Workflow className="h-4 w-4 text-primary" /> Zone connections ({filtered.length})
           </CardTitle>
           <p className="hidden md:block text-xs text-muted-foreground">
-            Click a row for details, then View on Map to inspect the handoff
-            cells.
+            Open a connection for its details, or press Map to see the hand-over cells.
           </p>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
+        <CardContent>
           {loading ? (
             <div className="py-10 text-center text-sm text-muted-foreground">
               Loading…
@@ -395,132 +395,114 @@ export function ZoneConnectionsPage() {
               No connections match your filters.
             </div>
           ) : (
-            <table className="w-full min-w-[960px] text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="py-3 pr-4 font-medium">Transport A</th>
-                  <th className="py-3 pr-4 font-medium">Zone A</th>
-                  <th className="py-3 pr-4 font-medium">Transport B</th>
-                  <th className="py-3 pr-4 font-medium">Zone B</th>
-                  <th className="py-3 pr-4 font-medium">Type</th>
-                  <th className="py-3 pr-4 font-medium text-right">
-                    Transfer Cells
-                  </th>
-                  <th className="py-3 pr-4 font-medium">Recommended cell</th>
-                  <th className="py-3 pr-4 font-medium text-right">
-                    Adjacent Pairs
-                  </th>
-                  <th className="py-3 pr-4 font-medium">Created</th>
-                  <th className="py-3 font-medium text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((c) => {
-                  const isSelected = selectedId === c.id;
-                  const badge = CONNECTION_BADGE[c.connection_type];
-                  const Badge = badge.icon;
-                  const hubLabel = hubAnchorLabel(c);
-                  return (
-                    <tr
-                      key={c.id}
-                      onClick={() => {
-                        setSelectedId(c.id);
-                      }}
-                      className={cn(
-                        "border-b border-border/70 last:border-0 cursor-pointer transition-colors",
-                        isSelected ? "bg-primary/5" : "hover:bg-muted/50",
-                      )}
-                    >
-                      <td className="py-3 pr-4 font-medium">
-                        {c.zone_a.transport_name}
-                      </td>
-                      <td className="py-3 pr-4">{c.zone_a.zone_name}</td>
-                      <td className="py-3 pr-4 font-medium">
-                        {c.zone_b.transport_name}
-                      </td>
-                      <td className="py-3 pr-4">{c.zone_b.zone_name}</td>
-                      <td className="py-3 pr-4">
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium",
-                            badge.className,
-                          )}
-                        >
-                          <Badge className="h-3 w-3" />
-                          {badge.label}
-                        </span>
-                      </td>
-                      <td className="py-3 pr-4 text-right font-mono">
-                        {c.transfer_cell_count}
-                      </td>
-                      <td className="py-3 pr-4 text-xs">
-                        {hubLabel ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20 px-2 py-0.5">
-                            <Plane className="h-3 w-3" />
-                            {hubLabel}
-                          </span>
-                        ) : c.recommended_transfer_cell ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 px-2 py-0.5 font-mono">
-                            <Hexagon className="h-3 w-3" />
-                            {formatCellCoords(c.recommended_transfer_cell)}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
+            <div className="space-y-3">
+              {filtered.map((c) => {
+                const isSelected = selectedId === c.id;
+                const badge = CONNECTION_BADGE[c.connection_type];
+                const Badge = badge.icon;
+                const hubLabel = hubAnchorLabel(c);
+                const open = () => setSelectedId(c.id);
+                return (
+                  <div
+                    key={c.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={open}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        open();
+                      }
+                    }}
+                    className={cn(
+                      "cursor-pointer space-y-3 rounded-xl border p-4 transition-colors",
+                      isSelected
+                        ? "border-primary bg-primary/5 ring-1 ring-primary/30"
+                        : "border-border hover:border-primary/40 hover:bg-muted/40",
+                    )}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 flex-wrap items-center gap-3">
+                      <ZonePartyChip zone={c.zone_a.zone_name} driver={c.zone_a.transport_name} />
+                      <ArrowLeftRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-label="connects with" />
+                      <ZonePartyChip zone={c.zone_b.zone_name} driver={c.zone_b.transport_name} />
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium",
+                          badge.className,
                         )}
-                      </td>
-                      <td className="py-3 pr-4 text-right font-mono">
-                        {c.adjacent_pair_count}
-                      </td>
-                      <td className="py-3 pr-4 text-muted-foreground whitespace-nowrap">
-                        {formatDate(c.created_at)}
-                      </td>
-                      <td
-                        className="py-3 text-right"
-                        onClick={(e) => e.stopPropagation()}
                       >
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                              setSelectedId(c.id);
-                              setShowMap(true);
-                            }}
-                            title="View on map"
-                          >
-                            <MapIcon className="h-4 w-4" />
-                            <span className="hidden xl:inline">Map</span>
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                              setSelectedId(c.id);
-                              setShowMap(false);
-                            }}
-                            title="View details"
-                          >
-                            <Eye className="h-4 w-4" />
-                            <span className="hidden xl:inline">Details</span>
-                          </Button>
-                          {canRecalc && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              disabled={deletingId === c.id}
-                              onClick={() => handleDeactivate(c)}
-                              title="Deactivate this connection"
-                            >
-                              <X className="h-4 w-4 text-danger" />
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        <Badge className="h-3 w-3" />
+                        {badge.label}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedId(c.id);
+                          setShowMap(true);
+                        }}
+                      >
+                        <MapIcon className="h-4 w-4" />
+                        Map
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedId(c.id);
+                          setShowMap(false);
+                        }}
+                      >
+                        <Eye className="h-4 w-4" />
+                        Details
+                      </Button>
+                      {canRecalc && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={deletingId === c.id}
+                          onClick={() => handleDeactivate(c)}
+                          title="Deactivate this connection"
+                          aria-label="Deactivate this connection"
+                        >
+                          <X className="h-4 w-4 text-danger" />
+                        </Button>
+                      )}
+                    </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/70 pt-3 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <Hexagon className="h-3.5 w-3.5 text-primary" />
+                        {c.transfer_cell_count} transfer cell{c.transfer_cell_count === 1 ? "" : "s"}
+                      </span>
+                      {c.adjacent_pair_count > 0 ? (
+                        <span>
+                          {c.adjacent_pair_count} adjacent pair{c.adjacent_pair_count === 1 ? "" : "s"}
+                        </span>
+                      ) : null}
+                      {hubLabel ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/10 px-2 py-0.5 text-violet-700 ring-1 ring-inset ring-violet-500/20 dark:text-violet-300">
+                          <Plane className="h-3 w-3" />
+                          {hubLabel}
+                        </span>
+                      ) : c.recommended_transfer_cell ? (
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 font-mono text-amber-700 ring-1 ring-inset ring-amber-500/20 dark:text-amber-300"
+                          title="Recommended hand-over cell"
+                        >
+                          <MapPin className="h-3 w-3" />
+                          {formatCellCoords(c.recommended_transfer_cell)}
+                        </span>
+                      ) : null}
+                      <span>{formatDate(c.created_at)}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </CardContent>
       </Card>
@@ -531,6 +513,24 @@ export function ZoneConnectionsPage() {
 // ---------------------------------------------------------------------------
 // Sub-components
 // ---------------------------------------------------------------------------
+
+/** One side of a connection: the zone and the driver who owns it. */
+function ZonePartyChip({ zone, driver }: { zone: string; driver: string }) {
+  const parts = driver.trim().split(/\s+/).filter(Boolean);
+  const initials =
+    ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+        {initials}
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-semibold">{zone}</span>
+        <span className="block truncate text-xs text-muted-foreground">{driver}</span>
+      </span>
+    </div>
+  );
+}
 
 function StatTile({
   icon,
@@ -826,18 +826,16 @@ function PartyCard({
   transportMethod: string | null;
 }) {
   return (
-    <div className="rounded-xl border border-border p-3 space-y-1.5">
+    <div className="rounded-xl border border-border p-4">
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <span
-          className="inline-block h-2.5 w-2.5 rounded-sm"
-          style={{ background: color }}
-        />
-        {label}
+        <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: color }} />
+        {label} · colour on the map
       </div>
-      <p className="font-semibold">{transportName}</p>
-      <p className="text-sm text-muted-foreground">{zoneName}</p>
-      <p className="text-xs text-muted-foreground">
-        {cellCount} cells · resolution r{resolution}
+      <div className="mt-2">
+        <ZonePartyChip zone={zoneName} driver={transportName} />
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        {cellCount} cells · resolution {resolution}
         {transportMethod ? ` · ${transportMethod}` : ""}
       </p>
     </div>
@@ -846,9 +844,9 @@ function PartyCard({
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-border p-3">
+    <div className="rounded-xl bg-muted/50 px-3 py-2.5">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <div className="mt-1 text-sm font-medium">{value}</div>
+      <div className="mt-0.5 text-sm font-semibold">{value}</div>
     </div>
   );
 }

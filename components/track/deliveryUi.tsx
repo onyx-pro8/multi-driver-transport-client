@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, Check, MapPin, Package, Truck, Warehouse, Weight } from "lucide-react";
 import { shortDate } from "@/components/orders/BuyerOrderCard";
+import { ProductThumb } from "@/components/products/productUi";
 import { StatusPill, type StatusTone } from "@/components/ui/StatusPill";
 import { TIME_SLOT_LABELS } from "@/lib/mdtmsLabels";
 import { cn } from "@/lib/utils";
@@ -79,12 +80,17 @@ export function DeliveryCard({
         active ? "border-primary bg-accent shadow-card" : "border-border bg-card hover:border-primary/40"
       )}
     >
-      <div className="flex items-center justify-between gap-3">
-        <span className="font-mono text-xs font-medium text-muted-foreground">{delivery.package_number}</span>
-        <StageBadge stage={delivery.stage} />
+      <div className="flex items-start gap-3">
+        <ProductThumb url={delivery.image_url} category={delivery.category} className="h-12 w-12" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-mono text-xs font-medium text-muted-foreground">{delivery.package_number}</span>
+            <StageBadge stage={delivery.stage} />
+          </div>
+          <p className="mt-0.5 truncate font-semibold">{delivery.title}</p>
+          <p className="truncate text-xs text-muted-foreground">{delivery.stage_label}</p>
+        </div>
       </div>
-      <p className="mt-2 truncate font-semibold">{delivery.title}</p>
-      <p className="truncate text-xs text-muted-foreground">{delivery.stage_label}</p>
       <ol className="mt-3 space-y-1.5 text-sm">
         <li className="flex items-center gap-2">
           <span className="h-2 w-2 shrink-0 rounded-full border-2 border-primary" aria-hidden />
@@ -182,13 +188,16 @@ export function DeliveryBar({ delivery, href }: { delivery: TrackedDelivery; hre
   return (
     <div className="p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs font-medium text-muted-foreground">{delivery.package_number}</span>
-            <StageBadge stage={delivery.stage} />
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <ProductThumb url={delivery.image_url} category={delivery.category} className="h-16 w-16 rounded-2xl" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-xs font-medium text-muted-foreground">{delivery.package_number}</span>
+              <StageBadge stage={delivery.stage} />
+            </div>
+            <p className="mt-1 truncate text-lg font-semibold">{delivery.title}</p>
+            <p className="truncate text-sm text-muted-foreground">{delivery.stage_label}</p>
           </div>
-          <p className="mt-1 truncate text-lg font-semibold">{delivery.title}</p>
-          <p className="truncate text-sm text-muted-foreground">{delivery.stage_label}</p>
         </div>
         <Link
           href={href}

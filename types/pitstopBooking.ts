@@ -1,4 +1,4 @@
-import type { Temperature } from "./mdtms";
+import type { ProductCategory, Temperature } from "./mdtms";
 import type { BookingStatus } from "./inbox";
 
 export type { BookingStatus };
@@ -35,7 +35,14 @@ export interface PitstopBooking {
   };
   from_driver: { id: number; name: string };
   to_driver: { id: number; name: string };
-  order: { product_name: string | null; temperature: string | null; quantity: number | null; unit: string | null };
+  order: {
+    product_name: string | null;
+    temperature: string | null;
+    quantity: number | null;
+    unit: string | null;
+    image_url: string | null;
+    category: ProductCategory | null;
+  };
   expected_at: string | null;
   dropped_at: string | null;
   drop_condition: string | null;

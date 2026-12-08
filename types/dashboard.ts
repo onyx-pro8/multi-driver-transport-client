@@ -1,6 +1,7 @@
 import type { AuditEntry } from "@/types/admin";
 import type { UserRole } from "@/types/auth";
 import type { TrackingStatus } from "@/types";
+import type { ProductCategory } from "@/types/mdtms";
 import type { PitstopBooking } from "@/types/pitstopBooking";
 
 /** Track deliveries (Draft WP2). */
@@ -26,6 +27,9 @@ export interface TrackedDelivery {
   order_id: number;
   package_number: string;
   title: string;
+  /** The listing's cover photo, when the order came from a listing that has one. */
+  image_url: string | null;
+  category: ProductCategory | null;
   tracking_status: TrackingStatus;
   stage: DeliveryStage;
   stage_label: string;
@@ -72,6 +76,8 @@ export interface DashTask {
 export interface DashOrderRow {
   order_id: number;
   title: string;
+  image_url: string | null;
+  category: ProductCategory | null;
   who: string;
   tracking_status: TrackingStatus;
   shipping_method: string;

@@ -19,6 +19,7 @@ import { RoleGuard } from "@/components/auth/RoleGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { BookingPill, CustodyLog, duration, toneBorder } from "@/components/pitstop/bookingUi";
 import { ChoiceChip, TemperatureBadge } from "@/components/pitstop/pitstopUi";
+import { ProductThumb } from "@/components/products/productUi";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -203,13 +204,16 @@ function PackageCard({ booking: b, now, onChanged }: { booking: PitstopBooking; 
     <Card className={cn("border-l-4", toneBorder(b.tone))}>
       <CardContent className="space-y-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <p className="font-mono text-lg font-semibold tracking-tight">{b.package_number}</p>
-            <p className="text-sm text-muted-foreground">
-              Order #{b.order_id}
-              {b.order.product_name ? ` · ${b.order.product_name}` : ""}
-              {b.order.quantity != null ? ` × ${b.order.quantity} ${b.order.unit ?? ""}` : ""}
-            </p>
+          <div className="flex min-w-0 items-center gap-3">
+            <ProductThumb url={b.order.image_url} category={b.order.category} className="h-14 w-14 rounded-2xl" />
+            <div className="min-w-0 space-y-1">
+              <p className="font-mono text-lg font-semibold tracking-tight">{b.package_number}</p>
+              <p className="text-sm text-muted-foreground">
+                Order #{b.order_id}
+                {b.order.product_name ? ` · ${b.order.product_name}` : ""}
+                {b.order.quantity != null ? ` × ${b.order.quantity} ${b.order.unit ?? ""}` : ""}
+              </p>
+            </div>
           </div>
           <div className="flex flex-col items-end gap-1.5">
             <BookingPill booking={b} provider />

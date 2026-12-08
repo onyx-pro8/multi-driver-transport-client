@@ -31,6 +31,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { BookingPill, toneBorder } from "@/components/pitstop/bookingUi";
+import { ProductThumb } from "@/components/products/productUi";
 import { DeliveryProgress, StageBadge } from "@/components/track/deliveryUi";
 import { Card } from "@/components/ui/card";
 import { StatusPill, trackingStatusPill } from "@/components/ui/StatusPill";
@@ -213,12 +214,15 @@ export function DeliveryMiniList({ items, emptyText }: { items: TrackedDelivery[
             href={`/track?order=${d.order_id}`}
             className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-xl px-2 py-3 transition-colors hover:bg-muted/60 sm:grid-cols-[minmax(0,1fr)_160px_auto]"
           >
-            <span className="min-w-0">
-              <span className="flex items-center gap-2">
-                <span className="font-mono text-xs text-muted-foreground">{d.package_number}</span>
-                <span className="truncate text-sm font-semibold">{d.title}</span>
+            <span className="flex min-w-0 items-center gap-3">
+              <ProductThumb url={d.image_url} category={d.category} />
+              <span className="min-w-0">
+                <span className="flex items-center gap-2">
+                  <span className="font-mono text-xs text-muted-foreground">{d.package_number}</span>
+                  <span className="truncate text-sm font-semibold">{d.title}</span>
+                </span>
+                <span className="mt-0.5 block truncate text-xs text-muted-foreground">{d.stage_label}</span>
               </span>
-              <span className="mt-0.5 block truncate text-xs text-muted-foreground">{d.stage_label}</span>
             </span>
             <span className="order-last col-span-2 flex items-center gap-2 sm:order-none sm:col-span-1">
               <DeliveryProgress value={d.progress} />
@@ -263,14 +267,19 @@ export function RecentOrderList({ rows, whoLabel }: { rows: DashOrderRow[]; whoL
             const pill = trackingStatusPill(row.tracking_status);
             return (
               <tr key={row.order_id} className="transition-colors hover:bg-muted/50">
-                <td className="max-w-[220px] px-5 py-3">
-                  <Link href={row.href} className="block truncate font-medium hover:text-primary">
-                    {row.title}
-                  </Link>
-                  <span className="text-xs text-muted-foreground">
-                    #{row.order_id}
-                    {row.shipping_method === "pickup" ? " · Pick-up" : ""}
-                  </span>
+                <td className="max-w-[260px] px-5 py-2.5">
+                  <div className="flex items-center gap-3">
+                    <ProductThumb url={row.image_url} category={row.category} className="h-10 w-10" />
+                    <div className="min-w-0">
+                      <Link href={row.href} className="block truncate font-medium hover:text-primary">
+                        {row.title}
+                      </Link>
+                      <span className="text-xs text-muted-foreground">
+                        #{row.order_id}
+                        {row.shipping_method === "pickup" ? " · Pick-up" : ""}
+                      </span>
+                    </div>
+                  </div>
                 </td>
                 <td className="max-w-[160px] truncate px-3 py-3">{row.who}</td>
                 <td className="px-3 py-3">
@@ -308,6 +317,7 @@ export function PackageList({ items }: { items: PitstopBooking[] }) {
               toneBorder(b.tone)
             )}
           >
+            <ProductThumb url={b.order.image_url} category={b.order.category} />
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
                 <span className="font-mono text-xs text-muted-foreground">{b.package_number}</span>

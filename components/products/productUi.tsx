@@ -36,6 +36,32 @@ export const CATEGORY_ICON: Record<ProductCategory, LucideIcon> = {
   miscellaneous: Package,
 };
 
+/**
+ * A small square photo for list rows: the cover, else the category's photo,
+ * else a package icon for orders that did not come from a listing.
+ */
+export function ProductThumb({
+  url,
+  category,
+  className,
+}: {
+  url: string | null | undefined;
+  category: ProductCategory | null | undefined;
+  className?: string;
+}) {
+  return (
+    <span className={cn("relative block h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-muted", className)} aria-hidden>
+      {url || category ? (
+        <ProductCover url={url} category={category ?? "miscellaneous"} alt="" sizes="96px" />
+      ) : (
+        <span className="flex h-full w-full items-center justify-center bg-accent text-primary">
+          <Package className="h-1/2 w-1/2" />
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** A stock photo for each category, shown until the seller adds their own. */
 export const CATEGORY_PHOTO: Record<ProductCategory, StaticImageData> = {
   vegetables: catVegetables,

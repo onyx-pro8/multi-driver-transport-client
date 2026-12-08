@@ -44,9 +44,9 @@ const QuoteSegmentMap = dynamic(
 
 const SEGMENT_STATUS: Record<SegmentCostStatus, string> = {
   calculated: "Calculated",
-  manual: "Manual Cost",
-  missing: "Missing Cost",
-  requested: "Cost Requested",
+  manual: "Set by hand",
+  missing: "No price yet",
+  requested: "Price requested",
 };
 
 const STATUS_BADGE: Record<SegmentCostStatus, string> = {

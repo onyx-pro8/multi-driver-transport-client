@@ -483,7 +483,7 @@ export function OrderDraftZonePreview({
             </CardDescription>
           </div>
           {simple ? null : (
-            <span className="text-[10px] uppercase tracking-wide rounded-full border border-border px-2 py-0.5 text-muted-foreground">
+            <span className="text-xs rounded-full border border-border px-2 py-0.5 text-muted-foreground">
               Preview · not a final route
             </span>
           )}
@@ -551,7 +551,7 @@ export function OrderDraftZonePreview({
                   : "(pickup & delivery — select a route below to trace)"}
               </span>
               {landZonesForMap.length > 0 && (
-                <label className="ml-auto inline-flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted-foreground cursor-pointer">
+                <label className="ml-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
                   <input
                     type="checkbox"
                     checked={showZones}
@@ -585,7 +585,7 @@ export function OrderDraftZonePreview({
               />
             </div>
             {routeSummary && routeSummary.connectionPoints.length > 0 && (
-              <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-2">
+              <div className="rounded-xl bg-muted/50 p-3 space-y-2">
                 <div className="text-xs font-medium">Route handoff chain</div>
                 <ol className="space-y-1 text-xs">
                   <li className="text-foreground">
@@ -603,7 +603,7 @@ export function OrderDraftZonePreview({
                   </li>
                 </ol>
                 <div className="pt-2 border-t border-border/60 space-y-1.5">
-                  <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     Connection points
                   </div>
                   <ul className="space-y-1">
@@ -648,7 +648,7 @@ export function OrderDraftZonePreview({
         )}
 
         {preview.possible_connection_chains.length > 0 && !hidePathList && (
-          <div className="rounded-lg border border-border bg-muted/30 p-3">
+          <div className="rounded-xl bg-muted/50 p-3">
             <div className="text-xs font-medium mb-2 flex items-center gap-1 flex-wrap">
               <Info className="h-3.5 w-3.5 text-muted-foreground" />
               Possible connection paths
@@ -662,7 +662,7 @@ export function OrderDraftZonePreview({
                     setSelection(null);
                     setFocusHandoffIndex(null);
                   }}
-                  className="ml-auto inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground hover:bg-muted"
+                  className="ml-auto inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground hover:bg-muted"
                 >
                   <X className="h-3 w-3" />
                   Show all paths
@@ -694,7 +694,7 @@ export function OrderDraftZonePreview({
                     >
                       <div className="flex flex-wrap items-center gap-1 text-muted-foreground">
                         <span className="text-[10px] font-mono mr-1">Route #{idx + 1}</span>
-                        <span className="ml-auto text-[10px] uppercase tracking-wide">
+                        <span className="ml-auto text-xs">
                           {chain.hops} hop{chain.hops === 1 ? "" : "s"}
                         </span>
                       </div>
@@ -711,7 +711,7 @@ export function OrderDraftZonePreview({
           </div>
         )}
         {hidePathList && selection?.kind === "chain" && (
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <Info className="h-3.5 w-3.5 shrink-0" />
               Tracing the route selected in the cost list below
@@ -723,7 +723,7 @@ export function OrderDraftZonePreview({
                 setFocusHandoffIndex(null);
                 onClearHighlight?.();
               }}
-              className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide hover:bg-muted"
+              className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs hover:bg-muted"
             >
               <X className="h-3 w-3" />
               Show all
@@ -732,7 +732,7 @@ export function OrderDraftZonePreview({
         )}
 
         {preview.gap && (
-          <div className="rounded-lg border border-amber-300/60 bg-amber-50/60 p-3 space-y-3 dark:border-amber-900/50 dark:bg-amber-950/20">
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-3">
             <div className="flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
               <AlertTriangle className="h-3.5 w-3.5" />
               Incomplete route — no full path yet
@@ -854,7 +854,7 @@ function GapChainRow({
 }) {
   return (
     <div className="space-y-1">
-      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
       <button
         type="button"
         onClick={onClick}
@@ -883,7 +883,7 @@ function GapChainRow({
             <span className="font-medium text-foreground">{endLabel}</span>
           </>
         )}
-        <span className="ml-auto text-[10px] uppercase tracking-wide text-muted-foreground">
+        <span className="ml-auto text-xs text-muted-foreground">
           {chain.hops} hop{chain.hops === 1 ? "" : "s"}
         </span>
       </button>
@@ -901,8 +901,8 @@ function Metric({
   mono?: boolean;
 }) {
   return (
-    <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
+    <div className="rounded-xl bg-muted/50 px-3 py-2">
+      <div className="text-xs text-muted-foreground">{label}</div>
       <div className={cn("text-sm font-medium truncate", mono && "font-mono text-xs")}>{value}</div>
     </div>
   );
@@ -939,7 +939,7 @@ function MapLegend({
 }) {
   const renderable = zones.filter((z) => zoneCells(z).length > 0);
   return (
-    <div className="rounded-lg border border-border bg-muted/30 p-2.5 text-[11px]">
+    <div className="rounded-xl bg-muted/50 p-2.5 text-[11px]">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <LegendDot color="#22c55e" label="Seller / pickup H3" filled />
         <LegendDot color="#ef4444" label="Buyer / drop-off H3" filled />
@@ -1014,7 +1014,7 @@ function ZoneSnippet({
   empty: string;
 }) {
   return (
-    <div className="rounded-lg border border-border p-3">
+    <div className="rounded-xl border border-border/70 p-3">
       <div className="text-xs font-medium mb-2">{title}</div>
       {zones.length === 0 ? (
         <p className="text-xs text-muted-foreground">{empty}</p>
@@ -1026,7 +1026,7 @@ function ZoneSnippet({
                 <span className="font-medium">{z.transport_name}</span>
                 <span className="text-muted-foreground"> · {z.zone_name}</span>
               </span>
-              <span className="text-[10px] uppercase tracking-wide text-muted-foreground shrink-0">
+              <span className="text-xs text-muted-foreground shrink-0">
                 {z.cell_count} cells
                 {z.transport_method ? ` · ${z.transport_method}` : ""}
               </span>

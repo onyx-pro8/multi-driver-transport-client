@@ -65,9 +65,9 @@ const STATUS_BADGE: Record<RouteCostStatus, string> = {
 
 const SEGMENT_STATUS: Record<SegmentCostStatus, string> = {
   calculated: "Calculated",
-  manual: "Manual Cost",
-  missing: "Missing Cost",
-  requested: "Cost Requested",
+  manual: "Set by hand",
+  missing: "No price yet",
+  requested: "Price requested",
 };
 
 type RouteSortKey = "cost_asc" | "cost_desc" | "segments_asc" | "segments_desc";
@@ -788,8 +788,8 @@ export function RouteCostComparison({
           {routeIncomplete
             ? "Route status"
             : isDriver
-              ? "Your Zone Costs"
-              : "Route Cost Comparison"}
+              ? "Your zone costs"
+              : "Compare routes"}
           {refreshing && (
             <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
           )}
@@ -817,7 +817,7 @@ export function RouteCostComparison({
         ) : (
           <RefreshCw className="h-4 w-4" />
         )}
-        {routeIncomplete ? "Check route time" : "Recalculate Costs"}
+        {routeIncomplete ? "Check route time" : "Recalculate costs"}
       </Button>
     </CardHeader>
   );
@@ -1050,7 +1050,7 @@ function RouteCard({
                 ? "Complete"
                 : route.status === "partial"
                   ? `Partial · ${pendingCount} pending`
-                  : "Missing Cost"}
+                  : "No price yet"}
             </span>
             {isSelected && selectionStatus && (
               <RouteStatusBadge status={selectionStatus} />
@@ -1108,7 +1108,7 @@ function RouteCard({
             onClick={onShowBreakdown}
             className="mt-1 block ml-auto"
           >
-            View Cost Breakdown
+            View cost breakdown
           </Button>
         </div>
       </div>
@@ -1365,7 +1365,7 @@ function CostBreakdownTable({
                     ? formatCurrency(seg.final_cost, seg.currency)
                     : seg.cost_status === "requested"
                       ? "Cost requested"
-                      : "Missing Cost"}
+                      : "No price yet"}
                 </td>
                 <td className="py-2">
                   <div className="flex flex-col gap-1">

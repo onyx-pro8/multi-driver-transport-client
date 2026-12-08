@@ -33,7 +33,7 @@ import {
   canReceiverNotifyPaymentPickedUp,
   canSenderMarkGoodsReadyForPff,
 } from "@/lib/trackingActions";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import {
   ORDER_WORKFLOW_FILTERS,
   orderMatchesWorkflowFilter,
@@ -42,7 +42,8 @@ import {
 import type { Order, TrackingStatus } from "@/types";
 import { ReceiverNewOrderModal } from "./ReceiverNewOrderModal";
 import { quantityLabel } from "@/lib/mdtmsLabels";
-import type { ProductUnit } from "@/types/mdtms";
+import type { ProductCategory, ProductUnit } from "@/types/mdtms";
+import { ProductThumb } from "@/components/products/productUi";
 import { RejectionReasonDialog } from "@/components/orders/RejectionReasonDialog";
 import { OrderDetailModal } from "@/components/orders/OrderDetailModal";
 import { RouteStatusBadge, TrackingStatusBadge } from "@/components/orders/RouteStatusBadge";
@@ -395,13 +396,12 @@ export function OrdersPage() {
               <table className="w-full min-w-[860px] text-sm">
                 <thead>
                   <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                    <th className="py-3 pr-4 font-medium">Number</th>
+                    <th className="py-3 pr-4 font-medium">Order</th>
                     <th className="py-3 pr-4 font-medium">
                       {isSender ? "Buyer" : "Seller"}
                     </th>
-                    <th className="py-3 pr-4 font-medium">Phone</th>
-                    <th className="py-3 pr-4 font-medium">Status (Route)</th>
-                    <th className="py-3 pr-4 font-medium">Status (Delivery)</th>
+                    <th className="whitespace-nowrap py-3 pr-4 font-medium">Status (Route)</th>
+                    <th className="whitespace-nowrap py-3 pr-4 font-medium">Status (Delivery)</th>
                     <SortableTh
                       label="Submitted"
                       active={sortKey === "submitted_at"}
@@ -440,19 +440,31 @@ export function OrdersPage() {
                           isSelected ? "bg-primary/5" : "hover:bg-muted/50"
                         )}
                       >
-                        <td className="py-3 pr-4 font-mono text-xs">{order.id}</td>
+                        <td className="py-3 pr-4">
+                          <div className="flex items-center gap-3">
+                            <ProductThumb
+                              url={order.product?.image_url}
+                              category={order.product?.category as ProductCategory | null | undefined}
+                              className="h-10 w-10"
+                            />
+                            <div className="min-w-0">
+                              <p className="font-medium">{order.product ? order.product.name : "Shipment"}</p>
+                              <p className="whitespace-nowrap text-xs text-muted-foreground">
+                                <span className="font-mono">#{order.id}</span>
+                                {order.product
+                                  ? ` · ${quantityLabel(order.product.quantity, order.product.unit as ProductUnit)}`
+                                  : null}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
                         <td className="py-3 pr-4">
                           <p className="font-medium">{counterparty}</p>
-                          {order.product ? (
-                            <p className="text-xs text-muted-foreground">
-                              {order.product.name} · {quantityLabel(order.product.quantity, order.product.unit as ProductUnit)}
-                            </p>
+                          {counterpartyPhone ? (
+                            <p className="whitespace-nowrap text-xs text-muted-foreground">{counterpartyPhone}</p>
                           ) : null}
                         </td>
-                        <td className="py-3 pr-4 whitespace-nowrap text-muted-foreground">
-                          {counterpartyPhone || "—"}
-                        </td>
-                        <td className="py-3 pr-4">
+                        <td className="whitespace-nowrap py-3 pr-4">
                           {isAwaitingConnect(order) ? (
                             <span className="inline-flex rounded-full px-2 py-0.5 text-xs font-medium bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20">
                               Awaiting connect
@@ -467,7 +479,7 @@ export function OrdersPage() {
                             <span className="text-xs text-muted-foreground">No route selected</span>
                           )}
                         </td>
-                        <td className="py-3 pr-4">
+                        <td className="whitespace-nowrap py-3 pr-4">
                           {isRejected(order) ? (
                             <span className="text-xs text-muted-foreground">Rejected</span>
                           ) : isAwaitingConnect(order) ? (
@@ -480,13 +492,13 @@ export function OrdersPage() {
                           )}
                         </td>
                         <td className="py-3 pr-4 text-muted-foreground">
-                          {formatDate(order.submitted_at)}
+                          <DateTimeCell iso={order.submitted_at} />
                         </td>
                         <td className="hidden py-3 pr-4 text-muted-foreground 2xl:table-cell">
-                          {formatDate(order.updated_at)}
+                          <DateTimeCell iso={order.updated_at} />
                         </td>
                         <td className="py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-end gap-1.5">
+                          <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                             {isSender && (
                               <Button
                                 size="sm"
@@ -674,5 +686,21 @@ function StatTile({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+/** The date over the time, so the column stays narrow. */
+function DateTimeCell({ iso }: { iso: string }) {
+  const when = new Date(iso);
+  if (Number.isNaN(when.getTime())) return <>{iso}</>;
+  return (
+    <>
+      <span className="block whitespace-nowrap">
+        {when.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+      </span>
+      <span className="block whitespace-nowrap text-xs">
+        {when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+      </span>
+    </>
   );
 }

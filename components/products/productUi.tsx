@@ -98,11 +98,13 @@ export function ProductCover({
       <img src={src} alt={alt} className={cn("h-full w-full object-cover", className)} loading="lazy" />
     );
   }
+  // Orders type the category as a plain string, so an unknown one falls back to the pantry photo.
+  const known: ProductCategory = CATEGORY_PHOTO[category] ? category : "miscellaneous";
   return (
     <div className={cn("relative h-full w-full overflow-hidden bg-muted", className)}>
       <Image
-        src={CATEGORY_PHOTO[category]}
-        alt={alt ? `${CATEGORY_LABELS[category]} category photo` : ""}
+        src={CATEGORY_PHOTO[known]}
+        alt={alt ? `${CATEGORY_LABELS[known]} category photo` : ""}
         fill
         sizes={sizes}
         placeholder="blur"

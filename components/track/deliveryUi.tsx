@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, Check, MapPin, Package, Truck, Warehouse, Weight } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Check, MapPin, Package, Plane, Ship, Truck, Warehouse, Weight } from "lucide-react";
 import { shortDate } from "@/components/orders/BuyerOrderCard";
 import { ProductThumb } from "@/components/products/productUi";
 import { StatusPill, type StatusTone } from "@/components/ui/StatusPill";
@@ -259,9 +259,31 @@ export function DeliveryBar({ delivery, href }: { delivery: TrackedDelivery; hre
 }
 
 /** What the map colours mean. */
-export function MapLegend() {
+const LEGEND_MODES = [
+  { mode: "land", label: "Road", Icon: Truck },
+  { mode: "sea", label: "Sea", Icon: Ship },
+  { mode: "air", label: "Air", Icon: Plane },
+] as const;
+
+/**
+ * What the route map's lines, badges and markers mean. `modes` limits the
+ * truck, ship and plane entries to the ones the route uses.
+ */
+export function MapLegend({ modes }: { modes?: ReadonlyArray<"land" | "sea" | "air"> }) {
+  const shown = LEGEND_MODES.filter((m) => !modes || modes.includes(m.mode));
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+      {shown.map(({ mode, label, Icon }) => (
+        <li key={mode} className="flex items-center gap-1.5">
+          <span
+            className="flex h-4 w-4 items-center justify-center rounded-[5px] border border-[#8b949e] bg-card text-foreground"
+            aria-hidden
+          >
+            <Icon className="h-2.5 w-2.5" />
+          </span>
+          {label}
+        </li>
+      ))}
       <li className="flex items-center gap-1.5">
         <span className="h-1 w-5 rounded-full bg-[#2ea043]" aria-hidden /> Done
       </li>

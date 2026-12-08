@@ -140,6 +140,8 @@ interface Props {
   onHighlightRoute?: (
     zoneIds: number[] | null,
     purpose?: "payment" | "goods" | null,
+    /** True when the chosen route was traced on load, not picked by the person. */
+    auto?: boolean,
   ) => void;
   /** Currently highlighted zone chain (from parent / map sync). */
   highlightedZoneIds?: number[] | null;
@@ -154,6 +156,11 @@ interface Props {
   goodsMapSlot?: ReactNode;
   /** Fired after a route is selected so the announce card can refresh quickly. */
   onRouteSelectionChanged?: () => void;
+  /**
+   * Trace the chosen route on the map once it loads, so the map shows the
+   * path the drivers take rather than an overview, until another is picked.
+   */
+  traceSelectedRoute?: boolean;
 }
 
 export function RouteCostComparison({
@@ -168,6 +175,7 @@ export function RouteCostComparison({
   paymentMapSlot,
   goodsMapSlot,
   onRouteSelectionChanged,
+  traceSelectedRoute = false,
 }: Props) {
   const { user } = useAuth();
   const isPff = isPffPaymentMethod(order?.payment_method);
@@ -322,6 +330,20 @@ export function RouteCostComparison({
     },
     [orderId],
   );
+
+  const tracedOnce = useRef(false);
+  useEffect(() => {
+    if (!traceSelectedRoute || tracedOnce.current || !data) return;
+    const chosenId = isPff
+      ? (routeSelections?.goods?.selected_route_id ?? routeSelections?.payment?.selected_route_id)
+      : selectedRoute?.selected_route_id;
+    if (chosenId == null) return;
+    const all = [...(data.routes ?? []), ...(data.goods_routes ?? []), ...(data.payment_routes ?? [])];
+    const chosen = all.find((r) => r.route_id === chosenId);
+    if (!chosen?.zone_ids?.length) return;
+    tracedOnce.current = true;
+    if (!highlightedZoneIds) onHighlightRoute?.(chosen.zone_ids, chosen.route_purpose ?? null, true);
+  }, [traceSelectedRoute, data, isPff, routeSelections, selectedRoute, highlightedZoneIds, onHighlightRoute]);
 
   async function handleSelectRoute(routeId: number) {
     setSelectingRouteId(routeId);

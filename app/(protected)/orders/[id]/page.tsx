@@ -9,6 +9,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Map as MapIcon,
   MapPin,
   MessageSquare,
   Navigation,
@@ -31,6 +32,7 @@ import { PaymentCard } from "@/components/orders/PaymentCard";
 import { RateDeliveryCard } from "@/components/ratings/RateDeliveryCard";
 import { OrderFact, OrderJourneySteps } from "@/components/orders/OrderJourneySteps";
 import { OrderPossibleRoutes } from "@/components/orders/OrderPossibleRoutes";
+import { OrderRouteCard } from "@/components/orders/OrderRouteCard";
 import { RouteCostComparison } from "@/components/orders/RouteCostComparison";
 import { TemperatureBadge } from "@/components/pitstop/pitstopUi";
 import { ProductCover } from "@/components/products/productUi";
@@ -97,6 +99,7 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
   const [reason, setReason] = useState("");
   const [routesKey, setRoutesKey] = useState(0);
   const [highlight, setHighlight] = useState<number[] | null>(null);
+  const [zoneMapOpen, setZoneMapOpen] = useState(false);
   const [lastSearch, setLastSearch] = useState<LastSearch | null>(null);
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
@@ -108,6 +111,9 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
   const pickup = order.shipping_method === "pickup";
   const isPff = isPffPaymentMethod(order.payment_method);
   const showRoutes = !pickup && ["route", "drivers", "pickup_ready", "moving"].includes(stage);
+  // Once a route is chosen the Route card is the map; the zone map folds away until asked for.
+  const choosing = stage === "route";
+  const zoneMapShown = choosing || zoneMapOpen;
 
   async function run(kind: Exclude<Busy, null>, action: () => Promise<void>) {
     setBusy(kind);
@@ -250,6 +256,8 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
           </CardContent>
         </Card>
 
+        {!pickup && !choosing ? <OrderRouteCard orderId={order.id} refreshSignal={`${order.updated_at ?? ""}-${routesKey}`} /> : null}
+
         {order.tracking_status === "DELIVERED" && !pickup ? <RateDeliveryCard orderId={order.id} /> : null}
 
         {!pickup && stage !== "accept" && stage !== "closed" ? (
@@ -273,18 +281,48 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
             onOrderUpdated={onChange}
             onRouteSelectionChanged={() => void reload()}
             onMessage={(text, type) => showToast(text, type ?? "success")}
-            onHighlightRoute={(ids) => setHighlight(ids)}
+            onHighlightRoute={(ids, _purpose, auto) => {
+              setHighlight(ids);
+              if (ids && !auto) setZoneMapOpen(true);
+            }}
             highlightedZoneIds={highlight}
+            traceSelectedRoute={!choosing}
             mapSlot={
-              <OrderPossibleRoutes
-                order={order}
-                refreshSignal={routesKey}
-                onMessage={(text, type) => showToast(text, type ?? "success")}
-                hidePathList
-                simple
-                highlightedZoneIds={highlight}
-                onClearHighlight={() => setHighlight(null)}
-              />
+              zoneMapShown ? (
+                <div className="space-y-2">
+                  {!choosing ? (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setZoneMapOpen(false)}
+                        className="text-xs font-medium text-muted-foreground hover:text-foreground"
+                      >
+                        Hide zones and connection points
+                      </button>
+                    </div>
+                  ) : null}
+                  <OrderPossibleRoutes
+                    order={order}
+                    refreshSignal={routesKey}
+                    onMessage={(text, type) => showToast(text, type ?? "success")}
+                    hidePathList
+                    simple
+                    highlightedZoneIds={highlight}
+                    onClearHighlight={() => setHighlight(null)}
+                  />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setZoneMapOpen(true)}
+                  className="flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-border bg-card px-4 py-3 text-left text-sm transition-colors hover:bg-muted"
+                >
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <MapIcon className="h-4 w-4" /> Driver zones and connection points along the routes
+                  </span>
+                  <span className="font-medium text-primary">Show</span>
+                </button>
+              )
             }
           />
         ) : null}

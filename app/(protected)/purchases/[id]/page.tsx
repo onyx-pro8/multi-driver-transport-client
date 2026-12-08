@@ -8,6 +8,7 @@ import { RoleGuard } from "@/components/auth/RoleGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { shortDate, slotText } from "@/components/orders/BuyerOrderCard";
 import { OrderFact, OrderJourneySteps } from "@/components/orders/OrderJourneySteps";
+import { OrderRouteCard } from "@/components/orders/OrderRouteCard";
 import { OrderPitstopCard } from "@/components/pitstop/OrderPitstopCard";
 import { PaymentCard } from "@/components/orders/PaymentCard";
 import { RateDeliveryCard } from "@/components/ratings/RateDeliveryCard";
@@ -139,6 +140,8 @@ function PurchaseDetail({ order, onChange }: { order: Order; onChange: (o: Order
             ) : null}
           </CardContent>
         </Card>
+
+        {!pickup ? <OrderRouteCard orderId={order.id} refreshSignal={order.updated_at ?? ""} /> : null}
 
         {order.tracking_status === "DELIVERED" && !pickup ? <RateDeliveryCard orderId={order.id} /> : null}
 

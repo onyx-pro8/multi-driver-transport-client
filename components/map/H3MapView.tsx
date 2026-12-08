@@ -1811,9 +1811,12 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
                 })}
               </>
             ) : (
+              // Overview, no route traced: the road between the two ends, and no line
+              // at all when the sea lies between them (a route there needs a ship or plane).
               <LandRoutePolyline
                 from={pickupCenter}
                 to={dropoffCenter}
+                straightFallback={false}
                 pathOptions={{ color: "#238636", weight: 4, opacity: 0.85, lineCap: "round", lineJoin: "round" }}
               />
             )}

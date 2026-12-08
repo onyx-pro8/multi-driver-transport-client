@@ -11,6 +11,11 @@ interface Props {
   pathOptions: PathOptions;
   eventHandlers?: LeafletEventHandlerFnMap;
   children?: ReactNode;
+  /**
+   * Draw a straight line when no road joins the two points (default). Off for
+   * an overview line, which must not cut across the sea between two islands.
+   */
+  straightFallback?: boolean;
 }
 
 /**
@@ -24,6 +29,7 @@ export function LandRoutePolyline({
   pathOptions,
   eventHandlers,
   children,
+  straightFallback = true,
 }: Props) {
   const straight: [number, number][] = [
     [from.lat, from.lng],
@@ -39,7 +45,7 @@ export function LandRoutePolyline({
       if (route && route.length >= 2) {
         setPositions(route);
       } else {
-        setPositions(straight);
+        setPositions(straightFallback ? straight : null);
       }
     });
     return () => {

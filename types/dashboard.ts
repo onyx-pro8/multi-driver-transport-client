@@ -14,6 +14,10 @@ export interface DeliveryStop {
   label: string;
   lat: number | null;
   lng: number | null;
+  /** Set when a sea or air leg starts or ends here: the stop is a port or an airport. */
+  hub?: "air" | "sea" | null;
+  /** A Pit-Stop booked here in case the next driver is late; the package has not gone there. */
+  backup_pitstop?: string | null;
 }
 
 export interface DeliveryLeg {
@@ -23,6 +27,8 @@ export interface DeliveryLeg {
   state: LegState;
   /** How this leg travels: the map follows roads, sea lanes or a flight arc. */
   mode?: "land" | "air" | "sea";
+  /** Set when this driver agreed to drive outside their zone to close a gap no zone covers. */
+  extension?: { km: number | null; fee: number | null } | null;
 }
 
 export interface TrackedDelivery {
@@ -49,6 +55,20 @@ export interface TrackedDelivery {
   legs: DeliveryLeg[];
   current_leg: number | null;
   current_stop: number | null;
+  /** Pay-for-Freight orders have two routes: the payment to the seller, then the goods to the buyer. */
+  route_purpose?: "goods" | "payment" | null;
+  /** Whether every driver on the route has said yes yet. */
+  route_status?: "pending" | "partially_confirmed" | "confirmed";
+}
+
+/** One order's routes for its own page. */
+export interface OrderRouteMap {
+  order_id: number;
+  /** Where the goods start and end, so the page has a map before a route is chosen. */
+  seller: DeliveryStop;
+  buyer: DeliveryStop;
+  /** The chosen routes, confirmed or not: the goods route first, then the payment route. */
+  routes: TrackedDelivery[];
 }
 
 export interface DeliveryList {

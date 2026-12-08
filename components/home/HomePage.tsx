@@ -294,19 +294,20 @@ export function HomePage() {
                     className={cn("object-cover", focus)}
                   />
                 </div>
-                <div className="relative mt-5 flex items-center">
+                {/* The number sits under the middle of its photo; the dashed line runs to the next number (gap-x-5 = 20px). */}
+                <div className="relative mt-5 flex items-center justify-center">
                   <span className="relative z-10 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground ring-4 ring-card">
                     {i + 1}
                   </span>
                   {i < STEPS.length - 1 ? (
                     <span
-                      className="absolute left-9 right-[-20px] top-1/2 hidden border-t-2 border-dashed border-primary/35 lg:block"
+                      className="absolute left-[calc(50%+18px)] right-[calc(-50%-2px)] top-1/2 hidden border-t-2 border-dashed border-primary/35 lg:block"
                       aria-hidden
                     />
                   ) : null}
                 </div>
-                <h3 className="mt-3 text-lg font-semibold">{title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{text}</p>
+                <h3 className="mt-3 text-center text-lg font-semibold">{title}</h3>
+                <p className="mx-auto mt-1.5 max-w-xs text-center text-sm leading-relaxed text-muted-foreground">{text}</p>
               </li>
             ))}
           </ol>

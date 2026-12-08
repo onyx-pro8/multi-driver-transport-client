@@ -745,7 +745,7 @@ export function ConfirmationPanel({ items, onUpdated, onPatchItem, onMessage }: 
         <div>
           <h3 className="text-sm font-semibold">Active requests</h3>
           <p className="text-xs text-muted-foreground">
-            Legs waiting for your answer and legs you accepted on each order's current route. Press
+            Legs waiting for your answer and legs you accepted, on the current route of each order. Press
             Details for the whole shipment, or open a card to answer and update your legs.
           </p>
         </div>

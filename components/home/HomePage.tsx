@@ -1,11 +1,8 @@
-"use client";
-
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
   CalendarClock,
-  Check,
   CheckCircle2,
   HandCoins,
   KeyRound,
@@ -15,16 +12,10 @@ import {
   ShieldCheck,
   Snowflake,
   Star,
-  Truck,
   Warehouse,
   Waypoints,
   type LucideIcon,
 } from "lucide-react";
-import catFruits from "@/assets/photos/cat-fruits.webp";
-import catMeals from "@/assets/photos/cat-meals.webp";
-import catMeat from "@/assets/photos/cat-meat.webp";
-import catPantry from "@/assets/photos/cat-pantry.webp";
-import catVegetables from "@/assets/photos/cat-vegetables.webp";
 import courierAtDoor from "@/assets/photos/courier-at-door.webp";
 import courierTrolley from "@/assets/photos/courier-trolley.webp";
 import doorstepDelivery from "@/assets/photos/doorstep-delivery.webp";
@@ -38,14 +29,13 @@ import routePhone from "@/assets/photos/route-phone.webp";
 import sellerDispatch from "@/assets/photos/seller-dispatch.webp";
 import sellerPacking from "@/assets/photos/seller-packing.webp";
 import truckDusk from "@/assets/photos/truck-dusk.webp";
-import { BrandWordmark } from "@/components/brand/BrandMark";
 import { RoutePreview } from "@/components/brand/RoutePreview";
 import { TrackingChip } from "@/components/brand/TrackingChip";
-import { TemperatureBadge } from "@/components/pitstop/pitstopUi";
 import { Button } from "@/components/ui/button";
-import { StatusPill, type StatusTone } from "@/components/ui/StatusPill";
-import { cn } from "@/lib/utils";
-import { PUBLIC_LINKS, PublicNav } from "./PublicNav";
+import { CategoryTiles, PitStopCard, TrackingTimeline } from "./homeSections";
+import { PublicFooter } from "./PublicFooter";
+import { PublicNav } from "./PublicNav";
+import { CtaBanner, MoreLink, SectionHeading, StepRow, type Step } from "./publicUi";
 
 const HERO_FACTS: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: Snowflake, title: "Chilled and frozen", text: "Pit-Stop storage" },
@@ -53,15 +43,7 @@ const HERO_FACTS: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: Navigation, title: "Live tracking", text: "Every leg on the map" },
 ];
 
-const CATEGORIES: { image: StaticImageData; title: string; text: string }[] = [
-  { image: catVegetables, title: "Vegetables", text: "Greens, roots and garden boxes" },
-  { image: catFruits, title: "Fruits", text: "Orchard and market fruit" },
-  { image: catMeat, title: "Meat", text: "Kept cold from door to door" },
-  { image: catMeals, title: "Meals", text: "Ready meals from local kitchens" },
-  { image: catPantry, title: "Pantry and more", text: "Bread, eggs and everyday basics" },
-];
-
-const STEPS: { image: StaticImageData; alt: string; focus?: string; title: string; text: string }[] = [
+const STEPS: Step[] = [
   {
     image: sellerPacking,
     alt: "A seller checking boxes against the order on a tablet",
@@ -87,15 +69,6 @@ const STEPS: { image: StaticImageData; alt: string; focus?: string; title: strin
     title: "Delivered and rated",
     text: "The last driver brings it to the door. The buyer rates every driver and Pit-Stop on the way.",
   },
-];
-
-/** The order timeline a buyer sees on the Track page. */
-const TIMELINE: { title: string; text: string; state: "done" | "now" | "next" }[] = [
-  { title: "Order confirmed", text: "The seller accepted and packed it", state: "done" },
-  { title: "Picked up by Sam", text: "Leg 1, from the seller's door", state: "done" },
-  { title: "Kept at a Pit-Stop", text: "Stored chilled until the next driver", state: "done" },
-  { title: "Maya is on the way", text: "Leg 2, to the buyer's door", state: "now" },
-  { title: "Delivered", text: "The buyer receives it and rates the trip", state: "next" },
 ];
 
 const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
@@ -172,13 +145,6 @@ const PITSTOP_POINTS: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: ListChecks, title: "Custody log", text: "Every drop-off, check-in and release is recorded with a time." },
 ];
 
-const FOOTER_JOIN: { role: string; label: string }[] = [
-  { role: "sender", label: "Sellers" },
-  { role: "driver", label: "Drivers" },
-  { role: "receiver", label: "Buyers" },
-  { role: "pitstop", label: "Pit-Stop Providers" },
-];
-
 export function HomePage() {
   return (
     <div className="min-h-screen bg-background">
@@ -228,7 +194,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Categories */}
+      {/* Fresh food */}
       <section id="categories" className="scroll-mt-20">
         <div className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
           <SectionHeading
@@ -236,40 +202,9 @@ export function HomePage() {
             title="What local sellers deliver"
             text="Sellers list what they grow, rear and cook. Drivers keep it moving and chilled Pit-Stops keep it cold."
             align="left"
-            action={
-              <Link
-                href="/register?role=sender"
-                className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-primary hover:opacity-80"
-              >
-                Sell your food <ArrowRight className="h-4 w-4" />
-              </Link>
-            }
+            action={<MoreLink href="/fresh-food">More about fresh food</MoreLink>}
           />
-          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-6 lg:grid-cols-5">
-            {CATEGORIES.map(({ image, title, text }, i) => (
-              <li
-                key={title}
-                className={cn(
-                  "group relative h-52 overflow-hidden rounded-2xl bg-muted shadow-card sm:h-60 lg:col-span-1 lg:h-72",
-                  i === 0 ? "col-span-2 sm:col-span-3" : i === 1 ? "sm:col-span-3" : "sm:col-span-2"
-                )}
-              >
-                <Image
-                  src={image}
-                  alt=""
-                  fill
-                  placeholder="blur"
-                  sizes="(min-width: 1024px) 220px, (min-width: 640px) 50vw, 100vw"
-                  className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-                  <p className="text-lg font-semibold leading-tight">{title}</p>
-                  <p className="mt-1 text-xs text-white/80">{text}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <CategoryTiles />
         </div>
       </section>
 
@@ -281,36 +216,10 @@ export function HomePage() {
             title="One order, carried by a relay of drivers"
             text="Each driver covers their own zone. Together they take the order from the seller's door to the buyer's."
           />
-          <ol className="grid grid-cols-1 gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map(({ image, alt, focus, title, text }, i) => (
-              <li key={title} className="relative">
-                <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-muted shadow-card">
-                  <Image
-                    src={image}
-                    alt={alt}
-                    fill
-                    placeholder="blur"
-                    sizes="(min-width: 1024px) 270px, (min-width: 640px) 45vw, 100vw"
-                    className={cn("object-cover", focus)}
-                  />
-                </div>
-                {/* The number sits under the middle of its photo; the dashed line runs to the next number (gap-x-5 = 20px). */}
-                <div className="relative mt-5 flex items-center justify-center">
-                  <span className="relative z-10 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground ring-4 ring-card">
-                    {i + 1}
-                  </span>
-                  {i < STEPS.length - 1 ? (
-                    <span
-                      className="absolute left-[calc(50%+18px)] right-[calc(-50%-2px)] top-1/2 hidden border-t-2 border-dashed border-primary/35 lg:block"
-                      aria-hidden
-                    />
-                  ) : null}
-                </div>
-                <h3 className="mt-3 text-center text-lg font-semibold">{title}</h3>
-                <p className="mx-auto mt-1.5 max-w-xs text-center text-sm leading-relaxed text-muted-foreground">{text}</p>
-              </li>
-            ))}
-          </ol>
+          <StepRow steps={STEPS} surface="card" />
+          <div className="mt-12 flex justify-center">
+            <MoreLink href="/how-it-works">See how it works, step by step</MoreLink>
+          </div>
         </div>
       </section>
 
@@ -325,42 +234,10 @@ export function HomePage() {
               align="left"
               className="mb-8 lg:mb-8"
             />
-            <ol className="space-y-0">
-              {TIMELINE.map(({ title, text, state }, i) => (
-                <li key={title} className="relative flex gap-4 pb-5 last:pb-0">
-                  {i < TIMELINE.length - 1 ? (
-                    <span
-                      className={cn(
-                        "absolute left-[15px] top-8 h-[calc(100%-2rem)] w-0.5",
-                        state === "done" ? "bg-primary" : "bg-border"
-                      )}
-                      aria-hidden
-                    />
-                  ) : null}
-                  <span
-                    className={cn(
-                      "relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                      state === "done" && "bg-primary text-primary-foreground",
-                      state === "now" && "bg-amber-500 text-white ring-4 ring-amber-500/20",
-                      state === "next" && "border-2 border-border bg-card text-muted-foreground"
-                    )}
-                  >
-                    {state === "done" ? <Check className="h-4 w-4" /> : state === "now" ? <Truck className="h-4 w-4" /> : i + 1}
-                  </span>
-                  <div className="min-w-0 pt-1">
-                    <p className={cn("text-sm font-semibold", state === "next" && "text-muted-foreground")}>
-                      {title}
-                      {state === "now" ? (
-                        <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                          Now
-                        </span>
-                      ) : null}
-                    </p>
-                    <p className="text-sm text-muted-foreground">{text}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <TrackingTimeline />
+            <div className="mt-8">
+              <MoreLink href="/tracking">More about tracking</MoreLink>
+            </div>
           </div>
           <div className="relative">
             <div className="pointer-events-none absolute -inset-6 rounded-[2rem] bg-primary/10 blur-2xl" aria-hidden />
@@ -459,6 +336,9 @@ export function HomePage() {
               </article>
             ))}
           </div>
+          <div className="mt-12 flex justify-center">
+            <MoreLink href="/who-its-for">Compare the four roles</MoreLink>
+          </div>
         </div>
       </section>
 
@@ -486,11 +366,14 @@ export function HomePage() {
                 </li>
               ))}
             </ul>
-            <Link href="/register?role=pitstop" className="mt-8 inline-block">
-              <Button size="lg" className="h-12 rounded-xl px-6 text-sm">
-                List your storage <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <Link href="/register?role=pitstop">
+                <Button size="lg" className="h-12 rounded-xl px-6 text-sm">
+                  List your storage <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+              <MoreLink href="/pit-stops">How Pit-Stops work</MoreLink>
+            </div>
           </div>
           <div className="relative lg:pb-36">
             <div className="relative ml-auto aspect-[4/3] overflow-hidden rounded-3xl bg-muted shadow-float lg:w-[88%]">
@@ -508,120 +391,15 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Call to action */}
-      <section className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
-        <div className="relative overflow-hidden rounded-[1.75rem] bg-charcoal text-white shadow-float">
-          <Image
-            src={truckDusk}
-            alt=""
-            fill
-            placeholder="blur"
-            sizes="(min-width: 1152px) 1104px, 100vw"
-            className="object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0d100d]/95 via-[#0d100d]/75 to-[#0d100d]/20" aria-hidden />
-          <div className="relative max-w-xl px-8 py-14 sm:px-12 sm:py-16">
-            <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#6cc76f]">
-              <Leaf className="h-3.5 w-3.5" /> Start today
-            </p>
-            <h2 className="mt-3 text-balance text-3xl font-bold tracking-tight sm:text-4xl">Ready to deliver further?</h2>
-            <p className="mt-3 max-w-md text-white/75">
-              Create your account, choose your role and set up in a few minutes.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/register">
-                <Button size="lg" className="h-12 rounded-xl px-6 shadow-card-lg">
-                  Get started <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href="/login">
-                <Button size="lg" className="h-12 rounded-xl bg-white px-6 text-[#171a17] hover:bg-white/90">
-                  Sign in
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      <CtaBanner
+        photo={truckDusk}
+        title="Ready to deliver further?"
+        text="Create your account, choose your role and set up in a few minutes."
+        primary={{ label: "Get started", href: "/register" }}
+        secondary={{ label: "Sign in", href: "/login" }}
+      />
 
-      <footer className="bg-charcoal text-white dark:bg-[#090b09]">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-10 px-6 py-12 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
-          <div className="col-span-2 lg:col-span-1">
-            <Link href="/" aria-label="MDTMS home" className="inline-block">
-              <BrandWordmark inverted />
-            </Link>
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">
-              Fresh food from local sellers, relayed from driver to driver and kept safe at Pit-Stops on the way.
-            </p>
-          </div>
-          <FooterColumn title="Explore">
-            {PUBLIC_LINKS.map((link) => (
-              <FooterLink key={link.href} href={link.href}>
-                {link.label}
-              </FooterLink>
-            ))}
-          </FooterColumn>
-          <FooterColumn title="Join as">
-            {FOOTER_JOIN.map(({ role, label }) => (
-              <FooterLink key={role} href={`/register?role=${role}`}>
-                {label}
-              </FooterLink>
-            ))}
-          </FooterColumn>
-          <FooterColumn title="Account">
-            <FooterLink href="/login">Sign in</FooterLink>
-            <FooterLink href="/register">Create account</FooterLink>
-            <FooterLink href="/forgot-password">Reset password</FooterLink>
-          </FooterColumn>
-        </div>
-        <div className="border-t border-white/10">
-          <p className="mx-auto max-w-6xl px-6 py-5 text-[13px] text-white/50">
-            &copy; {new Date().getFullYear()} MDTMS · Multi-Driver Transport Management System
-          </p>
-        </div>
-      </footer>
-    </div>
-  );
-}
-
-function SectionHeading({
-  eyebrow,
-  title,
-  text,
-  align = "center",
-  action,
-  className,
-}: {
-  eyebrow: string;
-  title: string;
-  text: string;
-  align?: "center" | "left";
-  action?: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "mb-10 lg:mb-12",
-        align === "center"
-          ? "mx-auto max-w-2xl text-center"
-          : "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",
-        className
-      )}
-    >
-      <div className={align === "left" ? "max-w-xl" : undefined}>
-        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-primary">{eyebrow}</p>
-        <h2 className="text-balance text-3xl font-bold tracking-tight sm:text-[2.15rem] sm:leading-tight">{title}</h2>
-        <p
-          className={cn(
-            "mt-3 leading-relaxed text-muted-foreground",
-            align === "center" ? "text-balance" : "[text-wrap:pretty]"
-          )}
-        >
-          {text}
-        </p>
-      </div>
-      {action}
+      <PublicFooter />
     </div>
   );
 }
@@ -691,83 +469,5 @@ function LeafSprig({ className }: { className?: string }) {
         />
       ))}
     </svg>
-  );
-}
-
-/** A booked Pit-Stop box as the provider sees it. */
-const PITSTOP_ROWS: {
-  pkg: string;
-  item: string;
-  image: StaticImageData;
-  line: string;
-  pill: string;
-  tone: StatusTone;
-}[] = [
-  { pkg: "PKG-00128", item: "Garden vegetables", image: catVegetables, line: "Box B2 · Sam → Maya", pill: "Stored", tone: "success" },
-  { pkg: "PKG-00131", item: "Lamb shoulder", image: catMeat, line: "Expected 2:30 PM · Lee → Ana", pill: "Booked", tone: "neutral" },
-  { pkg: "PKG-00117", item: "Bread and eggs", image: catPantry, line: "Collected by Ana with her code", pill: "Released", tone: "done" },
-];
-
-function PitStopCard({ className }: { className?: string }) {
-  return (
-    <div className={cn("space-y-2.5 rounded-2xl border border-border bg-card p-4 shadow-float", className)} aria-hidden>
-      <div className="flex items-center justify-between gap-3 pb-1">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#b7791f] text-white">
-            <Warehouse className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate font-semibold">Corner Box</p>
-            <p className="truncate text-xs text-muted-foreground">3 boxes · $3.00 per hour</p>
-          </div>
-        </div>
-        <TemperatureBadge temperature="chilled" />
-      </div>
-      {PITSTOP_ROWS.map((row) => (
-        <div key={row.pkg} className="flex items-center gap-3 rounded-xl border border-border px-3 py-2.5">
-          <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-muted">
-            <Image src={row.image} alt="" fill sizes="40px" className="object-cover" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <p className="truncate text-sm font-semibold">{row.item}</p>
-              <StatusPill tone={row.tone} dot>
-                {row.pill}
-              </StatusPill>
-            </div>
-            <p className="truncate text-xs text-muted-foreground">
-              <span className="hidden font-mono text-[11px] sm:inline">{row.pkg} · </span>
-              {row.line}
-            </p>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function FooterColumn({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <p className="text-sm font-semibold text-white">{title}</p>
-      <ul className="mt-4 space-y-2.5 text-sm text-white/60">{children}</ul>
-    </div>
-  );
-}
-
-function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
-  const className = "transition-colors hover:text-white";
-  return (
-    <li>
-      {href.startsWith("#") ? (
-        <a href={href} className={className}>
-          {children}
-        </a>
-      ) : (
-        <Link href={href} className={className}>
-          {children}
-        </Link>
-      )}
-    </li>
   );
 }

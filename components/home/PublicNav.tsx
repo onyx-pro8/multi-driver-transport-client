@@ -1,22 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { BrandWordmark } from "@/components/brand/BrandMark";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-
-export const PUBLIC_LINKS = [
-  { href: "#categories", label: "Fresh food" },
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#tracking", label: "Tracking" },
-  { href: "#roles", label: "Who it's for" },
-  { href: "#pit-stops", label: "Pit-Stops" },
-];
+import { cn } from "@/lib/utils";
+import { PUBLIC_LINKS } from "./publicLinks";
 
 export function PublicNav() {
+  const pathname = usePathname();
   const { isAuthenticated, isLoading } = useAuth();
   const { theme, setTheme, resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -33,12 +29,25 @@ export function PublicNav() {
           <BrandWordmark />
         </Link>
 
-        <nav className="hidden items-center gap-7 text-sm text-muted-foreground lg:flex">
-          {PUBLIC_LINKS.map((link) => (
-            <a key={link.href} href={link.href} className="transition-colors hover:text-foreground">
-              {link.label}
-            </a>
-          ))}
+        <nav aria-label="Main" className="hidden items-center gap-7 text-sm lg:flex">
+          {PUBLIC_LINKS.map((link) => {
+            const active = pathname === link.href;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative py-1 transition-colors hover:text-foreground",
+                  active
+                    ? "text-foreground after:absolute after:inset-x-0 after:-bottom-[18px] after:h-0.5 after:rounded-full after:bg-primary"
+                    : "text-muted-foreground"
+                )}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="flex items-center gap-2">
@@ -84,19 +93,28 @@ export function PublicNav() {
       </div>
 
       {menuOpen && (
-        <div className="space-y-3 border-t border-border bg-card px-6 py-4 lg:hidden">
-          {PUBLIC_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="block text-sm text-muted-foreground hover:text-foreground"
-              onClick={() => setMenuOpen(false)}
-            >
-              {link.label}
-            </a>
-          ))}
+        <nav aria-label="Main" className="space-y-1 border-t border-border bg-card px-6 py-4 lg:hidden">
+          {PUBLIC_LINKS.map((link) => {
+            const active = pathname === link.href;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "block rounded-lg border-l-2 px-3 py-2 text-sm transition-colors",
+                  active
+                    ? "border-primary bg-accent font-medium text-foreground"
+                    : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
+                )}
+                onClick={() => setMenuOpen(false)}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
           {!isLoading && !isAuthenticated && (
-            <div className="flex flex-col gap-2 pt-2 sm:hidden">
+            <div className="flex flex-col gap-2 pt-3 sm:hidden">
               <Link href="/register" onClick={() => setMenuOpen(false)}>
                 <Button size="sm" className="w-full">
                   Get started
@@ -109,7 +127,7 @@ export function PublicNav() {
               </Link>
             </div>
           )}
-        </div>
+        </nav>
       )}
     </header>
   );

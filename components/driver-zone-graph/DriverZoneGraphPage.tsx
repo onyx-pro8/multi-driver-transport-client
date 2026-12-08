@@ -353,32 +353,32 @@ export function DriverZoneGraphPage() {
       <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
         <StatTile
           icon={<Network className="h-5 w-5" />}
-          label="Total nodes"
+          label="Zones"
           value={summary?.total_nodes ?? 0}
         />
         <StatTile
           icon={<Workflow className="h-5 w-5" />}
-          label="Total edges"
+          label="Connections"
           value={summary?.total_edges ?? 0}
         />
         <StatTile
           icon={<Share2 className="h-5 w-5" />}
-          label="Connected components"
+          label="Connected groups"
           value={summary?.connected_components ?? 0}
         />
         <StatTile
           icon={<CircleDashed className="h-5 w-5" />}
-          label="Isolated zones"
+          label="Unconnected zones"
           value={summary?.isolated_zones ?? 0}
         />
         <StatTile
           icon={<Layers className="h-5 w-5" />}
-          label="Overlap edges"
+          label="Overlaps"
           value={summary?.overlap_edges ?? 0}
         />
         <StatTile
           icon={<Link2 className="h-5 w-5" />}
-          label="Adjacent edges"
+          label="Shared borders"
           value={summary?.adjacent_edges ?? 0}
         />
       </section>
@@ -433,10 +433,10 @@ export function DriverZoneGraphPage() {
               onChange={(e) => setComponentFilter(e.target.value)}
               className="w-48"
             >
-              <option value="all">All components</option>
+              <option value="all">All groups</option>
               {graph?.components.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.id} ({c.zone_count} zone
+                  {groupLabel(c.id)} ({c.zone_count} zone
                   {c.zone_count === 1 ? "" : "s"})
                 </option>
               ))}
@@ -568,12 +568,12 @@ export function DriverZoneGraphPage() {
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Share2 className="h-4 w-4" /> Connected components (
+              <Share2 className="h-4 w-4 text-primary" /> Connected groups (
               {filteredGraph.components.length})
             </CardTitle>
             <p className="text-xs text-muted-foreground mt-1">
-              A component is a group of zones connected through overlap or
-              adjacency. Isolated zones form their own single-node components.
+              A group is a set of zones joined by overlaps or shared borders, so a package can pass between
+              them. A zone with no connection is a group of its own.
             </p>
           </div>
         </CardHeader>
@@ -586,7 +586,7 @@ export function DriverZoneGraphPage() {
             <table className="w-full min-w-[860px] text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="py-3 pr-4 font-medium">Component</th>
+                  <th className="py-3 pr-4 font-medium">Group</th>
                   <th className="py-3 pr-4 font-medium">Members</th>
                   <th className="py-3 pr-4 font-medium text-right">Zones</th>
                   <th className="py-3 pr-4 font-medium text-right">Drivers</th>
@@ -608,8 +608,8 @@ export function DriverZoneGraphPage() {
                       key={c.id}
                       className="border-b border-border/70 last:border-0 hover:bg-muted/50 align-top"
                     >
-                      <td className="py-3 pr-4 font-mono text-xs">
-                        {c.id}
+                      <td className="py-3 pr-4 font-medium">
+                        {groupLabel(c.id)}
                         {isSingleton && (
                           <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-slate-500/10 text-slate-600 dark:text-slate-300 border border-slate-500/20 px-2 py-0.5 text-[10px] font-medium">
                             <CircleDashed className="h-2.5 w-2.5" />
@@ -690,7 +690,7 @@ export function DriverZoneGraphPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle className="flex items-center gap-2">
-            <CircleDashed className="h-4 w-4" /> Isolated Transport Zone Nodes (
+            <CircleDashed className="h-4 w-4 text-primary" /> Zones with no connection (
             {graph?.isolated_nodes.length ?? 0})
           </CardTitle>
           <p className="hidden md:block text-xs text-muted-foreground">
@@ -934,8 +934,8 @@ function NodeDetailCard({ node, degree, onClose }: NodeDetailCardProps) {
                 : "—"
             }
           />
-          <Field label="Component ID" value={<code className="font-mono text-xs">{node.component_id}</code>} />
-          <Field label="Node degree" value={`${degree} connection${degree === 1 ? "" : "s"}`} />
+          <Field label="Group" value={groupLabel(node.component_id)} />
+          <Field label="Connections" value={`${degree} connection${degree === 1 ? "" : "s"}`} />
           <Field
             label="Isolated"
             value={<YesNoBadge value={node.is_isolated} />}
@@ -1165,4 +1165,10 @@ function PairChipList({
       </div>
     </div>
   );
+}
+
+/** "component_1" -> "Group 1". */
+function groupLabel(id: string): string {
+  const n = /(\d+)$/.exec(id)?.[1];
+  return n ? `Group ${n}` : id;
 }

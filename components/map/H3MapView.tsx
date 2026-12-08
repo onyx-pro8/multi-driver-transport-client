@@ -28,7 +28,8 @@ import {
 import { makeHubIcon, makeTerminalIcon } from "@/lib/transportModeIcons";
 import type { ConvertH3Response, DriverZone, HubTerminal } from "@/types";
 import { HandoffMapTooltip } from "@/components/map/HandoffMapTooltip";
-import { LandRouteChainPolyline } from "@/components/map/LandRoutePolyline";
+import { LandRouteChainPolyline, LandRoutePolyline } from "@/components/map/LandRoutePolyline";
+import { greatCirclePath, RouteLegPolyline, splitAtDateLine } from "@/components/map/RouteLegPolyline";
 import { SeaRoutePolyline } from "@/components/map/SeaRoutePolyline";
 import { TransferCellMapTooltip } from "@/components/map/TransferCellMapTooltip";
 import { ZONE_MAP_TOOLTIP_CLASS, ZoneMapTooltip } from "@/components/map/ZoneMapTooltip";
@@ -523,6 +524,8 @@ export type RouteProgressPhase = "completed" | "current" | "upcoming";
 export interface H3MapProgressRouteLeg {
   points: { lat: number; lng: number }[];
   phase: RouteProgressPhase;
+  /** Land legs follow roads, sea legs shipping lanes, air legs a flight arc. Default land. */
+  transportMode?: "land" | "air" | "sea";
 }
 
 export const ROUTE_PROGRESS_LINE_COLORS: Record<RouteProgressPhase, string> = {
@@ -1438,10 +1441,7 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
             />
           ) : (
             <Polyline
-              positions={[
-                [departureHub.lat, departureHub.lng],
-                [arrivalHub.lat, arrivalHub.lng],
-              ]}
+              positions={splitAtDateLine(greatCirclePath(departureHub, arrivalHub))}
               pathOptions={{
                 color: TRANSPORT_MODE_META[hubTransportMode].color,
                 weight: 3,
@@ -1607,22 +1607,37 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
             </Marker>
             {progressRouteLegs && progressRouteLegs.length > 0 ? (
               <>
-                {progressRouteLegs.map((leg, i) =>
-                  leg.points.length >= 2 ? (
+                {progressRouteLegs.map((leg, i) => {
+                  if (leg.points.length < 2) return null;
+                  const legPath = {
+                    color: ROUTE_PROGRESS_LINE_COLORS[leg.phase],
+                    weight: leg.phase === "current" ? 6 : 4,
+                    opacity: leg.phase === "upcoming" ? 0.75 : 0.95,
+                    lineCap: "round" as const,
+                    lineJoin: "round" as const,
+                    dashArray: leg.phase === "upcoming" ? "8 10" : undefined,
+                  };
+                  const mode = leg.transportMode ?? "land";
+                  if (mode !== "land") {
+                    // Sea legs keep to the water and air legs fly straight between their two ends.
+                    return (
+                      <RouteLegPolyline
+                        key={`progress-leg-${i}-${leg.phase}`}
+                        from={leg.points[0]}
+                        to={leg.points[leg.points.length - 1]}
+                        mode={mode}
+                        pathOptions={legPath}
+                      />
+                    );
+                  }
+                  return (
                     <LandRouteChainPolyline
                       key={`progress-leg-${i}-${leg.phase}`}
                       points={leg.points}
-                      pathOptions={{
-                        color: ROUTE_PROGRESS_LINE_COLORS[leg.phase],
-                        weight: leg.phase === "current" ? 6 : 4,
-                        opacity: leg.phase === "upcoming" ? 0.75 : 0.95,
-                        lineCap: "round",
-                        lineJoin: "round",
-                        dashArray: leg.phase === "upcoming" ? "8 10" : undefined,
-                      }}
+                      pathOptions={legPath}
                     />
-                  ) : null
-                )}
+                  );
+                })}
                 {accentRouteLegs?.map((leg, i) => {
                   if (leg.points.length < 2) return null;
                   const accentPath = {
@@ -1666,16 +1681,18 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
                   }
                   const meta = TRANSPORT_MODE_META[mode];
                   return (
-                    <Polyline
+                    <RouteLegPolyline
                       key={`accent-route-seg-${i}`}
-                      positions={leg.points.map((p) => [p.lat, p.lng] as [number, number])}
+                      from={leg.points[0]}
+                      to={leg.points[leg.points.length - 1]}
+                      mode="air"
                       pathOptions={{
                         ...accentPath,
                         dashArray: meta.dashArray,
                       }}
                     >
                       {accentTip}
-                    </Polyline>
+                    </RouteLegPolyline>
                   );
                 })}
               </>
@@ -1739,26 +1756,26 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
                   }
                   const meta = TRANSPORT_MODE_META[mode];
                   return (
-                    <Polyline
+                    <RouteLegPolyline
                       key={`accent-route-seg-${i}`}
-                      positions={leg.points.map((p) => [p.lat, p.lng] as [number, number])}
+                      from={leg.points[0]}
+                      to={leg.points[leg.points.length - 1]}
+                      mode="air"
                       pathOptions={{
                         ...accentPath,
                         dashArray: meta.dashArray,
                       }}
                     >
                       {accentTip}
-                    </Polyline>
+                    </RouteLegPolyline>
                   );
                 })}
               </>
             ) : (
-              <Polyline
-                positions={[
-                  [pickupCenter.lat, pickupCenter.lng],
-                  [dropoffCenter.lat, dropoffCenter.lng],
-                ]}
-                pathOptions={{ color: "#238636", weight: 4, opacity: 0.85 }}
+              <LandRoutePolyline
+                from={pickupCenter}
+                to={dropoffCenter}
+                pathOptions={{ color: "#238636", weight: 4, opacity: 0.85, lineCap: "round", lineJoin: "round" }}
               />
             )}
             {currentLocation &&
@@ -1875,10 +1892,7 @@ const PathHubZonesLayer = memo(function PathHubZonesLayer({
                 />
               ) : (
                 <Polyline
-                  positions={[
-                    [dep.lat, dep.lng],
-                    [arr.lat, arr.lng],
-                  ]}
+                  positions={splitAtDateLine(greatCirclePath(dep, arr))}
                   pathOptions={{
                     color: routeMeta.color,
                     weight: 2.5,
@@ -1962,10 +1976,7 @@ const SavedZonesLayer = memo(function SavedZonesLayer({
                   />
                 ) : (
                   <Polyline
-                    positions={[
-                      [dep.lat, dep.lng],
-                      [arr.lat, arr.lng],
-                    ]}
+                    positions={splitAtDateLine(greatCirclePath(dep, arr))}
                     pathOptions={{
                       color: routeMeta.color,
                       weight: 2.5,

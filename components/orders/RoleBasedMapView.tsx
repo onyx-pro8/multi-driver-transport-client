@@ -16,6 +16,7 @@ import { buildRouteHandoffs, buildRouteSegments, transporterZoneLabel } from "@/
 import type { RouteMapLeg } from "@/lib/orderRouteChain";
 import { getActiveDeliveryPosition, getSegmentNodeState } from "@/lib/deliveryProgress";
 import { isPffPaymentMethod } from "@/lib/paymentFlow";
+import { normalizeTransportMode } from "@/lib/transportMode";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { DeliveryProgressTimeline } from "@/components/orders/SegmentTimeline";
@@ -287,6 +288,8 @@ export function RoleBasedMapView({
 
     const legs: H3MapProgressRouteLeg[] = [];
     const legCount = waypoints.length - 1;
+    // Each leg is carried by one zone of the route; its mode decides how the line is drawn.
+    const legZones = selectedChain?.zone_ids.length === legCount ? selectedChain.zone_ids : null;
 
     for (let i = 0; i < legCount; i++) {
       const seg =
@@ -303,10 +306,13 @@ export function RoleBasedMapView({
       legs.push({
         points: [waypoints[i], waypoints[i + 1]],
         phase,
+        transportMode: legZones
+          ? normalizeTransportMode(zonesById.get(legZones[i])?.transport_method)
+          : "land",
       });
     }
     return legs;
-  }, [endpointCoords, handoffMarkers, mapSegments, activePosition]);
+  }, [endpointCoords, handoffMarkers, mapSegments, activePosition, selectedChain, zonesById]);
 
   const accentRouteLegs = useMemo((): RouteMapLeg[] | null => {
     if (emphasizeSegmentIds.length === 0 || !progressRouteLegs?.length) return null;
@@ -319,7 +325,7 @@ export function RoleBasedMapView({
         mine.has(seg.segment_id) &&
         progressRouteLegs[i].points.length >= 2
       ) {
-        out.push({ points: progressRouteLegs[i].points, transportMode: "land" });
+        out.push({ points: progressRouteLegs[i].points, transportMode: progressRouteLegs[i].transportMode ?? "land" });
       }
     }
     return out.length > 0 ? out : null;

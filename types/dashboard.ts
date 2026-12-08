@@ -21,6 +21,8 @@ export interface DeliveryLeg {
   driver_id: number;
   driver_name: string;
   state: LegState;
+  /** How this leg travels: the map follows roads, sea lanes or a flight arc. */
+  mode?: "land" | "air" | "sea";
 }
 
 export interface TrackedDelivery {

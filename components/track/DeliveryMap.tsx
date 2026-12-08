@@ -1,14 +1,15 @@
 "use client";
 
 import L from "leaflet";
-import { useEffect, useMemo } from "react";
+import { type ReactNode, useEffect, useMemo } from "react";
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { pointAlongPath, splitAtDateLine, useLegPath, wrapPoint, type LegMode } from "@/components/map/RouteLegPolyline";
 import type { DeliveryStop, LegState, TrackedDelivery } from "@/types/dashboard";
 
 const LEG_STYLE: Record<LegState, L.PathOptions> = {
-  done: { color: "#2ea043", weight: 5, opacity: 0.95 },
-  carrying: { color: "#d29922", weight: 6, opacity: 1 },
-  waiting: { color: "#8b949e", weight: 4, opacity: 0.85, dashArray: "8 10" },
+  done: { color: "#2ea043", weight: 5, opacity: 0.95, lineCap: "round", lineJoin: "round" },
+  carrying: { color: "#d29922", weight: 6, opacity: 1, lineCap: "round", lineJoin: "round" },
+  waiting: { color: "#8b949e", weight: 4, opacity: 0.85, dashArray: "8 10", lineCap: "round", lineJoin: "round" },
 };
 
 const STOP_TEXT: Record<DeliveryStop["kind"], string> = {
@@ -73,7 +74,6 @@ export function DeliveryMap({ delivery, height = "100%" }: { delivery: TrackedDe
     const b = stops.find((s) => s.index === leg.index + 1);
     return a && b ? { leg, from: a, to: b } : null;
   });
-  const carrying = legs.find((l) => l?.leg.state === "carrying") ?? null;
 
   return (
     <div className="relative h-full w-full overflow-hidden" style={{ height }}>
@@ -85,19 +85,31 @@ export function DeliveryMap({ delivery, height = "100%" }: { delivery: TrackedDe
         {delivery ? <FitRoute points={points} id={delivery.order_id} /> : null}
         {legs.map((l) =>
           l ? (
-            <Polyline
+            <TrackLeg
               key={`leg-${l.leg.index}`}
-              positions={[
-                [l.from.lat, l.from.lng],
-                [l.to.lat, l.to.lng],
-              ]}
-              pathOptions={LEG_STYLE[l.leg.state]}
-            >
-              <Tooltip sticky>
-                Leg {l.leg.index + 1}: {l.leg.driver_name}
-                {l.leg.state === "done" ? " · done" : l.leg.state === "carrying" ? " · carrying it now" : " · not started"}
-              </Tooltip>
-            </Polyline>
+              from={l.from}
+              to={l.to}
+              mode={l.leg.mode ?? "land"}
+              style={LEG_STYLE[l.leg.state]}
+              tooltip={
+                <>
+                  Leg {l.leg.index + 1}: {l.leg.driver_name}
+                  {l.leg.state === "done" ? " · done" : l.leg.state === "carrying" ? " · carrying it now" : " · not started"}
+                </>
+              }
+              truck={
+                l.leg.state === "carrying" ? (
+                  <Tooltip direction="top" offset={[0, -16]}>
+                    <div className="text-xs">
+                      <div className="font-semibold">{l.leg.driver_name}</div>
+                      <div>
+                        Carrying it on leg {l.leg.index + 1} of {delivery?.legs.length}
+                      </div>
+                    </div>
+                  </Tooltip>
+                ) : null
+              }
+            />
           ) : null
         )}
         {stops.map((s) => (
@@ -116,23 +128,44 @@ export function DeliveryMap({ delivery, height = "100%" }: { delivery: TrackedDe
             </Tooltip>
           </Marker>
         ))}
-        {carrying ? (
-          <Marker
-            position={[(carrying.from.lat + carrying.to.lat) / 2, (carrying.from.lng + carrying.to.lng) / 2]}
-            icon={truckIcon()}
-            zIndexOffset={1000}
-          >
-            <Tooltip direction="top" offset={[0, -16]}>
-              <div className="text-xs">
-                <div className="font-semibold">{carrying.leg.driver_name}</div>
-                <div>
-                  Carrying it on leg {carrying.leg.index + 1} of {delivery?.legs.length}
-                </div>
-              </div>
-            </Tooltip>
-          </Marker>
-        ) : null}
       </MapContainer>
     </div>
+  );
+}
+
+/**
+ * One leg of the delivery: along the roads, a sea lane or a flight arc, with
+ * the truck halfway along the real path while this leg is being carried.
+ */
+function TrackLeg({
+  from,
+  to,
+  mode,
+  style,
+  tooltip,
+  truck,
+}: {
+  from: { lat: number; lng: number };
+  to: { lat: number; lng: number };
+  mode: LegMode;
+  style: L.PathOptions;
+  tooltip: ReactNode;
+  truck: ReactNode;
+}) {
+  const path = useLegPath(from, to, mode);
+  if (!path) return null;
+  const halfway = truck ? pointAlongPath(path, 0.5) : null;
+  const truckAt = halfway ? wrapPoint(halfway) : null;
+  return (
+    <>
+      <Polyline positions={splitAtDateLine(path)} pathOptions={style}>
+        <Tooltip sticky>{tooltip}</Tooltip>
+      </Polyline>
+      {truckAt ? (
+        <Marker position={truckAt} icon={truckIcon()} zIndexOffset={1000}>
+          {truck}
+        </Marker>
+      ) : null}
+    </>
   );
 }

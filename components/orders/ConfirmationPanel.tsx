@@ -12,11 +12,17 @@ import {
   Clock,
   Loader2,
   Map as MapIcon,
+  CalendarClock,
+  MapPin,
+  Navigation,
   Package,
+  Route as RouteIcon,
+  Shapes,
+  Truck,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { confirmSegment, getOrderById, rejectSegment, updateSegmentLegStatus } from "@/lib/api";
 import {
   canSegmentMarkInTransit,
@@ -26,18 +32,23 @@ import {
   segmentActionBlockedReason,
   SEGMENT_LEG_LABELS,
 } from "@/lib/trackingActions";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import type {
   Order,
   RouteConfirmationStatus,
   SegmentCostStatus,
   TransporterConfirmationItem,
 } from "@/types";
-import { RouteStatusBadge, TrackingStatusBadge } from "@/components/orders/RouteStatusBadge";
+import { RouteStatusBadge } from "@/components/orders/RouteStatusBadge";
 import { OrderProgressBar } from "@/components/orders/SegmentTimeline";
 import { ScheduleInactiveNotice } from "@/components/orders/ScheduleInactiveNotice";
 import { RejectSegmentDialog } from "@/components/orders/RejectSegmentDialog";
 import { OrderDetailModal } from "@/components/orders/OrderDetailModal";
+import { ProductCover } from "@/components/products/productUi";
+import { StatusPill, trackingStatusPill, type StatusTone } from "@/components/ui/StatusPill";
+import { OrderFact } from "@/components/orders/OrderJourneySteps";
+import { capitalize } from "@/components/orders/ShipmentCards";
+import type { ProductCategory } from "@/types/mdtms";
 import { PACKAGE_TYPE_LABELS } from "@/lib/pricing";
 import {
   defaultPaymentPackageEntry,
@@ -129,49 +140,36 @@ function formatPaymentPackagesSummary(packages: PaymentPackageEntry[]): string |
     .join(" | ");
 }
 
-function SegmentShipmentDetails({ item }: { item: TransporterConfirmationItem }) {
+/** What this leg carries: the payment packages on a PFF payment leg, otherwise the goods. */
+function segmentPackageText(item: TransporterConfirmationItem): string {
   if (item.leg_phase === "payment") {
     const packages =
       item.payment_packages && item.payment_packages.length > 0
         ? item.payment_packages
         : [defaultPaymentPackageEntry()];
-    const summary = formatPaymentPackagesSummary(packages);
-
-    return (
-      <div className="mt-2 rounded-lg border border-violet-500/30 bg-violet-500/5 px-3 py-2">
-        <p className="text-[11px] font-medium uppercase tracking-wide text-violet-700 dark:text-violet-300">
-          Payment details
-        </p>
-        <p className="text-sm mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Package className="h-3.5 w-3.5 text-violet-600 dark:text-violet-300 shrink-0" />
-          <span>{summary}</span>
-        </p>
-      </div>
-    );
+    return formatPaymentPackagesSummary(packages) ?? "—";
   }
-
-  return <ShipmentPackageDetails item={item} />;
+  return formatShipmentPackageSummary(item) ?? "Not given yet. Ask the seller if you need it to quote.";
 }
 
-function ShipmentPackageDetails({ item }: { item: TransporterConfirmationItem }) {
-  const summary = formatShipmentPackageSummary(item);
-  if (!summary) {
-    return (
-      <p className="text-xs text-amber-700 dark:text-amber-300 mt-2">
-        Package weight and dimensions not provided — ask the seller if you need them to quote.
-      </p>
-    );
-  }
+/** The status shown on a shipment: what the driver must do, or where the delivery is. */
+function groupPill(group: OrderGroup): { tone: StatusTone; label: string } {
+  const first = group.items[0];
+  if (!group.actionable) return { tone: "danger", label: group.rejectedCount > 0 ? "Rejected" : "Previous route" };
+  if (group.pendingCount > 0) return { tone: "waiting", label: "Waiting for you" };
+  if (first?.route_selection_status === "confirmed") return trackingStatusPill(first.order_tracking_status);
+  return { tone: "neutral", label: "Accepted" };
+}
 
+function GroupThumb({ group, className }: { group: OrderGroup; className?: string }) {
   return (
-    <div className="mt-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-2">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-        Shipment details
-      </p>
-      <p className="text-sm mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <Package className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-        <span>{summary}</span>
-      </p>
+    <div className={cn("h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted", className)}>
+      <ProductCover
+        url={group.image_url}
+        category={(group.category ?? "miscellaneous") as ProductCategory}
+        alt=""
+        sizes="64px"
+      />
     </div>
   );
 }
@@ -208,12 +206,6 @@ function SegmentAvailabilityBadge({ item }: { item: TransporterConfirmationItem 
   return null;
 }
 
-const SEGMENT_STATUS_BADGE: Record<string, string> = {
-  pending: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20",
-  accepted: "bg-green-500/10 text-green-700 dark:text-green-300 border border-green-500/20",
-  rejected: "bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/20",
-};
-
 /** Current selection that still needs action or is in progress — not rejected/superseded. */
 export function isActiveTransporterConfirmation(
   item: TransporterConfirmationItem,
@@ -234,6 +226,9 @@ interface OrderGroup {
   route_labels: string[];
   sender_name: string | null;
   receiver_name: string | null;
+  product_name: string | null;
+  image_url: string | null;
+  category: string | null;
   transporters: string[];
   sender_address: string;
   destination_address: string;
@@ -267,6 +262,9 @@ function buildGroups(
         route_labels: [],
         sender_name: item.sender_name ?? null,
         receiver_name: item.receiver_name ?? null,
+        product_name: item.product_name ?? null,
+        image_url: item.image_url ?? null,
+        category: item.category ?? null,
         transporters: [],
         sender_address: item.sender_address,
         destination_address: item.destination_address,
@@ -393,8 +391,9 @@ export function ConfirmationPanel({ items, onUpdated, onPatchItem, onMessage }: 
     return (
       <Button
         type="button"
-        size="lg"
-        className={cn("h-11 min-w-[11rem] px-5 text-sm font-semibold shadow-sm", className)}
+        variant="outline"
+        size="sm"
+        className={className}
         disabled={loading}
         onClick={(e) => {
           e.stopPropagation();
@@ -406,7 +405,7 @@ export function ConfirmationPanel({ items, onUpdated, onPatchItem, onMessage }: 
         ) : (
           <Package className="h-4 w-4" />
         )}
-        Order details
+        Details
       </Button>
     );
   }
@@ -483,6 +482,8 @@ export function ConfirmationPanel({ items, onUpdated, onPatchItem, onMessage }: 
     const rejectingItem =
       selectedGroup.items.find((i) => i.segment_id === rejectingId) ?? null;
     const mySegmentIds = selectedGroup.items.map((i) => i.segment_id);
+    const selectedPill = groupPill(selectedGroup);
+    const selectedFee = transporterSegmentCostTotal(selectedGroup.items);
 
     return (
       <div className="space-y-4">
@@ -501,67 +502,61 @@ export function ConfirmationPanel({ items, onUpdated, onPatchItem, onMessage }: 
         </Button>
 
         <Card>
-          <CardHeader className="pb-2">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <CardTitle className="text-base">
-                  Order #{selectedGroup.order_id}
-                  {!selectedGroup.actionable && (
-                    <span className="ml-2 text-xs font-medium text-red-700 dark:text-red-300">
-                      Rejected / previous route
-                    </span>
-                  )}
-                </CardTitle>
-                {selectedGroup.route_labels.length > 0 && (
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {selectedGroup.route_labels.join(" · ")}
-                  </p>
-                )}
-                <p className="text-xs text-muted-foreground mt-1">
-                  {selectedGroup.sender_name || "Seller"} {"->"} {selectedGroup.receiver_name || "Buyer"}
+          <CardContent className="flex flex-wrap items-start gap-4 p-5">
+            <GroupThumb group={selectedGroup} />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-lg font-semibold">
+                  {selectedGroup.product_name ?? `Order #${selectedGroup.order_id}`}
                 </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {selectedGroup.sender_address || "—"} → {selectedGroup.destination_address || "—"}
-                </p>
-                {selectedGroup.transporters.length > 0 && (
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Drivers: {selectedGroup.transporters.join(" · ")}
-                  </p>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  {selectedGroup.pendingCount} pending · {selectedGroup.acceptedCount} accepted ·{" "}
-                  {selectedGroup.rejectedCount} rejected
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Shipment distance:{" "}
-                  <span className="font-medium text-foreground">
-                    {formatDistanceKm(transporterDistanceTotalKm(selectedGroup.items))}
-                  </span>
-                </p>
-                {formatShipmentPackageSummary(trackingItem) && (
-                  <p className="text-xs text-muted-foreground mt-1 flex flex-wrap items-center gap-1">
-                    <Package className="h-3 w-3 shrink-0" />
-                    {formatShipmentPackageSummary(trackingItem)}
-                  </p>
-                )}
-                {selectedGroup.actionable &&
-                  trackingItem.route_selection_status === "confirmed" && (
-                  <div className="flex flex-wrap items-center gap-2 pt-2">
-                    {trackingItem.pickup_ready_at ? (
-                      <TrackingStatusBadge status={trackingItem.order_tracking_status} />
-                    ) : (
-                      <span className="text-xs text-muted-foreground">Awaiting seller pick ready</span>
-                    )}
-                  </div>
-                )}
+                <StatusPill tone={selectedPill.tone} dot>
+                  {selectedPill.label}
+                </StatusPill>
               </div>
-              <OrderDetailsButton
-                orderId={selectedGroup.order_id}
-                segmentIds={mySegmentIds}
-                className="shrink-0"
-              />
+              <p className="text-sm text-muted-foreground">
+                Order #{selectedGroup.order_id}
+                {selectedGroup.route_labels.length > 0 ? ` · ${selectedGroup.route_labels.join(" · ")}` : ""}
+                {" · "}
+                {selectedGroup.sender_name || "Seller"} → {selectedGroup.receiver_name || "Buyer"}
+              </p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <OrderFact
+                  icon={MapPin}
+                  label="From → to"
+                  value={`${selectedGroup.sender_address || "—"} → ${selectedGroup.destination_address || "—"}`}
+                />
+                <OrderFact
+                  icon={Truck}
+                  label="Drivers"
+                  value={selectedGroup.transporters.length > 0 ? selectedGroup.transporters.join(", ") : "—"}
+                />
+                <OrderFact
+                  icon={RouteIcon}
+                  label="Distance"
+                  value={formatDistanceKm(transporterDistanceTotalKm(selectedGroup.items))}
+                />
+                <OrderFact icon={Package} label="Package" value={segmentPackageText(trackingItem)} />
+              </div>
+              <p className="mt-4 text-xs text-muted-foreground">
+                {selectedGroup.pendingCount} waiting for you · {selectedGroup.acceptedCount} accepted ·{" "}
+                {selectedGroup.rejectedCount} rejected
+                {selectedGroup.actionable &&
+                trackingItem.route_selection_status === "confirmed" &&
+                !trackingItem.pickup_ready_at
+                  ? " · Waiting for the seller to mark the pickup ready"
+                  : ""}
+              </p>
             </div>
-          </CardHeader>
+            <div className="flex flex-col items-end gap-2">
+              {selectedFee ? (
+                <div className="text-right">
+                  <p className="text-xs text-muted-foreground">Your fee</p>
+                  <p className="text-lg font-bold">{selectedFee}</p>
+                </div>
+              ) : null}
+              <OrderDetailsButton orderId={selectedGroup.order_id} segmentIds={mySegmentIds} />
+            </div>
+          </CardContent>
         </Card>
 
         {!selectedGroup.actionable && (
@@ -592,9 +587,9 @@ export function ConfirmationPanel({ items, onUpdated, onPatchItem, onMessage }: 
         )}
 
         <div>
-          <h3 className="text-sm font-semibold mb-1">Your segments</h3>
+          <h3 className="text-sm font-semibold mb-1">Your legs</h3>
           <p className="text-xs text-muted-foreground mb-3">
-            Your assigned zones are highlighted. Segment prices are view-only here — set quotes on{" "}
+            Accept or reject each leg, then mark it picked up and in transit. Prices are view-only here; set them on{" "}
             <Link href="/quote-requests" className="text-primary hover:underline font-medium">
               Set prices
             </Link>
@@ -663,80 +658,81 @@ export function ConfirmationPanel({ items, onUpdated, onPatchItem, onMessage }: 
       !group.route_is_complete || (group.schedule_inactive_zones?.length ?? 0) > 0;
     const packageSummary = formatShipmentPackageSummary(group.items[0]);
     const segmentIds = group.items.map((i) => i.segment_id);
+    const pill = groupPill(group);
     return (
       <Card
         key={group.key}
         className={cn(
-          "cursor-pointer transition-colors hover:bg-muted/30",
-          !group.actionable && "border-red-500/25 bg-red-500/[0.03]",
+          "cursor-pointer transition-colors hover:border-primary/40",
+          !group.actionable && "border-danger/25 bg-danger/[0.03]",
         )}
         onClick={() => setSelectedKey(group.key)}
       >
-        <CardContent className="py-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="font-medium truncate">
-                Order #{group.order_id}
-                {group.route_labels.length > 0 && (
-                  <span className="text-muted-foreground font-normal">
-                    {" · "}
-                    {group.route_labels.join(" · ")}
-                  </span>
-                )}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1 truncate">
-                {group.sender_name || "Seller"} {"->"} {group.receiver_name || "Buyer"}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1 truncate">
-                {group.sender_address || "—"} → {group.destination_address || "—"}
-              </p>
-              {group.transporters.length > 0 && (
-                <p className="text-xs text-muted-foreground mt-1 truncate">
-                  Drivers: {group.transporters.join(" · ")}
-                </p>
-              )}
-              {packageSummary && (
-                <p className="text-xs text-muted-foreground mt-1 flex flex-wrap items-center gap-1">
-                  <Package className="h-3 w-3 shrink-0" />
+        <CardContent className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
+          <GroupThumb group={group} />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="truncate font-semibold">{group.product_name ?? `Order #${group.order_id}`}</p>
+              <StatusPill tone={pill.tone} dot>
+                {pill.label}
+              </StatusPill>
+            </div>
+            <p className="mt-0.5 truncate text-sm text-muted-foreground">
+              Order #{group.order_id}
+              {group.route_labels.length > 0 ? ` · ${group.route_labels.join(" · ")}` : ""}
+              {" · "}
+              {group.sender_name || "Seller"} → {group.receiver_name || "Buyer"}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <span className="inline-flex min-w-0 items-center gap-1">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+                <span className="truncate">
+                  {group.sender_address || "—"} → {group.destination_address || "—"}
+                </span>
+              </span>
+              {packageSummary ? (
+                <span className="inline-flex items-center gap-1">
+                  <Package className="h-3.5 w-3.5 shrink-0 text-primary" />
                   {packageSummary}
-                </p>
-              )}
-              <p className="text-xs text-muted-foreground mt-1">
-                {group.items.length} segment{group.items.length === 1 ? "" : "s"}
-                {group.actionable && group.pendingCount > 0 && (
-                  <span className="ml-2 text-amber-700 dark:text-amber-300 font-medium">
-                    {group.pendingCount} pending
+                </span>
+              ) : null}
+              <span className="inline-flex items-center gap-1">
+                <Truck className="h-3.5 w-3.5 shrink-0 text-primary" />
+                {group.items.length} leg{group.items.length === 1 ? "" : "s"}
+                {group.transporters.length > 0 ? ` · ${group.transporters.join(", ")}` : ""}
+              </span>
+              {shipmentDistance != null ? (
+                <span className="inline-flex items-center gap-1">
+                  <RouteIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  {formatDistanceKm(shipmentDistance)}
+                </span>
+              ) : null}
+            </div>
+            {group.actionable && (group.pendingCount > 0 || hasAvailabilityIssue) ? (
+              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium">
+                {group.pendingCount > 0 ? (
+                  <span className="text-amber-700 dark:text-amber-300">
+                    {group.pendingCount} leg{group.pendingCount === 1 ? "" : "s"} waiting for your answer
                   </span>
-                )}
-                {!group.actionable && (
-                  <span className="ml-2 text-red-700 dark:text-red-300 font-medium">
-                    {group.rejectedCount > 0
-                      ? `${group.rejectedCount} rejected`
-                      : "Previous route"}
-                  </span>
-                )}
-                {segmentCostTotal && (
-                  <span className="ml-2 font-medium text-foreground">
-                    · Your cost: {segmentCostTotal}
-                  </span>
-                )}
-                {shipmentDistance != null && (
-                  <span className="ml-2 font-medium text-foreground">
-                    · Distance: {formatDistanceKm(shipmentDistance)}
-                  </span>
-                )}
-                {group.actionable && hasAvailabilityIssue && (
-                  <span className="ml-2 inline-flex items-center gap-1 text-sky-700 dark:text-sky-300 font-medium">
+                ) : null}
+                {hasAvailabilityIssue ? (
+                  <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-300">
                     <Clock className="h-3 w-3" />
                     Route availability limited
                   </span>
-                )}
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <OrderDetailsButton orderId={group.order_id} segmentIds={segmentIds} />
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
-            </div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            {segmentCostTotal ? (
+              <div className="text-right">
+                <p className="text-xs text-muted-foreground">Your fee</p>
+                <p className="text-lg font-bold">{segmentCostTotal}</p>
+              </div>
+            ) : null}
+            <OrderDetailsButton orderId={group.order_id} segmentIds={segmentIds} />
+            <ChevronRight className="h-5 w-5 text-muted-foreground" />
           </div>
         </CardContent>
       </Card>
@@ -749,13 +745,13 @@ export function ConfirmationPanel({ items, onUpdated, onPatchItem, onMessage }: 
         <div>
           <h3 className="text-sm font-semibold">Active requests</h3>
           <p className="text-xs text-muted-foreground">
-            Pending and accepted segments on the currently selected route. Use Order details for
-            the full shipment modal, or open a card to manage your segments.
+            Legs waiting for your answer and legs you accepted on each order's current route. Press
+            Details for the whole shipment, or open a card to answer and update your legs.
           </p>
         </div>
         {totalPending > 0 && (
           <p className="text-sm text-muted-foreground">
-            {totalPending} segment{totalPending === 1 ? "" : "s"} awaiting your response across{" "}
+            {totalPending} leg{totalPending === 1 ? "" : "s"} waiting for your answer across{" "}
             {activeGroups.length} order{activeGroups.length === 1 ? "" : "s"}.
           </p>
         )}
@@ -843,157 +839,128 @@ function SegmentCard({
         ? `Zones ${item.zone_ids.join(", ")}`
         : null;
 
+  const statusPill =
+    item.status === "pending"
+      ? { tone: "waiting" as const, label: "Waiting for you" }
+      : item.status === "accepted"
+        ? { tone: "success" as const, label: "Accepted" }
+        : { tone: "danger" as const, label: "Rejected" };
+  const legActions =
+    item.status === "accepted" && item.route_selection_status === "confirmed" && (showPickedUp || showInTransit);
+
   return (
-    <Card
-      className={cn(
-        "border-primary/40 ring-1 ring-primary/25 bg-primary/[0.03]",
-        segmentUnavailable && "border-sky-500/40 ring-sky-500/20",
-        readOnly && "opacity-95",
-      )}
-    >
-      <CardHeader className="pb-2">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-primary mb-1">
-              Your segment
-            </p>
-            <CardTitle className="text-base">
-              {item.leg_phase ? (
-                <span className="text-violet-700 dark:text-violet-300 text-xs font-medium uppercase tracking-wide block mb-0.5">
-                  {pffLegPhaseLabel(item.leg_phase)}
-                </span>
-              ) : null}
-              Segment {item.segment_index + 1}: {item.from_label} → {item.to_label}
-            </CardTitle>
-            {zoneLabel && (
-              <p className="text-xs font-semibold text-primary mt-1">{zoneLabel}</p>
-            )}
-            {handoffLabel ? (
-              <p className="text-xs text-amber-700 dark:text-amber-300 mt-1 font-medium">
-                {handoffLabel}
+    <Card className={cn(segmentUnavailable && "border-sky-500/40", readOnly && "opacity-95")}>
+      <CardContent className="space-y-4 p-4 sm:p-5">
+        <div className="flex flex-wrap items-start gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-semibold text-primary">
+            {item.segment_index + 1}
+          </span>
+          <div className="min-w-0 flex-1">
+            {item.leg_phase ? (
+              <p className="text-xs font-medium uppercase tracking-wide text-violet-700 dark:text-violet-300">
+                {pffLegPhaseLabel(item.leg_phase)}
               </p>
             ) : null}
-            <p className="text-xs text-muted-foreground mt-1">
-              Driver:{" "}
-              <span className="font-medium text-foreground">{item.transporter_name}</span>
+            <p className="break-words font-semibold">
+              {item.from_label} → {item.to_label}
             </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Driver:{" "}
-              <span className="font-medium text-foreground">
-                {item.driver_name ?? "—"}
-              </span>
+            <p className="text-xs text-muted-foreground">
+              Your leg{zoneLabel ? ` · ${zoneLabel}` : ""}
             </p>
-            {item.transport_method && (
-              <p className="text-xs text-muted-foreground mt-1">
-                Method:{" "}
-                <span className="font-medium text-foreground uppercase">
-                  {item.transport_method}
-                </span>
-              </p>
-            )}
-            <p className="text-xs text-muted-foreground mt-1">
-              Request sent: {new Date(item.sent_at).toLocaleString()}
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Segment distance:{" "}
-              <span className="font-medium text-foreground">{formatDistanceKm(item.distance_km)}</span>
-            </p>
-            <SegmentShipmentDetails item={item} />
-            <p className="text-sm font-medium mt-3">Your segment cost</p>
+            {handoffLabel ? (
+              <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">{handoffLabel}</p>
+            ) : null}
+          </div>
+          <StatusPill tone={statusPill.tone} dot>
+            {statusPill.label}
+          </StatusPill>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <OrderFact icon={Truck} label="Driver" value={item.transporter_name} />
+          {item.driver_name && item.driver_name !== item.transporter_name ? (
+            <OrderFact icon={Shapes} label="Driver name on the zone" value={item.driver_name} />
+          ) : null}
+          {item.transport_method ? (
+            <OrderFact icon={Navigation} label="Method" value={capitalize(item.transport_method)} />
+          ) : null}
+          <OrderFact icon={RouteIcon} label="Distance" value={formatDistanceKm(item.distance_km)} />
+          <OrderFact icon={CalendarClock} label="Request sent" value={formatDate(item.sent_at)} />
+          <OrderFact icon={Package} label={item.leg_phase === "payment" ? "Payment" : "Package"} value={segmentPackageText(item)} />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/50 px-4 py-3">
+          <div>
+            <p className="text-xs text-muted-foreground">Your fee for this leg</p>
             <p
               className={cn(
-                "text-sm font-semibold mt-1",
-                item.final_cost != null ? "text-foreground" : "text-amber-700 dark:text-amber-300"
+                "text-lg font-bold",
+                item.final_cost == null && "text-amber-700 dark:text-amber-300"
               )}
             >
               {transporterSegmentCostLabel(item)}
             </p>
-            {item.final_cost == null && item.status === "pending" && (
-              <p className="text-xs text-muted-foreground mt-1">
-                Set or update this quote on{" "}
-                <Link href="/quote-requests" className="text-primary hover:underline font-medium">
+            {item.final_cost == null && item.status === "pending" ? (
+              <p className="text-xs text-muted-foreground">
+                Set or update it on{" "}
+                <Link href="/quote-requests" className="font-medium text-primary hover:underline">
                   Set prices
                 </Link>
                 .
               </p>
-            )}
+            ) : null}
           </div>
-          <div className="flex flex-col items-end gap-2">
-            <span
-              className={cn(
-                "rounded-full px-2 py-0.5 text-xs font-medium capitalize",
-                SEGMENT_STATUS_BADGE[item.status]
-              )}
-            >
-              {item.status}
-            </span>
-            {!readOnly && item.status === "pending" && (
-              <div className="flex flex-wrap justify-end gap-2 rounded-xl border-2 border-primary/40 bg-primary/10 p-2 shadow-sm">
+          {!readOnly && item.status === "pending" ? (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                onClick={() => onAccept(item.segment_id)}
+                disabled={actingId === item.segment_id}
+              >
+                {actingId === item.segment_id ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Check className="h-4 w-4" />
+                )}
+                Accept
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="border-danger/40 text-danger hover:bg-danger/5"
+                onClick={() => onOpenReject(item.segment_id)}
+                disabled={actingId === item.segment_id}
+              >
+                <X className="h-4 w-4" />
+                Reject
+              </Button>
+            </div>
+          ) : legActions ? (
+            <div className="flex flex-wrap gap-2">
+              {showPickedUp && (
                 <Button
                   type="button"
-                  className="min-w-[6.5rem] shadow-md"
-                  onClick={() => onAccept(item.segment_id)}
-                  disabled={actingId === item.segment_id}
+                  disabled={legUpdating}
+                  onClick={() => onSegmentLegAction(item.segment_id, "picked_up")}
                 >
-                  {actingId === item.segment_id ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Check className="h-4 w-4" />
-                  )}
-                  Accept
+                  {legUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Package className="h-4 w-4" />}
+                  Picked up
                 </Button>
+              )}
+              {showInTransit && (
                 <Button
                   type="button"
-                  variant="outline"
-                  className="min-w-[6.5rem] border-danger/40 bg-background text-danger hover:bg-red-50 dark:hover:bg-red-950/30"
-                  onClick={() => onOpenReject(item.segment_id)}
-                  disabled={actingId === item.segment_id}
+                  disabled={legUpdating}
+                  onClick={() => onSegmentLegAction(item.segment_id, "in_transit")}
                 >
-                  <X className="h-4 w-4" />
-                  Reject
+                  {legUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Clock className="h-4 w-4" />}
+                  In transit
                 </Button>
-              </div>
-            )}
-            {item.status === "accepted" &&
-              item.route_selection_status === "confirmed" &&
-              (showPickedUp || showInTransit) && (
-                <div className="flex flex-wrap justify-end gap-2 rounded-xl border border-primary/30 bg-accent p-2 shadow-sm">
-                  {showPickedUp && (
-                    <Button
-                      type="button"
-                      className="min-w-[7rem] shadow-md"
-                      disabled={legUpdating}
-                      onClick={() => onSegmentLegAction(item.segment_id, "picked_up")}
-                    >
-                      {legUpdating ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Package className="h-4 w-4" />
-                      )}
-                      Picked up
-                    </Button>
-                  )}
-                  {showInTransit && (
-                    <Button
-                      type="button"
-                      className="min-w-[7rem] shadow-md"
-                      disabled={legUpdating}
-                      onClick={() => onSegmentLegAction(item.segment_id, "in_transit")}
-                    >
-                      {legUpdating ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Clock className="h-4 w-4" />
-                      )}
-                      In transit
-                    </Button>
-                  )}
-                </div>
               )}
-          </div>
+            </div>
+          ) : null}
         </div>
-      </CardHeader>
-      <CardContent className="space-y-3">
+
         <SegmentAvailabilityBadge item={item} />
 
         {item.status === "accepted" && item.route_selection_status === "confirmed" && (
@@ -1013,25 +980,14 @@ function SegmentCard({
         )}
 
         {item.status !== "pending" && item.rejection_reason ? (
-          <p className="text-xs text-red-600 dark:text-red-400">
-            Rejection reason: {item.rejection_reason}
-          </p>
+          <p className="text-xs text-danger">Rejection reason: {item.rejection_reason}</p>
         ) : null}
 
         <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => setShowMap((open) => !open)}
-          >
+          <Button type="button" size="sm" variant="outline" onClick={() => setShowMap((open) => !open)}>
             <MapIcon className="h-3.5 w-3.5" />
             {showMap ? "Hide map" : "View map"}
-            {showMap ? (
-              <ChevronUp className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" />
-            )}
+            {showMap ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
           </Button>
         </div>
 

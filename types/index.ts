@@ -1141,6 +1141,10 @@ export interface TransporterConfirmationItem {
   transport_method?: string | null;
   sender_name?: string | null;
   receiver_name?: string | null;
+  /** The listing's name, cover photo and category, when the order came from a listing. */
+  product_name?: string | null;
+  image_url?: string | null;
+  category?: string | null;
   transporters?: string[];
   sender_address: string;
   destination_address: string;

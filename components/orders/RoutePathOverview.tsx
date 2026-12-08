@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Map as MapIcon } from "lucide-react";
 import { H3MapView } from "@/components/map/H3MapViewDynamic";
 import type {
@@ -37,9 +37,8 @@ interface Props {
   currentLocation?: H3MapCurrentLocation | null;
   resolution?: number;
   height?: number | string;
-  /** Default false — producer-friendly path-only view. */
-  defaultShowZones?: boolean;
-  showZoneToggle?: boolean;
+  /** Whether the map's hexagons start shown; the map has a switch either way. */
+  defaultShowCells?: boolean;
   className?: string;
 }
 
@@ -55,27 +54,19 @@ export function RoutePathOverview({
   currentLocation = null,
   resolution = 15,
   height = 360,
-  defaultShowZones = false,
-  showZoneToggle = true,
+  defaultShowCells = true,
   className,
 }: Props) {
-  const [showZones, setShowZones] = useState(defaultShowZones);
-
   const { landZones, pathHubZones } = useMemo(
     () => partitionDriverZones(savedZones),
     [savedZones]
-  );
-
-  const zonesForMap = useMemo(
-    () => (showZones ? landZones : []),
-    [showZones, landZones]
   );
 
   const hasMap =
     (routeSegments?.length ?? 0) > 0 ||
     handoffMarkers.length > 0 ||
     pathHubZones.length > 0 ||
-    zonesForMap.length > 0 ||
+    landZones.length > 0 ||
     Boolean(endpointCoords) ||
     Boolean(endpointLabels);
 
@@ -110,21 +101,7 @@ export function RoutePathOverview({
             <div className="text-xs font-medium flex items-center gap-1">
               <MapIcon className="h-3.5 w-3.5 text-muted-foreground" />
               {title}
-              <span className="text-muted-foreground font-normal">
-                {showZones ? "(zones visible)" : "(path and transfer points only)"}
-              </span>
             </div>
-            {showZoneToggle && landZones.length > 0 && (
-              <label className="inline-flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={showZones}
-                  onChange={(e) => setShowZones(e.target.checked)}
-                  className="rounded border-border"
-                />
-                Show driver zones
-              </label>
-            )}
           </div>
           <div
             className="relative w-full overflow-hidden rounded-xl border border-border"
@@ -135,7 +112,7 @@ export function RoutePathOverview({
               resolution={resolution}
               selectedCells={MAP_EMPTY_CELLS}
               interactive
-              savedZones={zonesForMap}
+              savedZones={landZones}
               pathHubZones={pathHubZones}
               routeSegments={routeSegments}
               progressRouteLegs={progressRouteLegs}
@@ -144,7 +121,8 @@ export function RoutePathOverview({
               endpointLabels={endpointLabels}
               currentLocation={currentLocation}
               fitFocus="endpoints"
-              showZoneTooltips={showZones}
+              cellsToggle
+              defaultShowCells={defaultShowCells}
             />
           </div>
         </div>

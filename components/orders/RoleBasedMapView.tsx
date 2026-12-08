@@ -487,7 +487,6 @@ export function RoleBasedMapView({
             receiverAddress: order.destination_address || "Buyer",
           }}
           currentLocation={currentLocation}
-          defaultShowZones={false}
           height={mapHeight}
         />
       ) : (
@@ -510,6 +509,7 @@ export function RoleBasedMapView({
           currentLocation={currentLocation}
           fitFocus="endpoints"
           height={mapHeight}
+          cellsToggle
         />
       )}
 

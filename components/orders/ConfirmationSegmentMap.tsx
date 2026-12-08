@@ -240,6 +240,7 @@ export function ConfirmationSegmentMap({ item }: Props) {
           focusZone={focusZone}
           showZoneTooltips
           interactive
+          cellsToggle
         />
       </div>
     </div>

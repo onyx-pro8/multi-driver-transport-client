@@ -17,6 +17,7 @@ import {
 import { useMapDefaultLocation } from "@/hooks/useMapDefaultLocation";
 import type { UserLocation } from "@/hooks/useUserGeolocation";
 import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
 import type { RouteMapLeg } from "@/lib/orderRouteChain";
 import { formatCellCoords, zoneCentroid } from "@/lib/geo";
 import {
@@ -786,6 +787,14 @@ export interface H3MapViewProps {
    * terminal hubs. When enabled, H3 cell drawing and geofence are disabled.
    */
   hubPlacementEnabled?: boolean;
+  /**
+   * Show a "Hexagons" switch on the map that hides or shows every hexagon and
+   * outline (zone cells, overlap and transfer cells, pickup and drop-off cells),
+   * leaving the route line and its pins.
+   */
+  cellsToggle?: boolean;
+  /** Whether the hexagons start shown when `cellsToggle` is on. */
+  defaultShowCells?: boolean;
   /** Transport mode driving hub placement (air or sea). */
   hubTransportMode?: "air" | "sea";
   activeHubPick?: HubRole;
@@ -828,6 +837,8 @@ export function H3MapView({
   geofenceAppendOnMapClick = true,
   fitFocus = "all",
   hubPlacementEnabled = false,
+  cellsToggle = false,
+  defaultShowCells = true,
   hubTransportMode = "air",
   activeHubPick = "departure",
   departureHub = null,
@@ -837,6 +848,8 @@ export function H3MapView({
 }: H3MapViewProps) {
   const hubMeta = TRANSPORT_MODE_META[hubTransportMode];
   const userLocation = useMapDefaultLocation();
+  const [cellsShown, setCellsShown] = useState(defaultShowCells);
+  const showCells = !cellsToggle || cellsShown;
   const zoneTooltips = showZoneTooltips ?? interactive;
 
   const firstSelectedCell = selectedCells[0];
@@ -1214,6 +1227,17 @@ export function H3MapView({
         </div>
       )}
 
+      {cellsToggle && (
+        <label className="absolute right-3 top-3 z-[1000] flex cursor-pointer items-center gap-2 rounded-full border border-border bg-card/95 px-3 py-1.5 text-xs font-medium shadow-card">
+          <Switch
+            checked={cellsShown}
+            onCheckedChange={setCellsShown}
+            aria-label="Show the hexagons and zone outlines"
+          />
+          Hexagons
+        </label>
+      )}
+
       <H3MapLeaflet
         key={stableMapId}
         defaultCenter={defaultCenter}
@@ -1248,6 +1272,7 @@ export function H3MapView({
         userLocation={userLocation}
         showZoneTooltips={zoneTooltips}
         hubPlacementEnabled={hubPlacementEnabled}
+        showCells={showCells}
         hubTransportMode={hubTransportMode}
         activeHubPick={activeHubPick}
         departureHub={departureHub}
@@ -1295,6 +1320,8 @@ type H3MapLeafletProps = {
   userLocation: UserLocation | null;
   showZoneTooltips: boolean;
   hubPlacementEnabled: boolean;
+  /** False hides every hexagon and outline; route lines and pins stay. */
+  showCells: boolean;
   hubTransportMode: "air" | "sea";
   activeHubPick: HubRole;
   departureHub: HubTerminal | null;
@@ -1343,6 +1370,7 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
   userLocation,
   showZoneTooltips,
   hubPlacementEnabled,
+  showCells,
   hubTransportMode,
   activeHubPick,
   departureHub,
@@ -1457,6 +1485,7 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
           selectedSet={drawEnabled ? selectedSet : EMPTY_CELL_SET}
           drawEnabled={drawEnabled}
           showTooltips={showZoneTooltips}
+          showCells={showCells}
         />
 
         <PathHubZonesLayer pathHubZones={pathHubZones} showTooltips={showZoneTooltips} />
@@ -1467,7 +1496,7 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
           they pop against either zone palette colour.
         */}
         {/* Several zone links can share a transfer cell; draw each cell once. */}
-        {Array.from(new Set(transferCells)).map((cell) => {
+        {(showCells ? Array.from(new Set(transferCells)) : []).map((cell) => {
           if (!isValidCell(cell)) return null;
           return (
             <Polygon
@@ -1502,7 +1531,7 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
           between the two cell centers + a small dot at each end so the
           "handoff point" is unmistakable even on dense maps.
         */}
-        {adjacentPairs.map((pair, idx) => {
+        {(showCells ? adjacentPairs : []).map((pair, idx) => {
           if (!isValidCell(pair.from_cell) || !isValidCell(pair.to_cell)) return null;
           const from = cellCenter(pair.from_cell);
           const to = cellCenter(pair.to_cell);
@@ -1543,7 +1572,7 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
           );
         })}
 
-        {selectedCells.map((cell) => {
+        {(showCells ? selectedCells : []).map((cell) => {
           if (!isValidCell(cell)) return null;
           return (
             <Polygon
@@ -1802,13 +1831,13 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
           </>
         )}
 
-        {conversion && isValidCell(conversion.pickup_h3) && (
+        {showCells && conversion && isValidCell(conversion.pickup_h3) && (
           <Polygon
             positions={boundaryPositions(conversion.pickup_h3)}
             pathOptions={{ color: "#22c55e", weight: 2, fillColor: "#22c55e", fillOpacity: 0.35 }}
           />
         )}
-        {conversion && isValidCell(conversion.dropoff_h3) && (
+        {showCells && conversion && isValidCell(conversion.dropoff_h3) && (
           <Polygon
             positions={boundaryPositions(conversion.dropoff_h3)}
             pathOptions={{ color: "#ef4444", weight: 2, fillColor: "#ef4444", fillOpacity: 0.35 }}
@@ -1927,11 +1956,14 @@ const SavedZonesLayer = memo(function SavedZonesLayer({
   selectedSet,
   drawEnabled,
   showTooltips,
+  showCells,
 }: {
   savedZones: DriverZone[];
   selectedSet: ReadonlySet<string>;
   drawEnabled: boolean;
   showTooltips: boolean;
+  /** False draws only air and sea terminals and lanes, no land cells. */
+  showCells: boolean;
 }) {
   return (
     <>
@@ -2002,6 +2034,7 @@ const SavedZonesLayer = memo(function SavedZonesLayer({
           );
         }
 
+        if (!showCells) return null;
         return zone.h3_cells.map((cell) => {
           if (!isValidCell(cell)) return null;
           const inSelection = selectedSet.has(cell);

@@ -166,7 +166,6 @@ export function OrderDraftZonePreview({
   // incomplete route when no full path exists.
   const [selection, setSelection] = useState<ChainSelection>(null);
   const [focusHandoffIndex, setFocusHandoffIndex] = useState<number | null>(null);
-  const [showZones, setShowZones] = useState(false);
 
   // Reset the selection whenever the underlying preview changes (new pickup /
   // destination / recompute) so a stale index can't point at a different route.
@@ -550,17 +549,6 @@ export function OrderDraftZonePreview({
                       } reach)`
                   : "(pickup & delivery — select a route below to trace)"}
               </span>
-              {landZonesForMap.length > 0 && (
-                <label className="ml-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={showZones}
-                    onChange={(e) => setShowZones(e.target.checked)}
-                    className="rounded border-border"
-                  />
-                  Show zones
-                </label>
-              )}
             </div>
             <div
               className="relative w-full rounded-xl border border-border"
@@ -570,7 +558,7 @@ export function OrderDraftZonePreview({
                 height="100%"
                 resolution={preview.preview_resolution}
                 selectedCells={MAP_EMPTY_CELLS}
-                savedZones={showZones ? landZonesForMap : []}
+                savedZones={landZonesForMap}
                 pathHubZones={pathHubZonesForMap}
                 conversion={conversionForMap}
                 endpointLabels={endpointLabelsForMap}
@@ -580,8 +568,9 @@ export function OrderDraftZonePreview({
                 handoffMarkers={handoffMarkersForMap}
                 focusHandoff={focusedHandoff}
                 onFocusHandoffDismiss={() => setFocusHandoffIndex(null)}
-                showZoneTooltips={showZones && Boolean(selectedChain)}
+                showZoneTooltips={Boolean(selectedChain)}
                 interactive
+                cellsToggle
               />
             </div>
             {routeSummary && routeSummary.connectionPoints.length > 0 && (

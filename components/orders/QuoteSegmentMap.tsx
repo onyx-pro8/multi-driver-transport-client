@@ -246,6 +246,7 @@ export function QuoteSegmentMap({ item }: Props) {
           focusZone={focusZone}
           showZoneTooltips
           interactive
+          cellsToggle
         />
         <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex flex-col gap-1.5 rounded-xl border border-border bg-card/95 backdrop-blur px-3 py-2 text-[11px] shadow-card">
           <span className="inline-flex items-center gap-2 font-semibold text-amber-700 dark:text-amber-300">

@@ -1,11 +1,13 @@
 "use client";
 
+import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Moon, Sun, Waypoints } from "lucide-react";
+import { ArrowLeft, Leaf, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
+import courierBox from "@/assets/photos/courier-box.webp";
 import { BrandWordmark } from "@/components/brand/BrandMark";
-import { RoutePreview } from "@/components/brand/RoutePreview";
+import { TrackingChip } from "@/components/brand/TrackingChip";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -13,6 +15,8 @@ interface AuthShellProps {
   title: string;
   subtitle: string;
   children: React.ReactNode;
+  /** The photo behind the brand panel; a courier with a fresh box by default. */
+  photo?: StaticImageData;
 }
 
 const POINTS = [
@@ -21,7 +25,7 @@ const POINTS = [
   "Sellers and buyers follow every package on the map",
 ];
 
-export function AuthShell({ title, subtitle, children }: AuthShellProps) {
+export function AuthShell({ title, subtitle, children, photo = courierBox }: AuthShellProps) {
   const { theme, setTheme, resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -31,29 +35,33 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
 
   return (
     <div className="flex min-h-screen bg-background">
-      {/* Brand panel: always charcoal, like the app's sidebar. */}
-      <div className="dark relative hidden overflow-hidden bg-[#0d100d] text-white lg:flex lg:w-[48%] xl:w-1/2">
+      {/* Brand panel: a full-bleed photo under a charcoal gradient, the same in light and dark mode. */}
+      <div className="dark relative hidden overflow-hidden bg-[#0d100d] text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[48%] lg:self-start xl:w-1/2">
+        <Image src={photo} alt="" fill priority placeholder="blur" sizes="50vw" className="object-cover" />
         <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:22px_22px]"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d100d] via-[#0d100d]/60 to-[#0d100d]/30"
           aria-hidden
         />
-        <div className="pointer-events-none absolute -left-24 -top-24 h-96 w-96 rounded-full bg-[#238636]/30 blur-3xl" aria-hidden />
-        <div className="pointer-events-none absolute -bottom-40 right-[-80px] h-96 w-96 rounded-full bg-[#2ea043]/15 blur-3xl" aria-hidden />
 
         <div className="relative z-10 flex w-full flex-col justify-between gap-10 p-12 xl:p-16">
-          <Link href="/" className="w-fit animate-fade-in" aria-label="MDTMS home">
+          <Link
+            href="/"
+            className="w-fit animate-fade-in rounded-2xl bg-[#0d100d]/55 py-2 pl-2 pr-4 backdrop-blur-md"
+            aria-label="MDTMS home"
+          >
             <BrandWordmark inverted />
           </Link>
 
           <div className="animate-fade-in-up [animation-delay:120ms]">
-            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-white/80">
-              <Waypoints className="h-3.5 w-3.5 text-[#3fb950]" />
-              Multi-driver delivery
+            <TrackingChip className="mb-8 w-72 border-white/10 bg-[#151915]/90 backdrop-blur-md" />
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#6cc76f] backdrop-blur-md">
+              <Leaf className="h-3.5 w-3.5" />
+              Freshness at your doorstep
             </p>
-            <h1 className="max-w-md text-balance text-3xl font-bold leading-tight tracking-tight xl:text-4xl">
-              Deliveries relayed from driver to driver
+            <h1 className="max-w-md text-balance text-3xl font-bold leading-tight tracking-tight xl:text-[2.6rem]">
+              Fresh food, relayed from driver to driver
             </h1>
-            <ul className="mt-6 space-y-2.5 text-sm text-white/70">
+            <ul className="mt-6 space-y-2.5 text-sm text-white/80">
               {POINTS.map((point) => (
                 <li key={point} className="flex items-center gap-2.5">
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#3fb950]" />
@@ -61,12 +69,8 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
                 </li>
               ))}
             </ul>
-            <RoutePreview compact className="mt-8 max-w-md border-white/10" />
+            <p className="mt-10 text-xs text-white/55">For Drivers, Sellers, Buyers and Pit-Stop Providers</p>
           </div>
-
-          <p className="text-xs text-white/45 animate-fade-in [animation-delay:300ms]">
-            For Drivers, Sellers, Buyers and Pit-Stop Providers
-          </p>
         </div>
       </div>
 
@@ -98,6 +102,14 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
 
         <div className="relative flex flex-1 items-center justify-center px-6 pb-12">
           <div className="w-full max-w-md animate-fade-in-up">
+            <div className="relative mb-6 h-36 overflow-hidden rounded-2xl bg-muted shadow-card lg:hidden">
+              <Image src={photo} alt="" fill placeholder="blur" sizes="448px" className="object-cover object-[50%_30%]" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0d100d]/80 via-[#0d100d]/10 to-transparent" aria-hidden />
+              <p className="absolute bottom-3 left-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#8fd88f]">
+                <Leaf className="h-3.5 w-3.5" />
+                Freshness at your doorstep
+              </p>
+            </div>
             <div className="mb-8 text-center lg:text-left">
               <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>

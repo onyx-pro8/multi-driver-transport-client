@@ -40,6 +40,7 @@ import pitstopShopkeeper from "@/assets/photos/pitstop-shopkeeper.webp";
 import sellerHarvest from "@/assets/photos/seller-harvest.webp";
 import { BrandWordmark } from "@/components/brand/BrandMark";
 import { RoutePreview } from "@/components/brand/RoutePreview";
+import { TrackingChip } from "@/components/brand/TrackingChip";
 import { TemperatureBadge } from "@/components/pitstop/pitstopUi";
 import { Button } from "@/components/ui/button";
 import { StatusPill, type StatusTone } from "@/components/ui/StatusPill";
@@ -661,24 +662,7 @@ function HeroCollage() {
         </div>
       </div>
 
-      <div className="absolute -bottom-6 right-[4%] w-60 rounded-2xl border border-border bg-card p-3.5 shadow-card-lg" aria-hidden>
-        <div className="flex items-center justify-between gap-2">
-          <p className="font-mono text-[11px] text-muted-foreground">PKG-00128</p>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-700 ring-1 ring-inset ring-sky-500/25 dark:text-sky-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-sky-500" /> On the way
-          </span>
-        </div>
-        <p className="mt-1 truncate text-sm font-semibold">Garden vegetables, 3 boxes</p>
-        <div className="mt-2.5 flex items-center gap-2.5">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-            <div className="h-full w-[55%] rounded-full bg-primary" />
-          </div>
-          <span className="text-[11px] font-semibold tabular-nums">55%</span>
-        </div>
-        <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Truck className="h-3.5 w-3.5 text-amber-500" /> Maya · leg 2 of 2
-        </p>
-      </div>
+      <TrackingChip className="absolute -bottom-6 right-[4%] w-64" />
     </div>
   );
 }

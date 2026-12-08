@@ -559,6 +559,11 @@ export interface H3MapHandoffMarker {
   toZoneDetail?: DriverZone | null;
   fromColor?: string | null;
   toColor?: string | null;
+  /**
+   * Set when no zone covers the gap here and a driver agreed to drive outside
+   * their zone to meet the other one (an accepted extension request).
+   */
+  extension?: { driver: string; zone: string | null } | null;
 }
 
 const EMPTY_HANDOFF: H3MapHandoffMarker[] = [];

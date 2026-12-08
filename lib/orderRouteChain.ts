@@ -382,6 +382,9 @@ export function buildRouteHandoffs(
     const index = steps.length + 1;
     const fromLabel = transporterZoneLabel(fromZone, fromZoneId);
     const toLabel = transporterZoneLabel(toZone, toZoneId);
+    // A one-order link (negative id) comes from an accepted extension request:
+    // the driver of its first zone drives outside that zone to meet here.
+    const extender = connId < 0 ? zonesById.get(conn.from_zone_id) : undefined;
 
     steps.push({
       index,
@@ -405,6 +408,10 @@ export function buildRouteHandoffs(
         toZoneDetail: toZone ? summaryToDriverZone(toZone) : null,
         fromColor: zoneColorById.get(fromZoneId) ?? null,
         toColor: zoneColorById.get(toZoneId) ?? null,
+        extension:
+          connId < 0
+            ? { driver: extender?.transport_name ?? "A driver", zone: extender?.zone_name ?? null }
+            : null,
       },
     });
   }

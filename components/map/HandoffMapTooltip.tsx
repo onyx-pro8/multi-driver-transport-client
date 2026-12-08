@@ -27,7 +27,12 @@ interface Props {
 export function HandoffMapTooltip({ marker, variant = "full", narrow = false }: Props) {
   const fromAt = zoneAtLabel(marker.fromTransport, marker.fromZone);
   const toAt = zoneAtLabel(marker.toTransport, marker.toZone);
-  const type = handoffTypeLabel(marker.connectionType);
+  const type = marker.extension ? "Extension meeting point" : handoffTypeLabel(marker.connectionType);
+  const extensionNote = marker.extension
+    ? `No driver zone covers the gap here. ${marker.extension.driver} agreed to drive outside ${
+        marker.extension.zone ?? "their zone"
+      } to meet at this point.`
+    : null;
 
   if (variant === "compact") {
     return (
@@ -39,6 +44,7 @@ export function HandoffMapTooltip({ marker, variant = "full", narrow = false }: 
           {fromAt} → {toAt}
         </div>
         <div className="text-[10px] text-muted-foreground mt-0.5">{type}</div>
+        {extensionNote ? <div className="mt-1 text-[11px] text-amber-700 dark:text-amber-300">{extensionNote}</div> : null}
       </div>
     );
   }
@@ -59,6 +65,11 @@ export function HandoffMapTooltip({ marker, variant = "full", narrow = false }: 
           {fromAt} → {toAt}
         </div>
       </div>
+      {extensionNote ? (
+        <div className="mt-1.5 rounded-md bg-amber-500/10 px-2 py-1.5 text-[11px] text-amber-800 dark:text-amber-200">
+          {extensionNote}
+        </div>
+      ) : null}
       {marker.transferCell && (
         <div className="text-muted-foreground mt-0.5 text-[11px]">
           Transfer cell:{" "}

@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, History } from "lucide-react";
 import { shortDate } from "@/components/orders/BuyerOrderCard";
+import { ProductThumb } from "@/components/products/productUi";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { StatusPill, trackingStatusPill, type StatusTone } from "@/components/ui/StatusPill";
 import { TIME_SLOT_LABELS, money } from "@/lib/mdtmsLabels";
 import { cn, formatDate } from "@/lib/utils";
 import type { AdminOrderRow, AuditEntry } from "@/types/admin";
-import type { TimeSlot } from "@/types/mdtms";
+import type { ProductCategory, TimeSlot } from "@/types/mdtms";
 
 /** Status of an order row; a deleted order says so first. */
 export function orderRowPill(row: { tracking_status: string; deleted_at: string | null }): { tone: StatusTone; label: string } {
@@ -96,13 +97,20 @@ export function AdminOrderTable({
               return (
                 <tr key={row.id} className={cn("border-b border-border/70 last:border-0 hover:bg-muted/40", row.deleted_at && "opacity-75")}>
                   <td className="px-4 py-3">
-                    <Link href={`/orders/${row.id}`} className="group block min-w-0">
-                      <span className="font-medium group-hover:text-primary group-hover:underline">
-                        #{row.id} {row.title}
-                      </span>
-                      <span className="block text-xs text-muted-foreground">
-                        {row.quantity_text ? `${row.quantity_text} · ` : ""}
-                        {row.shipping_method === "pickup" ? "Buyer picks up" : "MDTMS delivery"} · {formatDate(row.created_at)}
+                    <Link href={`/orders/${row.id}`} className="group flex min-w-0 items-center gap-3">
+                      <ProductThumb
+                        url={row.image_url}
+                        category={row.category as ProductCategory | null}
+                        className="h-10 w-10"
+                      />
+                      <span className="min-w-0">
+                        <span className="font-medium group-hover:text-primary group-hover:underline">
+                          #{row.id} {row.title}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          {row.quantity_text ? `${row.quantity_text} · ` : ""}
+                          {row.shipping_method === "pickup" ? "Buyer picks up" : "MDTMS delivery"} · {formatDate(row.created_at)}
+                        </span>
                       </span>
                     </Link>
                   </td>

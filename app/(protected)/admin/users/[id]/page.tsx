@@ -9,7 +9,7 @@ import { RoleGuard } from "@/components/auth/RoleGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { OrderFact } from "@/components/orders/OrderJourneySteps";
 import { StorageStatusPill, TemperatureBadge } from "@/components/pitstop/pitstopUi";
-import { ProductStatusPill } from "@/components/products/productUi";
+import { ProductStatusPill, ProductThumb } from "@/components/products/productUi";
 import { RatingsCard, ratingTileHint, ratingTileValue } from "@/components/ratings/ratingUi";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,7 +22,7 @@ import { dimensions, money, priceLabel, quantityLabel, slotsSummary } from "@/li
 import { showToast } from "@/lib/toast";
 import { cn, formatDate, userInitials } from "@/lib/utils";
 import type { AdminDriverTab, AdminPitstopTab, AdminSellerTab, AdminUserDetail } from "@/types/admin";
-import type { ProductStatus, ProductUnit } from "@/types/mdtms";
+import type { ProductCategory, ProductStatus, ProductUnit } from "@/types/mdtms";
 
 type Tab = "driver" | "sender" | "receiver" | "pitstop" | "log";
 
@@ -486,7 +486,12 @@ function SellerSection({ data, userId }: { data: AdminSellerTab; userId: number 
                   <tbody>
                     {data.listings.map((p) => (
                       <tr key={p.id} className={cn("border-b border-border/70 last:border-0", p.removed && "opacity-70")}>
-                        <td className="px-4 py-3 font-medium">{p.name || "Untitled item"}</td>
+                        <td className="px-4 py-3">
+                          <span className="flex items-center gap-3">
+                            <ProductThumb url={p.image_url} category={p.category as ProductCategory} className="h-9 w-9" />
+                            <span className="font-medium">{p.name || "Untitled item"}</span>
+                          </span>
+                        </td>
                         <td className="px-4 py-3">{priceLabel(p.price, p.unit as ProductUnit)}</td>
                         <td className="px-4 py-3">{quantityLabel(p.stock_qty, p.unit as ProductUnit)}</td>
                         <td className="px-4 py-3">

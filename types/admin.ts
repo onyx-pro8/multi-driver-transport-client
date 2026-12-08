@@ -19,6 +19,10 @@ export interface AuditEntry {
 export interface AdminOrderRow {
   id: number;
   title: string;
+  /** The listing's cover photo, when it has one. */
+  image_url: string | null;
+  /** The listing's category, for a stock photo when there is no cover. */
+  category: string | null;
   quantity_text: string | null;
   seller_id: number;
   seller_name: string;
@@ -133,6 +137,9 @@ export interface AdminSellerTab {
   listings: {
     id: number;
     name: string;
+    /** The listing's cover photo, when it has one. */
+    image_url: string | null;
+    category: string;
     status: string;
     price: number | null;
     unit: string;

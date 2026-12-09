@@ -71,9 +71,7 @@ function categoryRank(result: PlaceResult): number {
 
 /**
  * OSM class/type combinations that identify transport terminals (airports
- * and ports/harbours). When a hub search is requested we float these to the
- * top so a driver typing "Pearson" or "Halifax" sees the airport / port
- * before unrelated shops or streets of the same name.
+ * and ports/harbours), labelled "airport" or "port" in the suggestions.
  */
 function isTerminalResult(result: PlaceResult): boolean {
   const cls = result.class;
@@ -89,16 +87,7 @@ function isTerminalResult(result: PlaceResult): boolean {
   return false;
 }
 
-export interface SearchPlacesOptions {
-  /** Float airports/ports to the top — used by the hub terminal pickers. */
-  preferTerminals?: boolean;
-}
-
-export async function searchPlaces(
-  query: string,
-  signal?: AbortSignal,
-  opts: SearchPlacesOptions = {}
-): Promise<PlaceResult[]> {
+export async function searchPlaces(query: string, signal?: AbortSignal): Promise<PlaceResult[]> {
   const q = query.trim();
   if (q.length < 2) return [];
 
@@ -116,17 +105,6 @@ export async function searchPlaces(
   if (!res.ok) throw new Error(`Place search failed (${res.status})`);
 
   const data = (await res.json()) as PlaceResult[];
-
-  if (opts.preferTerminals) {
-    // Terminals first, then fall back to the generic POI ranking so a
-    // search like "Halifax" still lists the city if no port matches.
-    return [...data].sort((a, b) => {
-      const at = isTerminalResult(a) ? 0 : 1;
-      const bt = isTerminalResult(b) ? 0 : 1;
-      if (at !== bt) return at - bt;
-      return categoryRank(a) - categoryRank(b);
-    });
-  }
 
   // Rank POI-like results (shop, cafe, restaurant…) before generic places.
   return [...data].sort((a, b) => categoryRank(a) - categoryRank(b));

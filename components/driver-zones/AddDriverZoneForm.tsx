@@ -23,7 +23,8 @@ import { HUB_ROLE_COLORS, isHubMode, type HubRole } from "@/lib/transportMode";
 import { defaultOperationEndDate, todayOperationDate, SCHEDULE_PATTERNS, WEEKDAY_OPTIONS } from "@/lib/zoneSchedule";
 import type { SchedulePattern } from "@/types";
 import { isLikelyWater, reverseGeocode } from "@/lib/places";
-import { AddressSearchInput, type SelectedPlace } from "@/components/ui/AddressSearchInput";
+import { terminalHubName } from "@/lib/terminals";
+import { TerminalSearchInput } from "./TerminalSearchInput";
 import {
   CURRENCIES,
   type CellInputMode,
@@ -126,17 +127,6 @@ function parseOptionalRate(raw: string, label: string): number | null {
     throw new Error(`${label} must be a number ≥ 0.`);
   }
   return n;
-}
-
-/**
- * Concise terminal label from a picked place. Nominatim `display_name` is
- * very long ("Toronto Pearson International Airport, 6301, Silver Dart Drive,
- * Mississauga, …"); the leading segment is the venue name, which is the
- * meaningful terminal label.
- */
-function hubLabelFromPlace(place: SelectedPlace): string {
-  const first = place.display_name.split(",")[0]?.trim();
-  return first || place.label || place.display_name;
 }
 
 export function AddDriverZoneForm({
@@ -439,6 +429,7 @@ export function AddDriverZoneForm({
   }, [defaultDriverName]);
 
   function handleTransportModeChange(next: TransportMode) {
+    if (next === transportMode) return;
     setTransportMode(next);
     if (isHubMode(next)) {
       setMode("draw");
@@ -446,6 +437,10 @@ export function AddDriverZoneForm({
       setBoundary([]);
       setManualText("");
       setResolution(String(HUB_ROUTE_RESOLUTION));
+      // An airport is not a port: switching between air and sea starts the terminals over.
+      setDepartureHub(null);
+      setArrivalHub(null);
+      setActiveHubPick("departure");
     } else {
       setDepartureHub(null);
       setArrivalHub(null);
@@ -827,24 +822,24 @@ export function AddDriverZoneForm({
                           {picking ? "Click the map" : "Pick on map"}
                         </button>
                       </div>
-                      <AddressSearchInput
-                        preferTerminals
+                      <TerminalSearchInput
+                        kind={transportMode === "sea" ? "sea" : "air"}
                         placeholder={
                           transportMode === "air"
                             ? role === "departure"
-                              ? "Search airport (e.g. Toronto Pearson, YYZ)"
-                              : "Search airport (e.g. Montréal–Trudeau, YUL)"
+                              ? "Airport, town or code (e.g. Toronto, YYZ)"
+                              : "Airport, town or code (e.g. Montréal, YUL)"
                             : role === "departure"
-                              ? "Search port (e.g. Port of Halifax)"
-                              : "Search port (e.g. Port of Montreal)"
+                              ? "Port or town (e.g. Halifax)"
+                              : "Port or town (e.g. Montreal)"
                         }
                         value={hub?.name ?? ""}
                         onChange={(text) =>
                           setHub((prev) => ({ name: text, lat: prev?.lat ?? NaN, lng: prev?.lng ?? NaN }))
                         }
-                        onPick={(place: SelectedPlace) => {
+                        onPick={(terminal) => {
                           setActiveHubPick(role);
-                          setHub({ name: hubLabelFromPlace(place), lat: place.lat, lng: place.lng });
+                          setHub({ name: terminalHubName(terminal), lat: terminal.lat, lng: terminal.lng });
                         }}
                       />
                       <p className="text-[11px] text-muted-foreground">

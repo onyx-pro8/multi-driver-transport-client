@@ -288,9 +288,9 @@ export function SettingsPage() {
   if (!user || !draft) {
     return (
       <DashboardShell title="Settings" subtitle="Your profile, contact details and location">
-        <div className="max-w-6xl space-y-6 px-4 pb-10 sm:px-6">
+        <div className="space-y-6 px-4 pb-10 sm:px-6">
           <div className="h-36 animate-pulse rounded-2xl bg-muted" />
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <div className="h-96 animate-pulse rounded-2xl bg-muted" />
             <div className="h-96 animate-pulse rounded-2xl bg-muted" />
           </div>
@@ -304,7 +304,7 @@ export function SettingsPage() {
 
   return (
     <DashboardShell title="Settings" subtitle="Your profile, contact details and location">
-      <div className="max-w-6xl space-y-6 px-4 pb-10 sm:px-6">
+      <div className="space-y-6 px-4 pb-10 sm:px-6">
         <Card>
           <CardContent className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-7">
             <div className="relative self-start sm:self-center">
@@ -402,7 +402,7 @@ export function SettingsPage() {
         </Card>
 
         <form onSubmit={save} noValidate className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle>Personal details</CardTitle>

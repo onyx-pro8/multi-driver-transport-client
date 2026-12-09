@@ -278,12 +278,14 @@ export function RoutesPage() {
                     ? "Accept it on the order page, then come back here to find a route."
                     : "Routes appear once the seller accepts this order."}
                   {isSender ? (
-                    <Link
-                      href={`/orders/${selectedOrder.id}`}
-                      className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
-                    >
-                      Open the order <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
+                    <div className="mt-3">
+                      <Link
+                        href={`/orders/${selectedOrder.id}`}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+                      >
+                        Open the order <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
                   ) : null}
                 </RoutesNotice>
               ) : (

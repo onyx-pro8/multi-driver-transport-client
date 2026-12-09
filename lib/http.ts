@@ -5,7 +5,16 @@ import {
   setTokens,
 } from "./token";
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+/**
+ * The backend's address. It changes with every deployment, so it comes only
+ * from NEXT_PUBLIC_API_URL (see .env.local.example) and is never typed here.
+ */
+export const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
+if (!API_BASE) {
+  throw new Error(
+    "NEXT_PUBLIC_API_URL is not set. Copy .env.local.example to .env.local and set the backend address."
+  );
+}
 
 let refreshPromise: Promise<string | null> | null = null;
 

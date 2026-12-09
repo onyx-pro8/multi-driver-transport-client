@@ -3,6 +3,7 @@
 import L from "leaflet";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from "@/lib/mapConstants";
 import { pointAlongPath, splitAtDateLine, useLegPath, wrapPoint, type LegMode } from "@/components/map/RouteLegPolyline";
 import type { DeliveryLeg, DeliveryStop, LegState, TrackedDelivery } from "@/types/dashboard";
 
@@ -145,8 +146,8 @@ export function DeliveryMap({ delivery, height = "100%" }: { delivery: MapDelive
     <div className="relative h-full w-full overflow-hidden" style={{ height }}>
       <MapContainer center={center} zoom={12} scrollWheelZoom className="h-full w-full">
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution={MAP_TILE_ATTRIBUTION}
+          url={MAP_TILE_URL}
         />
         {delivery ? <FitRoute points={fitPoints} id={`${routeKey}:${Object.keys(paths).length}`} /> : null}
         {legs.map((l) => {

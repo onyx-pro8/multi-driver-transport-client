@@ -13,6 +13,7 @@ import {
   Tooltip,
   useMap,
 } from "react-leaflet";
+import { MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from "@/lib/mapConstants";
 import {
   connectionMode,
   isHubMode,
@@ -261,8 +262,8 @@ export function GraphMapCanvas({
         className="h-full w-full"
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution={MAP_TILE_ATTRIBUTION}
+          url={MAP_TILE_URL}
         />
 
         <FitBoundsOnce positions={fitPositions} sessionKey={sessionKey} />

@@ -3,6 +3,7 @@
 import L from "leaflet";
 import { useEffect, useMemo } from "react";
 import { CircleMarker, MapContainer, Marker, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from "@/lib/mapConstants";
 import type { PitStopStorage, Temperature } from "@/types/mdtms";
 
 export interface PitStopMapProps {
@@ -78,8 +79,8 @@ export function PitStopMap({ storages, selectedId, onSelect, origin, height = 42
     <div className="relative h-full w-full overflow-hidden rounded-2xl" style={{ height }}>
       <MapContainer center={center} zoom={12} scrollWheelZoom className="h-full w-full">
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution={MAP_TILE_ATTRIBUTION}
+          url={MAP_TILE_URL}
         />
         <FitToStops storages={placed} origin={origin} />
         <FocusSelected storage={selected} />

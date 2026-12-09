@@ -14,6 +14,7 @@ import {
   useMap,
   useMapEvents,
 } from "react-leaflet";
+import { MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from "@/lib/mapConstants";
 import { useMapDefaultLocation } from "@/hooks/useMapDefaultLocation";
 import type { UserLocation } from "@/hooks/useUserGeolocation";
 import { cn } from "@/lib/utils";
@@ -1431,8 +1432,8 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
       >
         <MapResizeSync />
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution={MAP_TILE_ATTRIBUTION}
+          url={MAP_TILE_URL}
         />
 
         {fitPositions.length > 0 && (

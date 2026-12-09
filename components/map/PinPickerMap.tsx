@@ -3,6 +3,7 @@
 import L from "leaflet";
 import { useEffect, useMemo } from "react";
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from "@/lib/mapConstants";
 
 export interface PinPickerMapProps {
   lat: number | null;
@@ -61,8 +62,8 @@ export function PinPickerMap({
     <div className="relative overflow-hidden rounded-2xl border border-border" style={{ height }}>
       <MapContainer center={center} zoom={hasPin ? 15 : 11} scrollWheelZoom className="h-full w-full">
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution={MAP_TILE_ATTRIBUTION}
+          url={MAP_TILE_URL}
         />
         <ClickToPlace onPick={onPick} disabled={disabled} />
         <FollowPin lat={lat} lng={lng} />

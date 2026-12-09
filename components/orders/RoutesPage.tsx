@@ -1,23 +1,37 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Clock, Loader2, MapPin, Package, Route as RouteIcon, XCircle, type LucideIcon } from "lucide-react";
+import { ArrowRight, Clock, Loader2, MapPin, Package, Route as RouteIcon, XCircle, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { shortDate, slotText } from "@/components/orders/BuyerOrderCard";
+import { DriverAnswersCard } from "@/components/orders/DriverAnswersCard";
+import { FindRoutesStep } from "@/components/orders/FindRoutesStep";
 import { OrderStatusBadges } from "@/components/orders/OrderStatusBadges";
 import { ShipmentThumb } from "@/components/orders/ShipmentCards";
-import { connectOrder, listOrders, rejectOrder } from "@/lib/api";
+import { listOrders } from "@/lib/api";
 import { getShipmentEntityLabels, shipmentRef } from "@/lib/entityLabels";
+import { sellerStage, type SellerStage } from "@/lib/orderJourney";
 import { showToast } from "@/lib/toast";
 import { cn, formatDate } from "@/lib/utils";
 import { isPffPaymentMethod } from "@/lib/paymentFlow";
 import type { Order } from "@/types";
 import { RouteCostComparison } from "@/components/orders/RouteCostComparison";
 import { OrderPossibleRoutes } from "@/components/orders/OrderPossibleRoutes";
-import { InquiryReviewPanel } from "@/components/orders/InquiryReviewPanel";
+
+/** Orders that still need a route come first, then those whose drivers are answering, then the rest. */
+const PLANNING_ORDER: Record<SellerStage, number> = {
+  route: 0,
+  drivers: 1,
+  accept: 2,
+  pickup_ready: 3,
+  moving: 4,
+  collection: 5,
+  done: 6,
+  closed: 7,
+};
 
 export function RoutesPage() {
   const { user } = useAuth();
@@ -33,9 +47,6 @@ export function RoutesPage() {
   const hasOrdersRef = useRef(false);
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [costRefreshKey, setCostRefreshKey] = useState(0);
-  const [connecting, setConnecting] = useState<number | null>(null);
-  const [rejecting, setRejecting] = useState<number | null>(null);
-  const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [highlightedZoneIds, setHighlightedZoneIds] = useState<number[] | null>(
     null,
   );
@@ -69,6 +80,15 @@ export function RoutesPage() {
     void refresh(false);
   }, [refresh]);
 
+  // Pick-up orders need no route. The rest are listed by what they still need.
+  const planned = useMemo(
+    () =>
+      orders
+        .filter((order) => order.shipping_method !== "pickup")
+        .sort((a, b) => PLANNING_ORDER[sellerStage(a)] - PLANNING_ORDER[sellerStage(b)]),
+    [orders]
+  );
+
   // Deep-link: /routes?orderId=5
   useEffect(() => {
     const raw = searchParams.get("orderId");
@@ -77,11 +97,11 @@ export function RoutesPage() {
     if (Number.isFinite(id)) setSelectedOrderId(id);
   }, [searchParams]);
 
-  // Auto-select the first order when none is chosen yet.
+  // Auto-select the first order (the first one that needs a route) when none is chosen yet.
   useEffect(() => {
-    if (selectedOrderId != null || orders.length === 0) return;
-    setSelectedOrderId(orders[0].id);
-  }, [orders, selectedOrderId]);
+    if (selectedOrderId != null || planned.length === 0) return;
+    setSelectedOrderId(planned[0].id);
+  }, [planned, selectedOrderId]);
 
   // Clear map highlight when switching shipments.
   useEffect(() => {
@@ -91,9 +111,21 @@ export function RoutesPage() {
 
   const selectedOrder = useMemo(
     () =>
-      selectedOrderId == null ? null : orders.find((o) => o.id === selectedOrderId) ?? null,
-    [selectedOrderId, orders]
+      selectedOrderId == null ? null : planned.find((o) => o.id === selectedOrderId) ?? null,
+    [selectedOrderId, planned]
   );
+  const selectedStage = selectedOrder ? sellerStage(selectedOrder) : null;
+  // Driver answers matter while the route is being found and its drivers confirm.
+  const planning = selectedStage === "route" || selectedStage === "drivers";
+  // Where the person deals with the order itself: the seller's order page or the buyer's purchase.
+  const orderHref = (order: Order) =>
+    isSender ? `/orders/${order.id}` : user?.role === "receiver" ? `/purchases/${order.id}` : null;
+
+  // After a search or a driver answer: fresh costs, answers and order stages.
+  const afterPlanningChange = useCallback(() => {
+    setCostRefreshKey((k) => k + 1);
+    void refresh(true);
+  }, [refresh]);
 
   const selectedIsPff = isPffPaymentMethod(selectedOrder?.payment_method);
   const showPaymentMap =
@@ -139,49 +171,6 @@ export function RoutesPage() {
 
   function selectOrder(order: Order) {
     setSelectedOrderId(order.id);
-    if (isSender && isAwaitingConnect(order)) {
-      setReviewModalOpen(true);
-    } else {
-      setReviewModalOpen(false);
-    }
-  }
-
-  function closeReviewModal() {
-    if (connecting != null || rejecting != null) return;
-    setReviewModalOpen(false);
-  }
-
-  async function handleConnect(order: Order) {
-    setConnecting(order.id);
-    try {
-      const { route_recalc_warning, ...updated } = await connectOrder(order.id);
-      setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
-      setReviewModalOpen(false);
-      setCostRefreshKey((k) => k + 1);
-      showToast("Shipment connected. Compare routes below.", "success");
-      if (route_recalc_warning) {
-        showToast(route_recalc_warning, "error");
-      }
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to connect shipment", "error");
-    } finally {
-      setConnecting(null);
-    }
-  }
-
-  async function handleReject(order: Order, reason: string) {
-    setRejecting(order.id);
-    try {
-      const updated = await rejectOrder(order.id, reason);
-      setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
-      setReviewModalOpen(false);
-      showToast("Shipment request rejected.", "success");
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Failed to reject shipment", "error");
-      throw err;
-    } finally {
-      setRejecting(null);
-    }
   }
 
   return (
@@ -205,9 +194,9 @@ export function RoutesPage() {
                   <Loader2 className="h-4 w-4 animate-spin" />
                   Loading {entityLabel}s…
                 </div>
-              ) : orders.length === 0 ? (
+              ) : planned.length === 0 ? (
                 <div className="py-8 text-center space-y-3">
-                  <p className="text-sm text-muted-foreground">No {entityLabel}s yet.</p>
+                  <p className="text-sm text-muted-foreground">No {entityLabel}s to route yet.</p>
                   {isSender && (
                     <Link
                       href="/orders"
@@ -220,7 +209,7 @@ export function RoutesPage() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-2">
-                  {orders.map((order) => {
+                  {planned.map((order) => {
                     const isSelected = selectedOrderId === order.id;
                     const counterparty = isSender
                       ? order.receiver_name
@@ -270,20 +259,9 @@ export function RoutesPage() {
             </CardContent>
           </Card>
 
-          {/* Right: announce + map + cost comparison — top aligns with left card */}
+          {/* Right: find a route, driver answers, then the map and cost comparison — top aligns with left card */}
           <div className="min-w-0 self-start space-y-3">
-            <InquiryReviewPanel
-              open={reviewModalOpen && selectedOrder != null && isAwaitingConnect(selectedOrder)}
-              order={selectedOrder}
-              canAct={isSender}
-              accepting={selectedOrder != null && connecting === selectedOrder.id}
-              rejecting={selectedOrder != null && rejecting === selectedOrder.id}
-              onClose={closeReviewModal}
-              onAccept={() => selectedOrder && void handleConnect(selectedOrder)}
-              onReject={(reason) =>
-                selectedOrder ? handleReject(selectedOrder, reason) : Promise.resolve()
-              }
-            />
+            {selectedOrder ? <OrderLine order={selectedOrder} href={orderHref(selectedOrder)} /> : null}
 
             {selectedOrder ? (
               isRejected(selectedOrder) ? (
@@ -297,22 +275,38 @@ export function RoutesPage() {
               ) : isAwaitingConnect(selectedOrder) ? (
                 <RoutesNotice icon={Clock} title={isSender ? "Accept this order first" : "Waiting for the seller"}>
                   {isSender
-                    ? "Accept this order to see the routes drivers can take."
+                    ? "Accept it on the order page, then come back here to find a route."
                     : "Routes appear once the seller accepts this order."}
                   {isSender ? (
-                    <Button size="sm" className="mt-3" onClick={() => setReviewModalOpen(true)}>
-                      Review order
-                    </Button>
+                    <Link
+                      href={`/orders/${selectedOrder.id}`}
+                      className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+                    >
+                      Open the order <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
                   ) : null}
                 </RoutesNotice>
               ) : (
-                <>
+                // One key for the whole block, so another order starts fresh.
+                <Fragment key={selectedOrder.id}>
+                  {isSender && selectedStage === "route" ? (
+                    <FindRoutesStep order={selectedOrder} onSearched={afterPlanningChange} />
+                  ) : null}
+                  {isSender && planning ? (
+                    <DriverAnswersCard
+                      orderId={selectedOrder.id}
+                      refreshSignal={costRefreshKey}
+                      onChanged={afterPlanningChange}
+                    />
+                  ) : null}
                   <RouteCostComparison
                     orderId={selectedOrder.id}
                     order={selectedOrder}
                     onOrderUpdated={(updated) => {
                       setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
                     }}
+                    onRouteSelectionChanged={() => void refresh(true)}
+                    traceSelectedRoute={selectedStage !== "route"}
                     refreshSignal={costRefreshKey}
                     onMessage={showMessage}
                     onHighlightRoute={handleHighlightRoute}
@@ -333,9 +327,9 @@ export function RoutesPage() {
                         : undefined
                     }
                   />
-                </>
+                </Fragment>
               )
-            ) : !initialLoading && orders.length > 0 ? (
+            ) : !initialLoading && planned.length > 0 ? (
               <RoutesNotice icon={RouteIcon} title={`Pick ${entity.indefiniteArticle} ${entityLabel}`}>
                 Choose one on the left to compare its routes, drivers and costs.
               </RoutesNotice>
@@ -344,6 +338,24 @@ export function RoutesPage() {
         </div>
       </div>
     </>
+  );
+}
+
+/** The picked order above its routes, with the way back to the order itself. */
+function OrderLine({ order, href }: { order: Order; href: string | null }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1">
+      <p className="min-w-0 text-sm text-muted-foreground">
+        <span className="font-semibold text-foreground">{order.product?.name ?? shipmentRef(order.id)}</span>
+        {order.product?.name ? ` · ${shipmentRef(order.id)}` : ""}
+        {order.delivery_date ? ` · Wanted ${shortDate(order.delivery_date)}, ${slotText(order.delivery_slot).toLowerCase()}` : ""}
+      </p>
+      {href ? (
+        <Link href={href} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+          Open order <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      ) : null}
+    </div>
   );
 }
 

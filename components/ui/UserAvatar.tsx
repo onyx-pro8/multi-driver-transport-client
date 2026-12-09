@@ -9,17 +9,23 @@ interface UserAvatarProps {
   src?: string | null;
   /** Size, shape and text size, e.g. "h-9 w-9 rounded-full text-sm". */
   className?: string;
+  /** Colours or a shadow for the initials tile, e.g. "bg-accent text-primary"; a photo is shown without them. */
+  initialsClassName?: string;
 }
 
-/** A person's profile photo, or their initials on the brand colour. */
-export function UserAvatar({ name, src, className }: UserAvatarProps) {
+/**
+ * A person's profile photo, or their initials on the brand colour. The photo
+ * has no background of its own, so a transparent picture sits straight on the page.
+ */
+export function UserAvatar({ name, src, className, initialsClassName }: UserAvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const photo = src && src !== failedSrc ? src : null;
 
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden bg-primary font-semibold text-primary-foreground",
+        "inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold",
+        !photo && cn("bg-primary text-primary-foreground", initialsClassName),
         className
       )}
     >

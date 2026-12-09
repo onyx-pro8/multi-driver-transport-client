@@ -185,7 +185,8 @@ function AdminUsers() {
                           <UserAvatar
                             name={u.full_name}
                             src={u.avatar_url}
-                            className="h-10 w-10 rounded-xl bg-accent text-sm text-primary"
+                            className="h-10 w-10 rounded-xl text-sm"
+                            initialsClassName="bg-accent text-primary"
                           />
                           <span className="min-w-0">
                             <span className="block truncate font-medium group-hover:text-primary group-hover:underline">

@@ -43,14 +43,10 @@ export async function prepareAvatarImage(file: File, maxBytes: number): Promise<
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const context = canvas.getContext("2d");
     if (!context) throw new Error("This browser could not prepare the photo. Try another browser.");
-    // PNG keeps its transparency; everything else becomes a JPEG on white.
-    const type = file.type === "image/png" ? "image/png" : "image/jpeg";
-    if (type === "image/jpeg") {
-      context.fillStyle = "#ffffff";
-      context.fillRect(0, 0, canvas.width, canvas.height);
-    }
+    // Each photo keeps its type, so a PNG or WebP keeps its transparent background.
+    // A browser that cannot write WebP hands back a PNG, which uploads just as well.
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.9));
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, file.type, 0.9));
     if (!blob) throw new Error("This image could not be read. Try another one.");
     if (blob.size > maxBytes) throw new Error(`This photo is too large. Choose one under ${megabytes(maxBytes)} MB.`);
     return blob;

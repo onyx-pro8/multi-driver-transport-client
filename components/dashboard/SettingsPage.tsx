@@ -308,7 +308,12 @@ export function SettingsPage() {
         <Card>
           <CardContent className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-7">
             <div className="relative self-start sm:self-center">
-              <UserAvatar name={user.full_name} src={user.avatar_url} className="h-24 w-24 rounded-2xl text-3xl shadow-card" />
+              <UserAvatar
+                name={user.full_name}
+                src={user.avatar_url}
+                className="h-24 w-24 rounded-2xl text-3xl"
+                initialsClassName="shadow-card"
+              />
               {photoBusy ? (
                 <span className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/45">
                   <Loader2 aria-hidden className="h-6 w-6 animate-spin text-white" />

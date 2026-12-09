@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeftRight, Check, MessageSquareReply, UserX, X } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, MessageSquareReply, UserX, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill, type StatusTone } from "@/components/ui/StatusPill";
 import { answerChange, getOrderDriverActivity } from "@/lib/inboxApi";
 import { money } from "@/lib/mdtmsLabels";
 import { showToast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 import type { DeclineKind, OrderDriverActivity } from "@/types/inbox";
 
 const DECLINE_TEXT: Record<DeclineKind, string> = {
@@ -24,9 +25,12 @@ const EXTENSION_TEXT: Record<string, { tone: StatusTone; label: string }> = {
   cancelled: { tone: "neutral", label: "Cancelled" },
 };
 
+type GapRequest = OrderDriverActivity["extensions"][number];
+
 /**
- * Seller: what drivers said about this order — changes they ask for (approve
- * or decline), drivers who said no, and requests to cover a gap.
+ * Seller: what drivers said about this order. Changes to approve or decline
+ * and the request to cover a gap are shown; drivers who said no and earlier
+ * answers stay folded under one line until opened.
  */
 export function DriverAnswersCard({
   orderId,
@@ -39,6 +43,7 @@ export function DriverAnswersCard({
 }) {
   const [activity, setActivity] = useState<OrderDriverActivity | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [showEarlier, setShowEarlier] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -57,9 +62,14 @@ export function DriverAnswersCard({
   if (!activity) return null;
   const pending = activity.changes.filter((c) => c.status === "pending");
   const answered = activity.changes.filter((c) => c.status === "approved" || c.status === "declined");
-  if (pending.length === 0 && answered.length === 0 && activity.declines.length === 0 && activity.extensions.length === 0) {
-    return null;
-  }
+  // The gap request that still matters: one waiting for an answer, else the one that covers the gap.
+  const gap =
+    activity.extensions.find((e) => e.status === "pending") ??
+    activity.extensions.find((e) => e.status === "accepted") ??
+    null;
+  const earlierGaps = activity.extensions.filter((e) => e !== gap);
+  const earlierCount = activity.declines.length + answered.length + earlierGaps.length;
+  if (pending.length === 0 && !gap && earlierCount === 0) return null;
 
   const answer = async (changeId: number, approve: boolean) => {
     setBusyId(changeId);
@@ -75,6 +85,50 @@ export function DriverAnswersCard({
     }
   };
 
+  const earlier =
+    earlierCount > 0 ? (
+      <div className="space-y-2">
+        <button
+          type="button"
+          onClick={() => setShowEarlier((open) => !open)}
+          aria-expanded={showEarlier}
+          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+        >
+          <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", showEarlier && "rotate-180")} />
+          {showEarlier ? "Hide" : "Show"} earlier driver answers ({earlierCount})
+        </button>
+        {showEarlier ? (
+          <div className="space-y-1.5 text-sm">
+            {activity.declines.map((d) => (
+              <p key={`no-${d.driver_id}`} className="flex items-start gap-2">
+                <UserX className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
+                <span>
+                  <span className="font-medium">{d.driver_name}</span> {DECLINE_TEXT[d.kind]}
+                  {d.reason && d.kind !== "timeout" ? <span className="text-muted-foreground">: “{d.reason}”</span> : null}.
+                </span>
+              </p>
+            ))}
+            {answered.map((c) => (
+              <p key={`change-${c.id}`} className="flex flex-wrap items-center gap-2 text-muted-foreground">
+                <StatusPill tone={c.status === "approved" ? "success" : "neutral"}>
+                  {c.status === "approved" ? "Approved" : "Declined"}
+                </StatusPill>
+                {c.driver_name}: {c.summary}
+              </p>
+            ))}
+            {earlierGaps.map((e) => (
+              <GapLine key={`gap-${e.id}`} request={e} />
+            ))}
+          </div>
+        ) : null}
+      </div>
+    ) : null;
+
+  // Nothing to answer or wait for: one quiet line that opens the history.
+  if (pending.length === 0 && !gap) {
+    return <div className="rounded-xl border border-border bg-card px-4 py-2.5">{earlier}</div>;
+  }
+
   return (
     <Card className={pending.length ? "border-amber-500/40" : undefined}>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
@@ -87,7 +141,7 @@ export function DriverAnswersCard({
           </StatusPill>
         ) : null}
       </CardHeader>
-      <CardContent className="space-y-4 p-5 pt-0">
+      <CardContent className="space-y-3 p-5 pt-0">
         {pending.map((c) => (
           <div key={c.id} className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -109,55 +163,26 @@ export function DriverAnswersCard({
             </div>
           </div>
         ))}
-
-        {answered.length ? (
-          <div className="space-y-1.5">
-            {answered.map((c) => (
-              <p key={c.id} className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <StatusPill tone={c.status === "approved" ? "success" : "neutral"}>
-                  {c.status === "approved" ? "Approved" : "Declined"}
-                </StatusPill>
-                {c.driver_name}: {c.summary}
-              </p>
-            ))}
-          </div>
-        ) : null}
-
-        {activity.declines.length ? (
-          <div className="space-y-1.5 border-t border-border pt-3">
-            {activity.declines.map((d) => (
-              <p key={d.driver_id} className="flex items-start gap-2 text-sm">
-                <UserX className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
-                <span>
-                  <span className="font-medium">{d.driver_name}</span> {DECLINE_TEXT[d.kind]}
-                  {d.reason && d.kind !== "timeout" ? <span className="text-muted-foreground">: “{d.reason}”</span> : null}.
-                  <span className="text-muted-foreground"> Routes through them are skipped.</span>
-                </span>
-              </p>
-            ))}
-          </div>
-        ) : null}
-
-        {activity.extensions.length ? (
-          <div className="space-y-1.5 border-t border-border pt-3">
-            {activity.extensions.map((e) => {
-              const status = EXTENSION_TEXT[e.status] ?? EXTENSION_TEXT.pending;
-              return (
-                <p key={e.id} className="flex flex-wrap items-center gap-2 text-sm">
-                  <ArrowLeftRight className="h-4 w-4 text-primary" />
-                  Asked {e.driver_name} ({e.zone_name}) to cover the gap
-                  <StatusPill tone={status.tone}>{status.label}</StatusPill>
-                  {e.status === "accepted" ? (
-                    <span className="text-muted-foreground">
-                      +{money(e.extra_fee)}, +{e.extra_minutes ?? 0} min
-                    </span>
-                  ) : null}
-                </p>
-              );
-            })}
-          </div>
-        ) : null}
+        {gap ? <GapLine request={gap} /> : null}
+        {earlier ? <div className="border-t border-border pt-3">{earlier}</div> : null}
       </CardContent>
     </Card>
+  );
+}
+
+/** One request to a driver to stretch their segment over the gap, with its answer. */
+function GapLine({ request }: { request: GapRequest }) {
+  const status = EXTENSION_TEXT[request.status] ?? EXTENSION_TEXT.pending;
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-sm">
+      <ArrowLeftRight className="h-4 w-4 text-primary" />
+      Asked {request.driver_name} ({request.zone_name}) to cover the gap
+      <StatusPill tone={status.tone}>{status.label}</StatusPill>
+      {request.status === "accepted" ? (
+        <span className="text-muted-foreground">
+          +{money(request.extra_fee)}, +{request.extra_minutes ?? 0} min
+        </span>
+      ) : null}
+    </p>
   );
 }

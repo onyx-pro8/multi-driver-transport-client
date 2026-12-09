@@ -21,10 +21,12 @@ export function UserAvatar({ name, src, className, initialsClassName }: UserAvat
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const photo = src && src !== failedSrc ? src : null;
 
+  // `flex`, not `inline-flex`: inline, it would sit on the text baseline of the
+  // link or box around it and leave a gap underneath, pushing it off-centre.
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold",
+        "flex shrink-0 items-center justify-center overflow-hidden font-semibold",
         !photo && cn("bg-primary text-primary-foreground", initialsClassName),
         className
       )}

@@ -45,7 +45,8 @@ export function UserMenu({ compact }: UserMenuProps) {
   }
 
   return (
-    <div className="hidden sm:flex items-center gap-2 rounded-full border border-border bg-card pl-1 pr-1.5 py-1">
+    // From 2xl the name makes the pill taller; pl-2 keeps the photo centred in its rounded end.
+    <div className="hidden sm:flex items-center gap-2 rounded-full border border-border bg-card pl-1 pr-1.5 py-1 2xl:pl-2">
       <Link
         href="/settings"
         aria-label="Open settings"

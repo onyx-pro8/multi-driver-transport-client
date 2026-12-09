@@ -12,7 +12,9 @@ import {
 export const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
 if (!API_BASE) {
   throw new Error(
-    "NEXT_PUBLIC_API_URL is not set. Copy .env.local.example to .env.local and set the backend address."
+    "NEXT_PUBLIC_API_URL is not set. Set it to the backend address: on Vercel in Project " +
+      "Settings > Environment Variables, then redeploy; on your computer in .env.local " +
+      "(copy .env.local.example)."
   );
 }
 

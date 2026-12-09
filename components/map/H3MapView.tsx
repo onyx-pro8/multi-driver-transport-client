@@ -90,9 +90,12 @@ function cellCenter(cell: string): [number, number] {
 function FitBoundsOnce({
   positions,
   sessionKey,
+  maxZoom = 13,
 }: {
   positions: [number, number][];
   sessionKey: string;
+  /** How close the fit may zoom: one cell comes closer than a whole zone. */
+  maxZoom?: number;
 }) {
   const map = useMap();
   const lastKey = useRef<string | null>(null);
@@ -116,7 +119,7 @@ function FitBoundsOnce({
         // No animation — animated fitBounds can fire _onZoomTransitionEnd after
         // the map instance is torn down (e.g. session remount), causing
         // "_leaflet_pos" errors on undefined panes.
-        map.fitBounds(bounds.pad(0.25), { animate: false, maxZoom: 13 });
+        map.fitBounds(bounds.pad(0.25), { animate: false, maxZoom });
       } catch {
         /* map already removed */
       }
@@ -131,7 +134,7 @@ function FitBoundsOnce({
     return () => {
       cancelled = true;
     };
-  }, [map, sessionKey]);
+  }, [map, sessionKey, maxZoom]);
   return null;
 }
 
@@ -776,6 +779,11 @@ export interface H3MapViewProps {
    * interactive selection state.
    */
   focusZone?: DriverZone | null;
+  /**
+   * When set, the viewport fits this one H3 cell, closer than a zone fit,
+   * and the cell is outlined (e.g. a cell picked from the Cells list).
+   */
+  focusCell?: string | null;
   /** Called when a saved zone's hexagons or terminal markers are clicked. */
   onZoneClick?: (zone: DriverZone) => void;
   /**
@@ -844,6 +852,7 @@ export function H3MapView({
   currentLocation = null,
   showZoneTooltips,
   focusZone = null,
+  focusCell = null,
   onZoneClick,
   focusHandoff = null,
   onFocusHandoffDismiss,
@@ -1048,6 +1057,7 @@ export function H3MapView({
   // provided we short-circuit to its geometry so the viewport snaps to the
   // zone the user just clicked Edit / View on.
   const fitPositions = useMemo(() => {
+    if (focusCell && isValidCell(focusCell)) return boundaryPositions(focusCell);
     if (focusHandoffPositions && focusHandoffPositions.length > 0) return focusHandoffPositions;
     if (focusPositions && focusPositions.length > 0) return focusPositions;
     const pts: [number, number][] = [];
@@ -1122,12 +1132,13 @@ export function H3MapView({
       if (first) pts.push(cellCenter(first));
     }
     return pts;
-  }, [focusHandoffPositions, focusPositions, savedZones, conversion, endpointCoords, currentLocation, pathHubZones, routeSegments, progressRouteLegs, selectedCells, transferCells, adjacentPairs, handoffMarkers, geofenceEnabled, boundary, fitFocus, hubPlacementEnabled, departureHub, arrivalHub, seaFitPoints]);
+  }, [focusCell, focusHandoffPositions, focusPositions, savedZones, conversion, endpointCoords, currentLocation, pathHubZones, routeSegments, progressRouteLegs, selectedCells, transferCells, adjacentPairs, handoffMarkers, geofenceEnabled, boundary, fitFocus, hubPlacementEnabled, departureHub, arrivalHub, seaFitPoints]);
 
   const sessionKey = useMemo(
     () =>
       [
         focusZone?.id != null ? `focus:${focusZone.id}` : "_",
+        focusCell ? `cell:${focusCell}` : "_",
         focusHandoff?.index != null ? `handoff:${focusHandoff.index}` : "_",
         conversion?.pickup_h3 ?? "_",
         conversion?.dropoff_h3 ?? "_",
@@ -1149,6 +1160,7 @@ export function H3MapView({
       ].join("|"),
     [
       focusZone?.id,
+      focusCell,
       focusHandoff?.index,
       conversion?.pickup_h3,
       conversion?.dropoff_h3,
@@ -1283,6 +1295,7 @@ export function H3MapView({
         currentLocation={currentLocation}
         fitPositions={fitPositions}
         sessionKey={sessionKey}
+        focusCell={focusCell}
         userLocation={userLocation}
         showZoneTooltips={zoneTooltips}
         hubPlacementEnabled={hubPlacementEnabled}
@@ -1300,6 +1313,7 @@ export function H3MapView({
 
 type H3MapLeafletProps = {
   defaultCenter: [number, number];
+  focusCell: string | null;
   zoom: number;
   interactive: boolean;
   drawEnabled: boolean;
@@ -1383,6 +1397,7 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
   currentLocation,
   fitPositions,
   sessionKey,
+  focusCell,
   userLocation,
   showZoneTooltips,
   hubPlacementEnabled,
@@ -1421,7 +1436,7 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
         />
 
         {fitPositions.length > 0 && (
-          <FitBoundsOnce positions={fitPositions} sessionKey={sessionKey} />
+          <FitBoundsOnce positions={fitPositions} sessionKey={sessionKey} maxZoom={focusCell ? 17 : 13} />
         )}
 
         <PanToUserLocationOnce
@@ -1863,6 +1878,22 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
             pathOptions={{ color: "#ef4444", weight: 2, fillColor: "#ef4444", fillOpacity: 0.35 }}
           />
         )}
+
+        {/* The picked cell: a dark outline on a white edge, visible over any zone colour. */}
+        {focusCell && isValidCell(focusCell) ? (
+          <>
+            <Polygon
+              positions={boundaryPositions(focusCell)}
+              interactive={false}
+              pathOptions={{ color: "#ffffff", weight: 7, opacity: 0.95, fill: false }}
+            />
+            <Polygon
+              positions={boundaryPositions(focusCell)}
+              interactive={false}
+              pathOptions={{ color: "#111827", weight: 3, fill: false }}
+            />
+          </>
+        ) : null}
       </MapContainer>
   );
 });

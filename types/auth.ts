@@ -16,6 +16,8 @@ export interface User {
   address: string;
   lat: number | null;
   lng: number | null;
+  /** Profile photo address, "" when there is none. */
+  avatar_url: string;
   trustworthiness: number;
   is_active: boolean;
   /** Every participant type this account holds; `role` is the one in use. */

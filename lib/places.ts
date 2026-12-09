@@ -149,19 +149,22 @@ export interface ReverseGeocodeResult {
 /**
  * Reverse-geocode a coordinate to its nearest named feature. Used to give a
  * best-effort land-vs-water hint when a driver drops a terminal hub on the
- * map. Returns `null` on network failure so callers treat it as "unknown".
+ * map, and to name the spot a user pins as their location. Returns `null` on
+ * network failure so callers treat it as "unknown".
  */
 export async function reverseGeocode(
   lat: number,
   lng: number,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  /** How detailed the answer is: 10 names the town, 18 the building. */
+  zoom = 10
 ): Promise<ReverseGeocodeResult | null> {
   const url = new URL(NOMINATIM_REVERSE_URL);
   url.searchParams.set("lat", String(lat));
   url.searchParams.set("lon", String(lng));
   url.searchParams.set("format", "jsonv2");
   url.searchParams.set("addressdetails", "1");
-  url.searchParams.set("zoom", "10");
+  url.searchParams.set("zoom", String(zoom));
 
   try {
     const res = await fetch(url.toString(), {

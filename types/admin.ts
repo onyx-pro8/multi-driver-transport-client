@@ -72,6 +72,8 @@ export interface AdminUserSummary {
   company_name: string;
   email: string;
   phone: string;
+  /** Profile photo address, "" when there is none. */
+  avatar_url: string;
   roles: UserRole[];
   active_role: UserRole;
   is_active: boolean;

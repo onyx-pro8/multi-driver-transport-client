@@ -16,7 +16,8 @@ import { Select } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { listAdminUsers } from "@/lib/adminApi";
 import { showToast } from "@/lib/toast";
-import { cn, userInitials } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import type { AdminUserList, AdminUserSummary } from "@/types/admin";
 import type { UserRole } from "@/types/auth";
 
@@ -181,9 +182,11 @@ function AdminUsers() {
                     <tr key={u.id} className="border-b border-border/70 last:border-0 hover:bg-muted/40">
                       <td className="px-4 py-3">
                         <Link href={`/admin/users/${u.id}`} className="group flex items-center gap-3">
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-sm font-semibold text-primary">
-                            {userInitials(u.full_name)}
-                          </span>
+                          <UserAvatar
+                            name={u.full_name}
+                            src={u.avatar_url}
+                            className="h-10 w-10 rounded-xl bg-accent text-sm text-primary"
+                          />
                           <span className="min-w-0">
                             <span className="block truncate font-medium group-hover:text-primary group-hover:underline">
                               {u.full_name}

@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { LogOut, Settings as SettingsIcon } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { userInitials } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { RoleBadge } from "@/components/ui/RoleBadge";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 
 interface UserMenuProps {
   compact?: boolean;
@@ -16,8 +16,6 @@ export function UserMenu({ compact }: UserMenuProps) {
 
   if (!user) return null;
 
-  const initials = userInitials(user.full_name);
-
   if (compact) {
     // Lives at the bottom of the sidebar rail.
     return (
@@ -25,9 +23,9 @@ export function UserMenu({ compact }: UserMenuProps) {
         <Link
           href="/settings"
           aria-label="Open settings"
-          className="h-9 w-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-semibold shrink-0 hover:opacity-90 transition-opacity"
+          className="shrink-0 rounded-full hover:opacity-90 transition-opacity"
         >
-          {initials}
+          <UserAvatar name={user.full_name} src={user.avatar_url} className="h-9 w-9 rounded-full text-sm" />
         </Link>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-sidebar-strong truncate">{user.full_name}</p>
@@ -50,9 +48,9 @@ export function UserMenu({ compact }: UserMenuProps) {
       <Link
         href="/settings"
         aria-label="Open settings"
-        className="h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold hover:opacity-90 transition-opacity shrink-0"
+        className="shrink-0 rounded-full hover:opacity-90 transition-opacity"
       >
-        {initials}
+        <UserAvatar name={user.full_name} src={user.avatar_url} className="h-8 w-8 rounded-full text-xs font-bold" />
       </Link>
       <div className="hidden 2xl:flex flex-col leading-tight">
         <span className="text-sm font-medium max-w-[120px] truncate">

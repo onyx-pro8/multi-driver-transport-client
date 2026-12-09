@@ -20,7 +20,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { getAdminUser, reactivateUser, suspendUser } from "@/lib/adminApi";
 import { dimensions, money, priceLabel, quantityLabel, slotsSummary } from "@/lib/mdtmsLabels";
 import { showToast } from "@/lib/toast";
-import { cn, formatDate, userInitials } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import type { AdminDriverTab, AdminPitstopTab, AdminSellerTab, AdminUserDetail } from "@/types/admin";
 import type { ProductCategory, ProductStatus, ProductUnit } from "@/types/mdtms";
 
@@ -176,9 +177,7 @@ function AccountCard({ detail, onChange }: { detail: AdminUserDetail; onChange: 
     <Card>
       <CardContent className="space-y-5 p-5 sm:p-6">
         <div className="flex flex-wrap items-start gap-5">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-primary text-xl font-bold text-primary-foreground">
-            {userInitials(user.full_name)}
-          </div>
+          <UserAvatar name={user.full_name} src={user.avatar_url} className="h-16 w-16 rounded-2xl text-xl font-bold" />
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-xl font-semibold">{user.full_name}</h2>

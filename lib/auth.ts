@@ -136,3 +136,70 @@ export function switchParticipantRole(role: UserRole): Promise<{ user: User }> {
     body: JSON.stringify({ role }),
   });
 }
+
+export interface ProfileChanges {
+  full_name?: string;
+  company_name?: string;
+  phone?: string;
+  address?: string;
+  lat?: number | null;
+  lng?: number | null;
+  /** A photo address from {@link uploadAvatar}, or "" to remove the photo. */
+  avatar_url?: string;
+}
+
+/** Save changes to your own profile. Email and the join date cannot be changed. */
+export function updateProfile(changes: ProfileChanges): Promise<{ user: User }> {
+  return apiRequest<{ user: User }>("/api/auth/me", {
+    method: "PATCH",
+    body: JSON.stringify(changes),
+  });
+}
+
+export interface AvatarConfig {
+  /** False when the server has no Cloudinary account set up. */
+  enabled: boolean;
+  max_bytes: number;
+}
+
+export function fetchAvatarConfig(): Promise<AvatarConfig> {
+  return apiRequest<AvatarConfig>("/api/auth/avatar/config", {
+    cacheOptions: { key: "avatar-config", ttlMs: 10 * 60_000 },
+  });
+}
+
+interface AvatarUploadTicket {
+  upload_url: string;
+  /** Signed form fields to send along with the file. */
+  fields: Record<string, string>;
+  max_bytes: number;
+}
+
+/**
+ * Upload a profile photo straight to Cloudinary on a signed ticket from the
+ * API, then make it the account's photo. Returns the updated account.
+ */
+export async function uploadAvatar(photo: Blob): Promise<User> {
+  const ticket = await apiRequest<AvatarUploadTicket>("/api/auth/me/avatar/upload", { method: "POST" });
+  if (photo.size > ticket.max_bytes) {
+    throw new Error(`Choose a photo under ${Math.floor(ticket.max_bytes / (1024 * 1024))} MB.`);
+  }
+  const form = new FormData();
+  for (const [key, value] of Object.entries(ticket.fields)) form.append(key, value);
+  form.append("file", photo);
+
+  let res: Response;
+  try {
+    res = await fetch(ticket.upload_url, { method: "POST", body: form });
+  } catch {
+    throw new Error("Could not reach the photo service. Check your connection and try again.");
+  }
+  const body = (await res.json().catch(() => null)) as { secure_url?: string; error?: { message?: string } } | null;
+  if (!res.ok || !body?.secure_url) {
+    throw new Error(
+      body?.error?.message ? `The photo was not accepted: ${body.error.message}` : "The photo could not be uploaded. Try again."
+    );
+  }
+  const { user } = await updateProfile({ avatar_url: body.secure_url });
+  return user;
+}

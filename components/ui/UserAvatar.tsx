@@ -1,0 +1,34 @@
+"use client";
+
+import { useState } from "react";
+import { cn, userInitials } from "@/lib/utils";
+
+interface UserAvatarProps {
+  name: string;
+  /** Profile photo address; the initials show when it is empty or fails to load. */
+  src?: string | null;
+  /** Size, shape and text size, e.g. "h-9 w-9 rounded-full text-sm". */
+  className?: string;
+}
+
+/** A person's profile photo, or their initials on the brand colour. */
+export function UserAvatar({ name, src, className }: UserAvatarProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const photo = src && src !== failedSrc ? src : null;
+
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center overflow-hidden bg-primary font-semibold text-primary-foreground",
+        className
+      )}
+    >
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- profile photos come from Cloudinary, not the Next image pipeline
+        <img src={photo} alt="" className="h-full w-full object-cover" onError={() => setFailedSrc(photo)} />
+      ) : (
+        <span aria-hidden>{userInitials(name)}</span>
+      )}
+    </span>
+  );
+}

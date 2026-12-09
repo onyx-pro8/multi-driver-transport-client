@@ -18,11 +18,20 @@ export function BrandMark({ className, title = "MDTMS" }: { className?: string; 
   );
 }
 
-export function BrandWordmark({ className, inverted = false }: { className?: string; inverted?: boolean }) {
+export function BrandWordmark({
+  className,
+  textClassName,
+  inverted = false,
+}: {
+  className?: string;
+  /** Classes for the name beside the logo, e.g. to hide it in the minimised sidebar. */
+  textClassName?: string;
+  inverted?: boolean;
+}) {
   return (
     <span className={cn("flex items-center gap-2", className)}>
       <BrandMark />
-      <span className="leading-tight">
+      <span className={cn("leading-tight", textClassName)}>
         <span className={cn("block text-sm font-bold tracking-tight", inverted ? "text-white" : "text-foreground")}>
           MDTMS
         </span>

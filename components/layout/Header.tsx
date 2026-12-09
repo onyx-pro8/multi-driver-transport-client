@@ -1,10 +1,12 @@
 "use client";
 
-import { Menu, Moon, Search, Sun } from "lucide-react";
+import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
+import { setSidebarCollapsed } from "@/lib/sidebarState";
 import { NotificationBell } from "./NotificationBell";
 import { RoleSwitcher } from "./RoleSwitcher";
 import { UserMenu } from "./UserMenu";
@@ -41,6 +43,8 @@ export function Header({
   const [mounted, setMounted] = useState(false);
   const [trackNumber, setTrackNumber] = useState("");
   const [trackError, setTrackError] = useState(false);
+  const sidebarCollapsed = useSidebarCollapsed();
+  const sidebarLabel = sidebarCollapsed ? "Expand the sidebar" : "Minimize the sidebar";
 
   useEffect(() => setMounted(true), []);
 
@@ -73,6 +77,17 @@ export function Header({
               <Menu className="h-4 w-4" />
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            aria-label={sidebarLabel}
+            title={sidebarLabel}
+            className={`${iconButton} hidden lg:inline-flex shrink-0`}
+          >
+            {/* The collapsed: variant picks the icon, so it is right from the first paint. */}
+            <PanelLeftClose className="h-4 w-4 collapsed:hidden" />
+            <PanelLeftOpen className="hidden h-4 w-4 collapsed:block" />
+          </button>
           <div className="min-w-0">
             <h1 className="text-lg sm:text-2xl font-semibold tracking-tight leading-tight truncate">
               {title}

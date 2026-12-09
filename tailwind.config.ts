@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 /** A theme colour from a CSS variable that still works with opacity modifiers such as bg-primary/10. */
 const themeColor = (name: string) => `color-mix(in srgb, var(${name}) calc(<alpha-value> * 100%), transparent)`;
@@ -77,6 +78,10 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // `collapsed:` styles the minimised sidebar. lib/sidebarState.ts sets the attribute on
+    // <html>, and app/layout.tsx restores it before the first paint.
+    plugin(({ addVariant }) => addVariant("collapsed", 'html[data-sidebar="collapsed"] &')),
+  ],
 };
 export default config;

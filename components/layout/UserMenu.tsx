@@ -17,17 +17,18 @@ export function UserMenu({ compact }: UserMenuProps) {
   if (!user) return null;
 
   if (compact) {
-    // Lives at the bottom of the sidebar rail.
+    // Lives at the bottom of the sidebar. Minimised, only the photo stays; the top bar still has Log out.
     return (
-      <div className="border-t border-sidebar-border px-4 py-4 flex items-center gap-3">
+      <div className="border-t border-sidebar-border px-4 py-4 flex items-center gap-3 lg:collapsed:px-5">
         <Link
           href="/settings"
           aria-label="Open settings"
+          data-rail-tip={user.full_name}
           className="shrink-0 rounded-full hover:opacity-90 transition-opacity"
         >
           <UserAvatar name={user.full_name} src={user.avatar_url} className="h-9 w-9 rounded-full text-sm" />
         </Link>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 lg:collapsed:hidden">
           <p className="text-sm font-medium text-sidebar-strong truncate">{user.full_name}</p>
           <p className="text-xs text-sidebar-muted truncate">{user.email}</p>
         </div>
@@ -35,7 +36,7 @@ export function UserMenu({ compact }: UserMenuProps) {
           type="button"
           aria-label="Log out"
           onClick={() => logout()}
-          className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-strong shrink-0"
+          className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-strong shrink-0 lg:collapsed:hidden"
         >
           <LogOut className="h-4 w-4" />
         </button>

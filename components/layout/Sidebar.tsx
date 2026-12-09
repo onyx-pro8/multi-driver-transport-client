@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
 import { cn } from "@/lib/utils";
 import {
   getNavSectionsForRole,
@@ -23,12 +25,22 @@ interface SidebarProps {
   onMobileClose?: () => void;
 }
 
+/** The name shown beside an icon of the minimised sidebar while it is pointed at or focused. */
+interface RailTip {
+  label: string;
+  top: number;
+  left: number;
+}
+
 export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
   const pathname = usePathname();
   const { user } = useAuth();
   const role = user?.role;
 
   const sections = role ? getNavSectionsForRole(role) : [];
+  const collapsed = useSidebarCollapsed();
+  const [tip, setTip] = useState<RailTip | null>(null);
+  const shownTip = collapsed ? tip : null;
 
   // Auto-close the drawer when the user navigates to a new route. Tracking
   // the previous pathname via ref keeps this from firing on the initial mount.
@@ -55,11 +67,34 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
     };
   }, [mobileOpen, onMobileClose]);
 
+  // Minimised, the sidebar shows only icons, so name the one under the pointer
+  // or keyboard focus. Anything inside it with data-rail-tip gets a label.
+  function showTip(event: MouseEvent<HTMLElement> | FocusEvent<HTMLElement>) {
+    const target = (event.target as Element).closest<HTMLElement>("[data-rail-tip]");
+    if (!collapsed || !target) {
+      setTip(null);
+      return;
+    }
+    const label = target.dataset.railTip ?? "";
+    const box = target.getBoundingClientRect();
+    const top = box.top + box.height / 2;
+    const left = event.currentTarget.getBoundingClientRect().right + 8;
+    setTip((current) =>
+      current && current.label === label && current.top === top && current.left === left
+        ? current
+        : { label, top, left },
+    );
+  }
+
+  function hideTip() {
+    setTip(null);
+  }
+
   const navContent = (
     <>
-      <div className="h-20 flex items-center gap-3 px-5 border-b border-sidebar-border">
+      <div className="h-20 flex items-center gap-3 px-5 border-b border-sidebar-border lg:collapsed:px-4">
         <Link href="/dashboard" className="min-w-0 flex-1" aria-label="MDTMS dashboard">
-          <BrandWordmark />
+          <BrandWordmark textClassName="whitespace-nowrap lg:collapsed:hidden" />
         </Link>
         {/* Close button only shows inside the mobile drawer. */}
         <button
@@ -72,13 +107,22 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
         </button>
       </div>
 
-      <nav className="flex-1 px-3 py-5 space-y-5 overflow-y-auto">
+      <nav
+        onScroll={hideTip}
+        className="flex-1 px-3 py-5 space-y-5 overflow-y-auto lg:collapsed:space-y-3 lg:collapsed:[scrollbar-width:none]"
+      >
         {sections.map((section, idx) => (
           <div key={section.heading ?? `section-${idx}`} className="space-y-1">
             {section.heading && (
-              <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-muted">
+              <p className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-muted lg:collapsed:sr-only">
                 {section.heading}
               </p>
+            )}
+            {/* Minimised, a line stands in for the section's name. Padding, not margin: space-y zeroes margin-bottom. */}
+            {section.heading && idx > 0 && (
+              <div aria-hidden className="hidden px-3 pb-2 lg:collapsed:block">
+                <div className="h-px bg-sidebar-border" />
+              </div>
             )}
             {section.items.map((item) => {
               const Icon = item.icon;
@@ -88,6 +132,7 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
+                  data-rail-tip={item.label}
                   className={cn(
                     "group w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
                     active
@@ -97,13 +142,13 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
                 >
                   <span
                     className={cn(
-                      "inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors",
+                      "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors",
                       active ? "bg-white/15" : "bg-sidebar-chip group-hover:bg-sidebar-border",
                     )}
                   >
                     <Icon className="h-4 w-4" />
                   </span>
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate lg:collapsed:sr-only">{item.label}</span>
                 </Link>
               );
             })}
@@ -117,10 +162,34 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
 
   return (
     <>
-      {/* Desktop: sticky vertical sidebar (>= lg). */}
-      <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar sticky top-0 h-screen z-30">
+      {/*
+        Desktop: sticky vertical sidebar (>= lg). The top bar's button minimises
+        it to a 77px rail of icons (lib/sidebarState.ts); 77px puts the icons,
+        logo and avatar on the rail's centre line without moving them.
+      */}
+      <aside
+        onMouseOver={showTip}
+        onMouseLeave={hideTip}
+        onFocus={showTip}
+        onBlur={hideTip}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") hideTip();
+        }}
+        className="hidden lg:flex w-64 shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar sticky top-0 h-screen z-30 transition-[width] duration-200 ease-out motion-reduce:transition-none lg:collapsed:w-[77px]"
+      >
         {navContent}
       </aside>
+      {shownTip &&
+        createPortal(
+          <div
+            aria-hidden
+            className="pointer-events-none fixed z-[1200] -translate-y-1/2 whitespace-nowrap rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-medium text-background shadow-float"
+            style={{ top: shownTip.top, left: shownTip.left }}
+          >
+            {shownTip.label}
+          </div>,
+          document.body,
+        )}
 
       {/*
         Mobile: full-screen overlay containing a slide-in drawer. Hidden on

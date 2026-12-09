@@ -1,8 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Plane, Route as RouteIcon, Ship, Truck } from "lucide-react";
+import { ArrowRight, Plane, Route as RouteIcon, Ship, Truck } from "lucide-react";
 import { ChoiceChip } from "@/components/pitstop/pitstopUi";
 import { MapLegend } from "@/components/track/deliveryUi";
 import type { MapDelivery } from "@/components/track/DeliveryMap";
@@ -52,9 +53,18 @@ function routePill(route: TrackedDelivery | null): { label: string; tone: Status
  * The order's route on a map, in any status: each leg drawn the way it travels
  * (roads, a sea lane or a flight arc) with a truck, ship or plane on it, who
  * carries it and how far the package has come. Before a route is chosen it
- * shows where the goods start and end.
+ * shows where the goods start and end. With `costsHref`, a link leads to the
+ * route's costs on the Routes page.
  */
-export function OrderRouteCard({ orderId, refreshSignal }: { orderId: number; refreshSignal?: unknown }) {
+export function OrderRouteCard({
+  orderId,
+  refreshSignal,
+  costsHref,
+}: {
+  orderId: number;
+  refreshSignal?: unknown;
+  costsHref?: string;
+}) {
   const [data, setData] = useState<OrderRouteMap | null>(null);
   const [error, setError] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
@@ -109,9 +119,16 @@ export function OrderRouteCard({ orderId, refreshSignal }: { orderId: number; re
                 : error || "Loading the route…"}
           </p>
         </div>
-        <StatusPill tone={pill.tone} dot>
-          {pill.label}
-        </StatusPill>
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
+          <StatusPill tone={pill.tone} dot>
+            {pill.label}
+          </StatusPill>
+          {costsHref ? (
+            <Link href={costsHref} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+              Costs on the Routes page <ArrowRight className="h-3 w-3" />
+            </Link>
+          ) : null}
+        </div>
       </CardHeader>
       <CardContent className="space-y-4 p-5 pt-0">
         {routes.length > 1 ? (

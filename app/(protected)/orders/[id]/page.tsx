@@ -5,18 +5,17 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
   ArrowLeft,
+  ArrowRight,
   CalendarDays,
   Check,
   CheckCircle2,
   Clock,
-  Map as MapIcon,
   MapPin,
   MessageSquare,
   Navigation,
   PackageCheck,
   Phone,
   Route as RouteIcon,
-  Search,
   Store,
   Truck,
   User,
@@ -31,9 +30,7 @@ import { OrderPitstopCard } from "@/components/pitstop/OrderPitstopCard";
 import { PaymentCard } from "@/components/orders/PaymentCard";
 import { RateDeliveryCard } from "@/components/ratings/RateDeliveryCard";
 import { OrderFact, OrderJourneySteps } from "@/components/orders/OrderJourneySteps";
-import { OrderPossibleRoutes } from "@/components/orders/OrderPossibleRoutes";
 import { OrderRouteCard } from "@/components/orders/OrderRouteCard";
-import { RouteCostComparison } from "@/components/orders/RouteCostComparison";
 import { TemperatureBadge } from "@/components/pitstop/pitstopUi";
 import { ProductCover } from "@/components/products/productUi";
 import { Button } from "@/components/ui/button";
@@ -42,16 +39,15 @@ import { StatusPill, trackingStatusPill } from "@/components/ui/StatusPill";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
 import { connectOrder, getOrderById, rejectOrder, updateOrderTrackingStatus } from "@/lib/api";
-import { cancelOrder, markOrderCollected, markReadyForCollection, requestOrderRoutes } from "@/lib/mdtmsApi";
+import { cancelOrder, markOrderCollected, markReadyForCollection } from "@/lib/mdtmsApi";
 import { money, quantityLabel } from "@/lib/mdtmsLabels";
 import { canCancelOrder, sellerJourney, sellerStage, type SellerStage } from "@/lib/orderJourney";
 import { isPffPaymentMethod } from "@/lib/paymentFlow";
 import { showToast } from "@/lib/toast";
 import type { Order } from "@/types";
-import type { ExtensionAsk } from "@/types/inbox";
 import type { ProductCategory, ProductUnit, Temperature } from "@/types/mdtms";
 
-/** Seller "Process Order": accept, find and choose a route, then mark the pickup ready. */
+/** Seller "Process Order": accept, choose a route on the Routes page, then mark the pickup ready. */
 export default function SellerOrderPage() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
@@ -91,16 +87,13 @@ export default function SellerOrderPage() {
   );
 }
 
-type Busy = "accept" | "reject" | "routes" | "ready" | "collect" | "cancel" | null;
+type Busy = "accept" | "reject" | "ready" | "collect" | "cancel" | null;
 
 function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o: Order) => void; reload: () => Promise<void> }) {
   const [busy, setBusy] = useState<Busy>(null);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [routesKey, setRoutesKey] = useState(0);
-  const [highlight, setHighlight] = useState<number[] | null>(null);
-  const [zoneMapOpen, setZoneMapOpen] = useState(false);
-  const [lastSearch, setLastSearch] = useState<LastSearch | null>(null);
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
 
@@ -110,10 +103,6 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
   const product = order.product;
   const pickup = order.shipping_method === "pickup";
   const isPff = isPffPaymentMethod(order.payment_method);
-  const showRoutes = !pickup && ["route", "drivers", "pickup_ready", "moving"].includes(stage);
-  // Once a route is chosen the Route card is the map; the zone map folds away until asked for.
-  const choosing = stage === "route";
-  const zoneMapShown = choosing || zoneMapOpen;
 
   async function run(kind: Exclude<Busy, null>, action: () => Promise<void>) {
     setBusy(kind);
@@ -131,7 +120,7 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
       const { route_recalc_warning, ...updated } = await connectOrder(order.id);
       onChange(updated as Order);
       setRoutesKey((k) => k + 1);
-      showToast(pickup ? "Order accepted. Pack it for the buyer." : "Order accepted. Now find a route.", "success");
+      showToast(pickup ? "Order accepted. Pack it for the buyer." : "Order accepted. Now choose a route.", "success");
       if (route_recalc_warning) showToast(route_recalc_warning, "info");
     });
 
@@ -140,29 +129,6 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
       onChange(await rejectOrder(order.id, reason.trim() || undefined));
       setRejecting(false);
       showToast("Order turned down. The buyer has been told.", "success");
-    });
-
-  const findRoutes = () =>
-    run("routes", async () => {
-      const result = await requestOrderRoutes(order.id);
-      const routes = result.comparison.routes.length + (result.comparison.goods_routes?.length ?? 0);
-      setLastSearch({
-        sent: result.cost_requests_sent,
-        waiting: result.cost_requests_waiting,
-        routes,
-        extension: result.extension,
-      });
-      setRoutesKey((k) => k + 1);
-      showToast(
-        routes === 0
-          ? result.extension?.status === "asked"
-            ? `No driver route reaches the buyer yet. We asked ${result.extension.driver_name ?? "a nearby driver"} to cover the gap.`
-            : "No driver route reaches the buyer yet."
-          : result.cost_requests_sent > 0
-            ? `Found ${routes} route${routes === 1 ? "" : "s"}. Asked ${result.cost_requests_sent} driver${result.cost_requests_sent === 1 ? "" : "s"} for a price.`
-            : `Found ${routes} route${routes === 1 ? "" : "s"}.`,
-        routes === 0 ? "info" : "success",
-      );
     });
 
   const pickupReady = () =>
@@ -242,13 +208,11 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
               busy={busy}
               rejecting={rejecting}
               reason={reason}
-              lastSearch={lastSearch}
               onReason={setReason}
               onAccept={accept}
               onStartReject={() => setRejecting(true)}
               onCancelReject={() => setRejecting(false)}
               onReject={reject}
-              onFindRoutes={findRoutes}
               onPickupReady={pickupReady}
               onReadyToCollect={readyToCollect}
               onHandedOver={handedOver}
@@ -256,11 +220,17 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
           </CardContent>
         </Card>
 
-        {!pickup && !choosing ? <OrderRouteCard orderId={order.id} refreshSignal={`${order.updated_at ?? ""}-${routesKey}`} /> : null}
+        {!pickup && stage !== "route" ? (
+          <OrderRouteCard
+            orderId={order.id}
+            refreshSignal={`${order.updated_at ?? ""}-${routesKey}`}
+            costsHref={order.selected_route_id ? `/routes?orderId=${order.id}` : undefined}
+          />
+        ) : null}
 
         {order.tracking_status === "DELIVERED" && !pickup ? <RateDeliveryCard orderId={order.id} /> : null}
 
-        {!pickup && stage !== "accept" && stage !== "closed" ? (
+        {stage === "drivers" ? (
           <DriverAnswersCard
             orderId={order.id}
             refreshSignal={routesKey}
@@ -273,59 +243,6 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
 
         {!pickup && order.selected_route_id ? <OrderPitstopCard orderId={order.id} /> : null}
 
-        {showRoutes ? (
-          <RouteCostComparison
-            orderId={order.id}
-            order={order}
-            refreshSignal={routesKey}
-            onOrderUpdated={onChange}
-            onRouteSelectionChanged={() => void reload()}
-            onMessage={(text, type) => showToast(text, type ?? "success")}
-            onHighlightRoute={(ids, _purpose, auto) => {
-              setHighlight(ids);
-              if (ids && !auto) setZoneMapOpen(true);
-            }}
-            highlightedZoneIds={highlight}
-            traceSelectedRoute={!choosing}
-            mapSlot={
-              zoneMapShown ? (
-                <div className="space-y-2">
-                  {!choosing ? (
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => setZoneMapOpen(false)}
-                        className="text-xs font-medium text-muted-foreground hover:text-foreground"
-                      >
-                        Hide zones and connection points
-                      </button>
-                    </div>
-                  ) : null}
-                  <OrderPossibleRoutes
-                    order={order}
-                    refreshSignal={routesKey}
-                    onMessage={(text, type) => showToast(text, type ?? "success")}
-                    hidePathList
-                    simple
-                    highlightedZoneIds={highlight}
-                    onClearHighlight={() => setHighlight(null)}
-                  />
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setZoneMapOpen(true)}
-                  className="flex w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-border bg-card px-4 py-3 text-left text-sm transition-colors hover:bg-muted"
-                >
-                  <span className="flex items-center gap-2 text-muted-foreground">
-                    <MapIcon className="h-4 w-4" /> Driver zones and connection points along the routes
-                  </span>
-                  <span className="font-medium text-primary">Show</span>
-                </button>
-              )
-            }
-          />
-        ) : null}
       </div>
 
       <aside className="space-y-4 xl:sticky xl:top-4 xl:self-start">
@@ -383,13 +300,11 @@ function NextStep(props: {
   busy: Busy;
   rejecting: boolean;
   reason: string;
-  lastSearch: LastSearch | null;
   onReason: (v: string) => void;
   onAccept: () => void;
   onStartReject: () => void;
   onCancelReject: () => void;
   onReject: () => void;
-  onFindRoutes: () => void;
   onPickupReady: () => void;
   onReadyToCollect: () => void;
   onHandedOver: () => void;
@@ -456,34 +371,21 @@ function NextStep(props: {
   }
 
   if (stage === "route") {
-    const search = props.lastSearch;
     return (
       <StepBox icon={RouteIcon} title="Find a route">
         <p>
-          Search for drivers who carry {order.temperature ? `${order.temperature} ` : ""}goods of this size in the{" "}
-          {slotText(order.delivery_slot).toLowerCase()} slot. Drivers without a set price are asked for one.
+          On the Routes page, search for drivers who carry {order.temperature ? `${order.temperature} ` : ""}goods of this
+          size in the {slotText(order.delivery_slot).toLowerCase()} slot, compare their prices and pick a route. Its
+          drivers are then asked to confirm.
         </p>
-        {search ? (
-          <p className="mt-2 text-xs text-muted-foreground">
-            Last search: {search.routes} route{search.routes === 1 ? "" : "s"}
-            {search.waiting > 0 ? `, ${search.waiting} price${search.waiting === 1 ? "" : "s"} still to come from drivers` : ""}.
-          </p>
-        ) : null}
-        {search && search.routes === 0 && search.extension ? (
-          <p className="mt-2 rounded-lg bg-card px-3 py-2 text-xs text-foreground ring-1 ring-inset ring-border">
-            {search.extension.status === "asked" || search.extension.status === "waiting"
-              ? `No route reaches the buyer. ${search.extension.driver_name ?? "A driver next to the gap"} has been asked to extend their segment. You will get a notification when they answer.`
-              : search.extension.status === "exhausted"
-                ? "No route reaches the buyer, and the drivers on both sides of the gap said no. Try again later or cancel the order."
-                : "No route reaches the buyer, and no driver is close enough to ask."}
-          </p>
-        ) : null}
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Button onClick={props.onFindRoutes} disabled={busy !== null}>
-            <Search className="h-4 w-4" /> {busy === "routes" ? "Searching…" : search ? "Search again" : "Find routes"}
-          </Button>
+        <div className="mt-3">
+          <Link
+            href={`/routes?orderId=${order.id}`}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+          >
+            <RouteIcon className="h-4 w-4" /> Choose a route <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">Then pick a route below. Its drivers are asked to confirm.</p>
       </StepBox>
     );
   }
@@ -536,13 +438,6 @@ function NextStep(props: {
   }
 
   return null;
-}
-
-interface LastSearch {
-  sent: number;
-  waiting: number;
-  routes: number;
-  extension: ExtensionAsk | null;
 }
 
 function StepBox({ icon: Icon, title, children }: { icon: typeof Clock; title: string; children: React.ReactNode }) {

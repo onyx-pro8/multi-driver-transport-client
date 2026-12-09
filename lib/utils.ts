@@ -22,7 +22,7 @@ export function formatCurrency(amount: number, currency: string | null | undefin
       currency: code,
       // narrowSymbol keeps things compact for currencies like CAD ("$" vs
       // "CA$"), AUD, HKD — the ISO code is shown separately where ambiguity
-      // matters (e.g. ZoneDetailCard).
+      // matters (e.g. the zone details on the Driver zones page).
       currencyDisplay: "narrowSymbol",
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,

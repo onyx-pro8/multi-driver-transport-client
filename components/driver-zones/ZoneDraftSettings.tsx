@@ -153,14 +153,7 @@ export function ZoneDraftSettings({ value, onChange, boundary, cells, isHubRoute
   }
 
   return (
-    <div className="space-y-5 rounded-2xl border border-border bg-muted/20 p-4">
-      <div>
-        <p className="text-sm font-semibold">Delivery settings</p>
-        <p className="text-xs text-muted-foreground">
-          Routes only use this zone for packages that fit these limits.
-        </p>
-      </div>
-
+    <div className="space-y-5">
       <div className="space-y-2">
         <Label>Available time slots</Label>
         <div className="flex flex-wrap gap-2">

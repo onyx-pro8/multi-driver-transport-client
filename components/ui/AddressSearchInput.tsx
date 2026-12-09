@@ -152,6 +152,8 @@ export function AddressSearchInput({
         selectResult(results[activeIndex]);
       }
     } else if (e.key === "Escape") {
+      // Close only the suggestions, not a dialog around the input.
+      e.preventDefault();
       setOpen(false);
     }
   }

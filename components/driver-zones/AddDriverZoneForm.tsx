@@ -1,14 +1,13 @@
 "use client";
 
-import { Hexagon, Loader2, PenLine, Pentagon, Plane, Ship, Truck } from "lucide-react";
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { getResolution, isValidCell } from "h3-js";
+import { Hash, Hexagon, Loader2, MapPin, Pentagon, Plane, Ship, Truck, X } from "lucide-react";
+import { FormEvent, useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { getHexagonAreaAvg, getResolution, isValidCell } from "h3-js";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { createDriverZone, getPricingConfig, listPricingRegions, updateDriverZone } from "@/lib/api";
 import {
   chooseResolutionForArea,
@@ -20,7 +19,7 @@ import {
 } from "@/lib/geo";
 import { cn, currencyLabel } from "@/lib/utils";
 import { DEFAULT_BOOKING_FEE_RATE, formatBookingFeePercent } from "@/lib/pricing";
-import { isHubMode, type HubRole } from "@/lib/transportMode";
+import { HUB_ROLE_COLORS, isHubMode, type HubRole } from "@/lib/transportMode";
 import { defaultOperationEndDate, todayOperationDate, SCHEDULE_PATTERNS, WEEKDAY_OPTIONS } from "@/lib/zoneSchedule";
 import type { SchedulePattern } from "@/types";
 import { isLikelyWater, reverseGeocode } from "@/lib/places";
@@ -45,9 +44,6 @@ import {
   type ZoneDraftValue,
 } from "./ZoneDraftSettings";
 
-/** Default map height on the driver zone create/edit form (px). */
-export const DRIVER_ZONE_FORM_MAP_HEIGHT = 520;
-
 const RESOLUTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 /** Default H3 resolution for hub-derived cells on air/sea routes. */
 const HUB_ROUTE_RESOLUTION = 7;
@@ -56,17 +52,41 @@ const HUB_ROUTE_RESOLUTION = 7;
 // across renders. Prevents H3MapView from invalidating downstream memos.
 const EMPTY_CELLS: string[] = [];
 
-const TRANSPORT_OPTIONS: { mode: TransportMode; label: string; icon: typeof Plane }[] = [
-  { mode: "land", label: "Land", icon: Truck },
-  { mode: "air", label: "Air", icon: Plane },
-  { mode: "sea", label: "Sea", icon: Ship },
+const TRANSPORT_OPTIONS: { mode: TransportMode; label: string; hint: string; icon: typeof Plane }[] = [
+  { mode: "land", label: "Land", hint: "An area you drive in", icon: Truck },
+  { mode: "air", label: "Air", hint: "Airport to airport", icon: Plane },
+  { mode: "sea", label: "Sea", hint: "Port to port", icon: Ship },
 ];
+
+const MODE_INTRO: Record<TransportMode, string> = {
+  land: "The area you drive in, when you work and what you charge.",
+  air: "The two airports, the flight times and what you charge.",
+  sea: "The two ports, the sailing times and what you charge.",
+};
+
+const AREA_MODES: { mode: CellInputMode; label: string; icon: typeof Plane; hint: string }[] = [
+  { mode: "draw", label: "Hexagons", icon: Hexagon, hint: "Click hexagons on the map to add or remove them." },
+  {
+    mode: "geofence",
+    label: "Geofence",
+    icon: Pentagon,
+    hint: "Click the map to add corner points. Drag a point to move it.",
+  },
+  { mode: "manual", label: "Cell IDs", icon: Hash, hint: "Paste H3 cell IDs, one per line or separated by commas." },
+];
+
+/** "7 · about 5.16 km² each": the average hexagon size at a resolution. */
+function resolutionLabel(resolution: number): string {
+  return `${resolution} · about ${formatAreaKm2(getHexagonAreaAvg(resolution, "km2"))} each`;
+}
 
 interface Props {
   zones: DriverZone[];
   conversion: ConvertH3Response | null;
   editingZone: DriverZone | null;
-  onSaved: () => void;
+  /** Driver name for a new zone (the signed-in driver's own name). */
+  defaultDriverName?: string;
+  onSaved: (zone: DriverZone) => void;
   onCancelEdit: () => void;
   onMessage: (text: string, type?: "success" | "error") => void;
 }
@@ -123,11 +143,13 @@ export function AddDriverZoneForm({
   zones,
   conversion,
   editingZone,
+  defaultDriverName = "",
   onSaved,
   onCancelEdit,
   onMessage,
 }: Props) {
-  const [driverName, setDriverName] = useState("");
+  const titleId = useId();
+  const [driverName, setDriverName] = useState(defaultDriverName);
   const [zoneName, setZoneName] = useState("");
   const [resolution, setResolution] = useState("7");
   const [mode, setMode] = useState<CellInputMode>("draw");
@@ -383,7 +405,7 @@ export function AddDriverZoneForm({
   );
 
   const clearForm = useCallback(() => {
-    setDriverName("");
+    setDriverName(defaultDriverName);
     setZoneName("");
     setSelectedCells([]);
     setBoundary([]);
@@ -414,7 +436,7 @@ export function AddDriverZoneForm({
     setOperatingStartTime("");
     setOperatingEndTime("");
     setActiveHubPick("departure");
-  }, []);
+  }, [defaultDriverName]);
 
   function handleTransportModeChange(next: TransportMode) {
     setTransportMode(next);
@@ -615,16 +637,12 @@ export function AddDriverZoneForm({
 
     setSaving(true);
     try {
-      if (editingZone) {
-        await updateDriverZone(editingZone.id, payload);
-        onMessage("Driver zone updated.", "success");
-      } else {
-        await createDriverZone(payload);
-        onMessage("Driver zone saved.", "success");
-      }
+      const saved = editingZone
+        ? await updateDriverZone(editingZone.id, payload)
+        : await createDriverZone(payload);
+      onMessage(editingZone ? "Driver zone updated." : "Driver zone saved.", "success");
       clearForm();
-      onCancelEdit();
-      onSaved();
+      onSaved(saved);
     } catch (err) {
       onMessage(err instanceof Error ? err.message : "Failed to save zone", "error");
     } finally {
@@ -645,617 +663,63 @@ export function AddDriverZoneForm({
     }
   }
 
+  const ModeIcon = TRANSPORT_OPTIONS.find((o) => o.mode === transportMode)?.icon ?? Truck;
+  const hubNoun = transportMode === "air" ? "airport" : "port";
+  const areaHint = AREA_MODES.find((m) => m.mode === mode)?.hint;
+  const terminalsPlaced =
+    (departureHub && Number.isFinite(departureHub.lat) ? 1 : 0) +
+    (arrivalHub && Number.isFinite(arrivalHub.lat) ? 1 : 0);
+  const selectionReady = isHubRoute
+    ? terminalsPlaced === 2
+    : mode === "geofence"
+      ? boundary.length >= 3
+      : selectedCells.length > 0;
+  const selectionSummary = isHubRoute
+    ? `${terminalsPlaced} of 2 ${hubNoun}s placed`
+    : mode === "geofence"
+      ? boundary.length >= 3
+        ? `Geofence with ${boundary.length} points`
+        : `Geofence: ${boundary.length} of at least 3 points`
+      : `${selectedCells.length} ${selectedCells.length === 1 ? "hexagon" : "hexagons"} selected`;
+
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-3">
-        <CardTitle>{editingZone ? "Edit zone" : "Add a zone"}</CardTitle>
-        {editingZone && (
-          <Button type="button" variant="ghost" size="sm" onClick={handleCancel}>
-            Cancel edit
-          </Button>
-        )}
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          <div className="space-y-4">
-            <div>
-              <Label>Driver name</Label>
-              <Input
-                placeholder="e.g. Your fleet driver name"
-                value={driverName}
-                onChange={(e) => setDriverName(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <Label>Zone name (optional)</Label>
-              <Input
-                placeholder="e.g. Downtown SF Zone"
-                value={zoneName}
-                onChange={(e) => setZoneName(e.target.value)}
-              />
-            </div>
-            <div className="grid grid-cols-1 gap-3">
-              {!isHubRoute && (
-                <div>
-                  <Label>
-                    Cell size (H3 resolution)
-                    {mode === "geofence" && autoResolution && (
-                      <span className="ml-1.5 text-xs font-medium text-primary">
-                        auto
-                      </span>
-                    )}
-                  </Label>
-                  <Select
-                    value={resolution}
-                    onChange={(e) => {
-                      if (mode === "geofence") setAutoResolution(false);
-                      setResolution(e.target.value);
-                    }}
-                  >
-                    {RESOLUTIONS.map((r) => (
-                      <option key={r} value={String(r)}>
-                        {r}
-                      </option>
-                    ))}
-                  </Select>
-                  {mode === "geofence" && geofenceArea > 0 && (
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                      <span>
-                        Area:{" "}
-                        <span className="font-medium text-foreground">
-                          {formatAreaKm2(geofenceArea)}
-                        </span>
-                      </span>
-                      <span>
-                        ≈{" "}
-                        <span
-                          className={cn(
-                            "font-medium",
-                            estimatedCells > 1500 ? "text-danger" : "text-foreground"
-                          )}
-                        >
-                          {estimatedCells.toLocaleString()}
-                        </span>{" "}
-                        cells
-                      </span>
-                      {!autoResolution && recommendedResolution != null && recommendedResolution !== resolutionNum && (
-                        <button
-                          type="button"
-                          className="text-primary hover:underline"
-                          onClick={() => {
-                            setAutoResolution(true);
-                            setResolution(String(recommendedResolution));
-                          }}
-                        >
-                          Use auto (r{recommendedResolution})
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-              <div className="space-y-3 rounded-xl bg-muted/50 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <Label>Pricing</Label>
-                    <p className="text-xs text-muted-foreground">
-                      {pricingMode === "system"
-                        ? "System calculates: (base × package factor) + traveling + waiting +"
-                        : "You set cost per route — enter quotes when orders are priced."}{" "}
-                      {pricingMode === "system" && (
-                        <span>{formatBookingFeePercent(bookingFeeRate)} booking fee (platform).</span>
-                      )}
-                      {isHubRoute && pricingMode === "system" && (
-                        <span className="block mt-1">
-                          Air segments always require a manual quote at route time.
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                  <Select
-                    className="w-28 shrink-0"
-                    value={currency}
-                    onChange={(e) => setCurrency(e.target.value as Currency)}
-                    aria-label="Currency"
-                    title={currencyLabel(currency)}
-                  >
-                    {CURRENCIES.map((c) => (
-                      <option key={c} value={c} title={currencyLabel(c)}>
-                        {c}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <Label className="text-xs">Pricing mode</Label>
-                    <Select
-                      value={pricingMode}
-                      onChange={(e) => setPricingMode(e.target.value as ZonePricingMode)}
-                    >
-                      <option value="system">System calculates</option>
-                      <option value="manual">I set my own price</option>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label className="text-xs">Pricing region</Label>
-                    <Select
-                      value={pricingRegionId}
-                      onChange={(e) => setPricingRegionId(e.target.value)}
-                    >
-                      <option value="">No region</option>
-                      {pricingRegions.map((r) => (
-                        <option key={r.id} value={String(r.id)}>
-                          {r.name}
-                        </option>
-                      ))}
-                    </Select>
-                    <p className="text-[11px] text-muted-foreground mt-1">
-                      Regional defaults (e.g. minimum wage) apply when fields are left empty.
-                    </p>
-                  </div>
-                </div>
-                {isHubRoute && (
-                  <div className="flex items-center justify-between rounded-md bg-muted/60 px-3 py-2 text-xs">
-                    <span className="text-muted-foreground">
-                      Route distance (departure → arrival)
-                    </span>
-                    <span className="font-medium">
-                      {routeDistanceKm != null
-                        ? formatDistanceKm(routeDistanceKm)
-                        : "Place both terminals on the map"}
-                    </span>
-                  </div>
-                )}
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label className="text-xs">Base cost</Label>
-                    <Input
-                      inputMode="decimal"
-                      placeholder={
-                        selectedPricingRegion?.base_fee != null
-                          ? `Region: ${selectedPricingRegion.base_fee}`
-                          : "e.g. 20"
-                      }
-                      value={baseFee}
-                      onChange={(e) => setBaseFee(e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-xs">Cost per distance (per km)</Label>
-                    <Input
-                      inputMode="decimal"
-                      placeholder={
-                        selectedPricingRegion?.cost_per_km != null
-                          ? `Region: ${selectedPricingRegion.cost_per_km}`
-                          : "e.g. 1.5"
-                      }
-                      value={costPerKm}
-                      onChange={(e) => setCostPerKm(e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-xs">Waiting rate (per hour / wage)</Label>
-                    <Input
-                      inputMode="decimal"
-                      placeholder={
-                        selectedPricingRegion?.cost_per_hour != null
-                          ? `Region: ${selectedPricingRegion.cost_per_hour}`
-                          : "e.g. 25"
-                      }
-                      value={costPerHour}
-                      onChange={(e) => setCostPerHour(e.target.value)}
-                    />
-                  </div>
-                  <div className="flex flex-col justify-end">
-                    <p className="text-[11px] text-muted-foreground rounded-md bg-muted/50 px-2 py-2">
-                      Traveling and waiting costs are computed from distance and time.
-                      Booking fee: {formatBookingFeePercent(bookingFeeRate)} (set by admin).
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <Label>Transport mode</Label>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {TRANSPORT_OPTIONS.map(({ mode: m, label, icon: Icon }) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => handleTransportModeChange(m)}
-                    className={cn(
-                      "flex items-center gap-2 rounded-xl border px-3 py-2 cursor-pointer transition-colors text-sm",
-                      transportMode === m
-                        ? "border-primary bg-primary/5 text-primary"
-                        : "border-border hover:bg-muted"
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-3 rounded-xl bg-muted/50 p-4">
-              <p className="text-sm font-semibold">Operation schedule</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <Label>Operation start date</Label>
-                  <Input
-                    type="date"
-                    value={operationStartDate}
-                    onChange={(e) => setOperationStartDate(e.target.value)}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label>Operation end date</Label>
-                  <Input
-                    type="date"
-                    value={operationEndDate}
-                    onChange={(e) => setOperationEndDate(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-              <div>
-                <Label>Repeats</Label>
-                <Select
-                  value={schedulePattern}
-                  onChange={(e) => setSchedulePattern(e.target.value as SchedulePattern)}
-                >
-                  {SCHEDULE_PATTERNS.map((p) => (
-                    <option key={p.value} value={p.value}>
-                      {p.label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              {schedulePattern === "weekly" && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <Label>From weekday</Label>
-                    <Select value={weekdayStart} onChange={(e) => setWeekdayStart(e.target.value)}>
-                      {WEEKDAY_OPTIONS.map((d) => (
-                        <option key={d.value} value={String(d.value)}>
-                          {d.label}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                  <div>
-                    <Label>To weekday</Label>
-                    <Select value={weekdayEnd} onChange={(e) => setWeekdayEnd(e.target.value)}>
-                      {WEEKDAY_OPTIONS.map((d) => (
-                        <option key={d.value} value={String(d.value)}>
-                          {d.label}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                </div>
-              )}
-              {schedulePattern === "monthly" && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <Label>From day of month</Label>
-                    <Input
-                      type="number"
-                      min={1}
-                      max={31}
-                      value={monthDayStart}
-                      onChange={(e) => setMonthDayStart(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label>To day of month</Label>
-                    <Input
-                      type="number"
-                      min={1}
-                      max={31}
-                      value={monthDayEnd}
-                      onChange={(e) => setMonthDayEnd(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-              )}
-              {isHubRoute ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <Label>Departure time</Label>
-                    <Input
-                      type="time"
-                      value={departureTime}
-                      onChange={(e) => setDepartureTime(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label>Arrival time</Label>
-                    <Input
-                      type="time"
-                      value={arrivalTime}
-                      onChange={(e) => setArrivalTime(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <Label>Operating start time</Label>
-                    <Input
-                      type="time"
-                      value={operatingStartTime}
-                      onChange={(e) => setOperatingStartTime(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label>Operating end time</Label>
-                    <Input
-                      type="time"
-                      value={operatingEndTime}
-                      onChange={(e) => setOperatingEndTime(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-              )}
-              <p className="text-[11px] text-muted-foreground">
-                Zones are available only within the operation date range, on matching
-                days (daily / weekly / monthly), and between the start and end times.
-                They disappear from the active map outside that window.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 text-sm">
-              <label
-                className={cn(
-                  "flex items-center gap-2 rounded-xl border px-3 py-2 cursor-pointer",
-                  available ? "border-primary bg-primary/5 text-primary" : "border-border hover:bg-muted"
-                )}
-              >
-                <Checkbox checked={available} onChange={(e) => setAvailable(e.target.checked)} />
-                Available for orders
-              </label>
-              <label
-                className={cn(
-                  "flex items-center gap-2 rounded-xl border px-3 py-2 cursor-pointer",
-                  trustForwarder ? "border-primary bg-primary/5 text-primary" : "border-border hover:bg-muted"
-                )}
-              >
-                <Checkbox
-                  checked={trustForwarder}
-                  onChange={(e) => setTrustForwarder(e.target.checked)}
-                />
-                Trust payment forwarder
-              </label>
-            </div>
-
-            <ZoneDraftSettings
-              value={draftSettings}
-              onChange={setDraftSettings}
-              boundary={boundary}
-              cells={selectedCells}
-              isHubRoute={isHubRoute}
-              zone={editingZone}
-              currency={currency}
-            />
-
-            {isHubRoute ? (
-              <div className="space-y-4 rounded-xl border border-border p-4 bg-muted/30">
-                <p className="text-sm font-medium">
-                  {transportMode === "air" ? "Airport" : "Port"} route terminals
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Define the departure and arrival {transportMode === "air" ? "airports" : "ports"} for
-                  this route. Click the map to place each terminal.
-                </p>
-
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={activeHubPick === "departure" ? "primary" : "outline"}
-                    onClick={() => setActiveHubPick("departure")}
-                  >
-                    Place departure
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={activeHubPick === "arrival" ? "primary" : "outline"}
-                    onClick={() => setActiveHubPick("arrival")}
-                  >
-                    Place arrival
-                  </Button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <Label>Departure {transportMode === "air" ? "airport" : "port"}</Label>
-                    <AddressSearchInput
-                      preferTerminals
-                      placeholder={
-                        transportMode === "air"
-                          ? "Search airport (e.g. Toronto Pearson, YYZ)"
-                          : "Search port (e.g. Port of Halifax)"
-                      }
-                      value={departureHub?.name ?? ""}
-                      onChange={(text) =>
-                        setDepartureHub((prev) => ({
-                          name: text,
-                          lat: prev?.lat ?? NaN,
-                          lng: prev?.lng ?? NaN,
-                        }))
-                      }
-                      onPick={(place: SelectedPlace) => {
-                        setActiveHubPick("departure");
-                        setDepartureHub({
-                          name: hubLabelFromPlace(place),
-                          lat: place.lat,
-                          lng: place.lng,
-                        });
-                      }}
-                    />
-                    {departureHub && Number.isFinite(departureHub.lat) && (
-                      <p className="text-[11px] text-muted-foreground mt-1">
-                        {departureHub.lat.toFixed(4)}, {departureHub.lng.toFixed(4)}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <Label>Arrival {transportMode === "air" ? "airport" : "port"}</Label>
-                    <AddressSearchInput
-                      preferTerminals
-                      placeholder={
-                        transportMode === "air"
-                          ? "Search airport (e.g. Montreal, YUL)"
-                          : "Search port (e.g. Port of Montreal)"
-                      }
-                      value={arrivalHub?.name ?? ""}
-                      onChange={(text) =>
-                        setArrivalHub((prev) => ({
-                          name: text,
-                          lat: prev?.lat ?? NaN,
-                          lng: prev?.lng ?? NaN,
-                        }))
-                      }
-                      onPick={(place: SelectedPlace) => {
-                        setActiveHubPick("arrival");
-                        setArrivalHub({
-                          name: hubLabelFromPlace(place),
-                          lat: place.lat,
-                          lng: place.lng,
-                        });
-                      }}
-                    />
-                    {arrivalHub && Number.isFinite(arrivalHub.lat) && (
-                      <p className="text-[11px] text-muted-foreground mt-1">
-                        {arrivalHub.lat.toFixed(4)}, {arrivalHub.lng.toFixed(4)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Tip: search for the {transportMode === "air" ? "airport" : "port"} by name, or
-                  click the map to drop a terminal manually.
-                </p>
-
-                {hubWaterWarning && (
-                  <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
-                    {hubWaterWarning}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div>
-                <Label>Define zone by</Label>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant={mode === "draw" ? "primary" : "outline"}
-                    size="sm"
-                    onClick={() => setMode("draw")}
-                  >
-                    <PenLine className="h-4 w-4" />
-                    H3 cells
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={mode === "geofence" ? "primary" : "outline"}
-                    size="sm"
-                    onClick={() => setMode("geofence")}
-                  >
-                    <Pentagon className="h-4 w-4" />
-                    Geofence
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={mode === "manual" ? "primary" : "outline"}
-                    size="sm"
-                    onClick={() => setMode("manual")}
-                  >
-                    <Hexagon className="h-4 w-4" />
-                    Cell IDs
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {!isHubRoute && mode === "manual" && (
-              <div>
-                <Label>H3 Cell IDs (comma or newline separated)</Label>
-                <textarea
-                  className={cn(
-                    "mt-1 flex min-h-[120px] w-full rounded-lg border border-border bg-card px-3 py-2 text-sm font-mono shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                  )}
-                  value={manualText}
-                  onChange={(e) => setManualText(e.target.value)}
-                  placeholder="87283473fffffff&#10;87283475fffffff"
-                />
-                {invalidManual.length > 0 && (
-                  <p className="text-xs text-danger mt-1">
-                    {invalidManual.length} cell ID(s) are invalid or don&apos;t match resolution{" "}
-                    {resolutionNum}
-                  </p>
-                )}
-              </div>
-            )}
-
-            <p className="text-sm text-muted-foreground">
-              {isHubRoute ? (
-                <>
-                  Terminals placed:{" "}
-                  <span className="font-semibold text-foreground">
-                    {(departureHub && Number.isFinite(departureHub.lat) ? 1 : 0) +
-                      (arrivalHub && Number.isFinite(arrivalHub.lat) ? 1 : 0)}
-                  </span>{" "}
-                  / 2
-                </>
-              ) : mode === "geofence" ? (
-                <>
-                  Geofence vertices:{" "}
-                  <span className="font-semibold text-foreground">{boundary.length}</span>
-                  {boundary.length >= 3 && (
-                    <span className="text-success ml-1">(ready to save)</span>
-                  )}
-                </>
-              ) : (
-                <>
-                  Selected cells:{" "}
-                  <span className="font-semibold text-foreground">{selectedCells.length}</span>
-                </>
-              )}
-            </p>
-
-            <div className="flex flex-wrap gap-2 pt-2">
-              <Button type="button" variant="danger" onClick={clearSelection}>
-                Clear
-              </Button>
-              <Button type="button" variant="ghost" onClick={handleCancel}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={saving}>
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                {editingZone ? "Save changes" : "Save zone"}
-              </Button>
+    <Modal
+      open
+      onClose={handleCancel}
+      labelledBy={titleId}
+      busy={saving}
+      className="h-[calc(100dvh-1rem)] max-w-[1320px] sm:h-[min(92vh,960px)]"
+    >
+      <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-5 py-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <ModeIcon className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <h2 id={titleId} className="truncate text-lg font-semibold tracking-tight">
+                {editingZone ? `Edit ${editingZone.zone_name}` : "Add a zone"}
+              </h2>
+              <p className="truncate text-sm text-muted-foreground">{MODE_INTRO[transportMode]}</p>
             </div>
           </div>
-
-          <div
-            className="relative w-full min-h-0 xl:sticky xl:top-4"
-            style={{ height: DRIVER_ZONE_FORM_MAP_HEIGHT }}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label="Close"
+            disabled={saving}
+            onClick={handleCancel}
           >
+            <X className="h-4 w-4" />
+          </Button>
+        </header>
+
+        <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[minmax(0,32rem)_minmax(0,1fr)] lg:grid-rows-1 lg:overflow-hidden">
+          <div className="relative h-80 border-b border-border sm:h-[26rem] lg:order-2 lg:h-full lg:border-b-0 lg:border-l">
             <H3MapView
               height="100%"
+              className="rounded-none"
               resolution={isHubRoute ? HUB_ROUTE_RESOLUTION : resolutionNum}
               selectedCells={selectedCellsForMap}
               onCellsChange={!isHubRoute && mode === "draw" ? setSelectedCells : undefined}
@@ -1277,8 +741,545 @@ export function AddDriverZoneForm({
               onArrivalHubChange={setArrivalHub}
             />
           </div>
-        </form>
-      </CardContent>
-    </Card>
+
+          <div className="divide-y divide-border px-5 lg:order-1 lg:overflow-y-auto">
+            <FormSection title="Zone">
+              <div className="grid grid-cols-3 gap-2">
+                {TRANSPORT_OPTIONS.map(({ mode: m, label, hint, icon: Icon }) => {
+                  const active = transportMode === m;
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => handleTransportModeChange(m)}
+                      className={cn(
+                        "flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors",
+                        active
+                          ? "border-primary bg-primary/5 ring-1 ring-primary/30"
+                          : "border-border hover:bg-muted/60"
+                      )}
+                    >
+                      <Icon className={cn("h-5 w-5", active ? "text-primary" : "text-muted-foreground")} />
+                      <span className="text-sm font-semibold">{label}</span>
+                      <span className="text-[11px] leading-tight text-muted-foreground">{hint}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Driver name">
+                  <Input
+                    placeholder="Who drives this zone"
+                    value={driverName}
+                    onChange={(e) => setDriverName(e.target.value)}
+                    required
+                  />
+                </Field>
+                <Field label="Zone name (optional)">
+                  <Input
+                    placeholder={driverName.trim() ? `${driverName.trim()} Zone` : "e.g. Downtown West"}
+                    value={zoneName}
+                    onChange={(e) => setZoneName(e.target.value)}
+                  />
+                </Field>
+              </div>
+            </FormSection>
+
+            {isHubRoute ? (
+              <FormSection
+                title={transportMode === "air" ? "Airports" : "Ports"}
+                hint={`Search for each ${hubNoun}, or press "Pick on map" and click the map.`}
+              >
+                {(["departure", "arrival"] as const).map((role) => {
+                  const hub = role === "departure" ? departureHub : arrivalHub;
+                  const setHub = role === "departure" ? setDepartureHub : setArrivalHub;
+                  const picking = activeHubPick === role;
+                  const placed = hub != null && Number.isFinite(hub.lat) && Number.isFinite(hub.lng);
+                  return (
+                    <div
+                      key={role}
+                      className={cn(
+                        "space-y-2 rounded-xl border p-3 transition-colors",
+                        picking ? "border-primary/50 bg-primary/5" : "border-border"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="flex items-center gap-2 text-sm font-medium">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full"
+                            style={{ background: HUB_ROLE_COLORS[role] }}
+                          />
+                          {role === "departure" ? "Departure" : "Arrival"} {hubNoun}
+                        </p>
+                        <button
+                          type="button"
+                          aria-pressed={picking}
+                          onClick={() => setActiveHubPick(role)}
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+                            picking
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                          )}
+                        >
+                          <MapPin className="h-3.5 w-3.5" />
+                          {picking ? "Click the map" : "Pick on map"}
+                        </button>
+                      </div>
+                      <AddressSearchInput
+                        preferTerminals
+                        placeholder={
+                          transportMode === "air"
+                            ? role === "departure"
+                              ? "Search airport (e.g. Toronto Pearson, YYZ)"
+                              : "Search airport (e.g. Montréal–Trudeau, YUL)"
+                            : role === "departure"
+                              ? "Search port (e.g. Port of Halifax)"
+                              : "Search port (e.g. Port of Montreal)"
+                        }
+                        value={hub?.name ?? ""}
+                        onChange={(text) =>
+                          setHub((prev) => ({ name: text, lat: prev?.lat ?? NaN, lng: prev?.lng ?? NaN }))
+                        }
+                        onPick={(place: SelectedPlace) => {
+                          setActiveHubPick(role);
+                          setHub({ name: hubLabelFromPlace(place), lat: place.lat, lng: place.lng });
+                        }}
+                      />
+                      <p className="text-[11px] text-muted-foreground">
+                        {placed ? `${hub.lat.toFixed(4)}, ${hub.lng.toFixed(4)}` : "Not on the map yet"}
+                      </p>
+                    </div>
+                  );
+                })}
+                <div className="flex items-center justify-between rounded-lg bg-muted/60 px-3 py-2 text-xs">
+                  <span className="text-muted-foreground">Route distance</span>
+                  <span className="font-medium">
+                    {routeDistanceKm != null ? formatDistanceKm(routeDistanceKm) : `Place both ${hubNoun}s`}
+                  </span>
+                </div>
+                {hubWaterWarning && (
+                  <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                    {hubWaterWarning}
+                  </p>
+                )}
+              </FormSection>
+            ) : (
+              <FormSection title="Area" hint={areaHint}>
+                <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+                  {AREA_MODES.map(({ mode: m, label, icon: Icon }) => (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={mode === m}
+                      onClick={() => setMode(m)}
+                      className={cn(
+                        "flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium transition-colors",
+                        mode === m
+                          ? "bg-card text-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <Icon className="h-4 w-4" />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {mode === "manual" && (
+                  <div className="space-y-1">
+                    <textarea
+                      aria-label="H3 cell IDs"
+                      className="flex min-h-[120px] w-full rounded-lg border border-border bg-card px-3 py-2 font-mono text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                      value={manualText}
+                      onChange={(e) => setManualText(e.target.value)}
+                      placeholder="87283473fffffff&#10;87283475fffffff"
+                    />
+                    {invalidManual.length > 0 && (
+                      <p className="text-xs text-danger">
+                        {invalidManual.length} cell ID(s) are invalid or don&apos;t match resolution{" "}
+                        {resolutionNum}
+                      </p>
+                    )}
+                  </div>
+                )}
+                <Field
+                  label={
+                    <>
+                      Hexagon size (H3 resolution)
+                      {mode === "geofence" && autoResolution && (
+                        <span className="ml-1.5 font-medium text-primary">auto</span>
+                      )}
+                    </>
+                  }
+                >
+                  <Select
+                    value={resolution}
+                    onChange={(e) => {
+                      if (mode === "geofence") setAutoResolution(false);
+                      setResolution(e.target.value);
+                    }}
+                  >
+                    {RESOLUTIONS.map((r) => (
+                      <option key={r} value={String(r)}>
+                        {resolutionLabel(r)}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                {mode === "geofence" && geofenceArea > 0 && (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                    <span>
+                      Area: <span className="font-medium text-foreground">{formatAreaKm2(geofenceArea)}</span>
+                    </span>
+                    <span>
+                      ≈{" "}
+                      <span
+                        className={cn("font-medium", estimatedCells > 1500 ? "text-danger" : "text-foreground")}
+                      >
+                        {estimatedCells.toLocaleString()}
+                      </span>{" "}
+                      hexagons
+                    </span>
+                    {!autoResolution &&
+                      recommendedResolution != null &&
+                      recommendedResolution !== resolutionNum && (
+                        <button
+                          type="button"
+                          className="text-primary hover:underline"
+                          onClick={() => {
+                            setAutoResolution(true);
+                            setResolution(String(recommendedResolution));
+                          }}
+                        >
+                          Use auto (r{recommendedResolution})
+                        </button>
+                      )}
+                  </div>
+                )}
+              </FormSection>
+            )}
+
+            <FormSection title="Hours" hint="Routes only use the zone inside these dates, days and hours.">
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Start date">
+                  <Input
+                    type="date"
+                    value={operationStartDate}
+                    onChange={(e) => setOperationStartDate(e.target.value)}
+                    required
+                  />
+                </Field>
+                <Field label="End date">
+                  <Input
+                    type="date"
+                    value={operationEndDate}
+                    onChange={(e) => setOperationEndDate(e.target.value)}
+                    required
+                  />
+                </Field>
+              </div>
+              <Field label="Repeats">
+                <Select
+                  value={schedulePattern}
+                  onChange={(e) => setSchedulePattern(e.target.value as SchedulePattern)}
+                >
+                  {SCHEDULE_PATTERNS.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              {schedulePattern === "weekly" && (
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="From">
+                    <Select value={weekdayStart} onChange={(e) => setWeekdayStart(e.target.value)}>
+                      {WEEKDAY_OPTIONS.map((d) => (
+                        <option key={d.value} value={String(d.value)}>
+                          {d.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label="To">
+                    <Select value={weekdayEnd} onChange={(e) => setWeekdayEnd(e.target.value)}>
+                      {WEEKDAY_OPTIONS.map((d) => (
+                        <option key={d.value} value={String(d.value)}>
+                          {d.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                </div>
+              )}
+              {schedulePattern === "monthly" && (
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="From day of the month">
+                    <Input
+                      type="number"
+                      min={1}
+                      max={31}
+                      value={monthDayStart}
+                      onChange={(e) => setMonthDayStart(e.target.value)}
+                      required
+                    />
+                  </Field>
+                  <Field label="To day of the month">
+                    <Input
+                      type="number"
+                      min={1}
+                      max={31}
+                      value={monthDayEnd}
+                      onChange={(e) => setMonthDayEnd(e.target.value)}
+                      required
+                    />
+                  </Field>
+                </div>
+              )}
+              {isHubRoute ? (
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="Departure time">
+                    <Input
+                      type="time"
+                      value={departureTime}
+                      onChange={(e) => setDepartureTime(e.target.value)}
+                      required
+                    />
+                  </Field>
+                  <Field label="Arrival time">
+                    <Input
+                      type="time"
+                      value={arrivalTime}
+                      onChange={(e) => setArrivalTime(e.target.value)}
+                      required
+                    />
+                  </Field>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="Start time">
+                    <Input
+                      type="time"
+                      value={operatingStartTime}
+                      onChange={(e) => setOperatingStartTime(e.target.value)}
+                      required
+                    />
+                  </Field>
+                  <Field label="End time">
+                    <Input
+                      type="time"
+                      value={operatingEndTime}
+                      onChange={(e) => setOperatingEndTime(e.target.value)}
+                      required
+                    />
+                  </Field>
+                </div>
+              )}
+            </FormSection>
+
+            <FormSection
+              title="Pricing"
+              hint={
+                pricingMode === "system" ? (
+                  <>
+                    The system prices each route: base × package factor, plus distance and waiting time, plus a{" "}
+                    {formatBookingFeePercent(bookingFeeRate)} platform booking fee.
+                    {isHubRoute && " Air routes always need a manual quote when an order is priced."}
+                  </>
+                ) : (
+                  "You quote your own price when an order needs this zone."
+                )
+              }
+              action={
+                <Select
+                  className="h-8 w-24 shrink-0"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value as Currency)}
+                  aria-label="Currency"
+                  title={currencyLabel(currency)}
+                >
+                  {CURRENCIES.map((c) => (
+                    <option key={c} value={c} title={currencyLabel(c)}>
+                      {c}
+                    </option>
+                  ))}
+                </Select>
+              }
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Pricing mode">
+                  <Select
+                    value={pricingMode}
+                    onChange={(e) => setPricingMode(e.target.value as ZonePricingMode)}
+                  >
+                    <option value="system">System calculates</option>
+                    <option value="manual">I set my own price</option>
+                  </Select>
+                </Field>
+                <Field label="Region">
+                  <Select value={pricingRegionId} onChange={(e) => setPricingRegionId(e.target.value)}>
+                    <option value="">No region</option>
+                    {pricingRegions.map((r) => (
+                      <option key={r.id} value={String(r.id)}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <Field label="Base cost">
+                  <Input
+                    inputMode="decimal"
+                    placeholder={
+                      selectedPricingRegion?.base_fee != null
+                        ? `Region: ${selectedPricingRegion.base_fee}`
+                        : "e.g. 20"
+                    }
+                    value={baseFee}
+                    onChange={(e) => setBaseFee(e.target.value)}
+                  />
+                </Field>
+                <Field label="Per km">
+                  <Input
+                    inputMode="decimal"
+                    placeholder={
+                      selectedPricingRegion?.cost_per_km != null
+                        ? `Region: ${selectedPricingRegion.cost_per_km}`
+                        : "e.g. 1.5"
+                    }
+                    value={costPerKm}
+                    onChange={(e) => setCostPerKm(e.target.value)}
+                  />
+                </Field>
+                <Field label="Waiting, per hour">
+                  <Input
+                    inputMode="decimal"
+                    placeholder={
+                      selectedPricingRegion?.cost_per_hour != null
+                        ? `Region: ${selectedPricingRegion.cost_per_hour}`
+                        : "e.g. 25"
+                    }
+                    value={costPerHour}
+                    onChange={(e) => setCostPerHour(e.target.value)}
+                  />
+                </Field>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Leave a rate empty to use the region&apos;s default.
+              </p>
+            </FormSection>
+
+            <FormSection
+              title="Delivery settings"
+              hint="Routes only use this zone for packages that fit these limits."
+            >
+              <ZoneDraftSettings
+                value={draftSettings}
+                onChange={setDraftSettings}
+                boundary={boundary}
+                cells={selectedCells}
+                isHubRoute={isHubRoute}
+                zone={editingZone}
+                currency={currency}
+              />
+            </FormSection>
+
+            <FormSection title="Status">
+              <SwitchRow
+                label="Available for orders"
+                hint="Turn this off to stop new routes from using the zone."
+                checked={available}
+                onChange={setAvailable}
+              />
+              <SwitchRow label="Trust payment forwarder" checked={trustForwarder} onChange={setTrustForwarder} />
+            </FormSection>
+          </div>
+        </div>
+
+        <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/30 px-5 py-3">
+          <p
+            className={cn(
+              "flex items-center gap-2 text-sm",
+              selectionReady ? "text-foreground" : "text-muted-foreground"
+            )}
+          >
+            <span className={cn("h-2 w-2 rounded-full", selectionReady ? "bg-success" : "bg-warning")} />
+            {selectionSummary}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="ghost" disabled={saving} onClick={clearSelection}>
+              Clear map
+            </Button>
+            <Button type="button" variant="outline" disabled={saving} onClick={handleCancel}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {editingZone ? "Save changes" : "Save zone"}
+            </Button>
+          </div>
+        </footer>
+      </form>
+    </Modal>
+  );
+}
+
+/** One titled group of fields in the zone form. */
+function FormSection({
+  title,
+  hint,
+  action,
+  children,
+}: {
+  title: string;
+  hint?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="space-y-3 py-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold">{title}</h3>
+          {hint ? <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p> : null}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** A label above one input. */
+function Field({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="block text-xs font-medium text-muted-foreground">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function SwitchRow({
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2.5">
+      <div className="min-w-0">
+        <p className="text-sm font-medium">{label}</p>
+        {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      </div>
+      <Switch checked={checked} onCheckedChange={onChange} aria-label={label} />
+    </div>
   );
 }

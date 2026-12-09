@@ -776,6 +776,8 @@ export interface H3MapViewProps {
    * interactive selection state.
    */
   focusZone?: DriverZone | null;
+  /** Called when a saved zone's hexagons or terminal markers are clicked. */
+  onZoneClick?: (zone: DriverZone) => void;
   /**
    * When set, the viewport snaps to this handoff point and its two endpoint
    * zones (used by "View connection point #N" on order route previews).
@@ -842,6 +844,7 @@ export function H3MapView({
   currentLocation = null,
   showZoneTooltips,
   focusZone = null,
+  onZoneClick,
   focusHandoff = null,
   onFocusHandoffDismiss,
   geofenceAppendOnMapClick = true,
@@ -1180,13 +1183,13 @@ export function H3MapView({
       )}
     >
       {drawEnabled && !geofenceEnabled && (
-        <div className="pointer-events-none absolute top-3 left-3 z-[1000] rounded-lg bg-card/95 border border-border px-3 py-2 text-xs shadow-card max-w-[220px]">
+        <div className="pointer-events-none absolute top-3 left-14 z-[1000] rounded-lg bg-card/95 border border-border px-3 py-2 text-xs shadow-card max-w-[220px]">
           <p className="font-semibold mb-1">How to draw</p>
           <p className="text-muted-foreground">Click hex cells to select/deselect. Pan and zoom to explore.</p>
         </div>
       )}
       {hubPlacementEnabled && (
-        <div className="pointer-events-none absolute top-3 left-3 z-[1000] rounded-lg bg-card/95 border border-border px-3 py-2 text-xs shadow-card max-w-[280px]">
+        <div className="pointer-events-none absolute top-3 left-14 z-[1000] rounded-lg bg-card/95 border border-border px-3 py-2 text-xs shadow-card max-w-[280px]">
           <p className="font-semibold mb-1">
             {hubMeta.label} route terminals
           </p>
@@ -1210,7 +1213,7 @@ export function H3MapView({
         </div>
       )}
       {geofenceEnabled && (
-        <div className="pointer-events-none absolute top-3 left-3 z-[1000] rounded-lg bg-card/95 border border-border px-3 py-2 text-xs shadow-card max-w-[260px]">
+        <div className="pointer-events-none absolute top-3 left-14 z-[1000] rounded-lg bg-card/95 border border-border px-3 py-2 text-xs shadow-card max-w-[260px]">
           <p className="font-semibold mb-1">Geofence boundary</p>
           <p className="text-muted-foreground">
             {geofenceAppendOnMapClick
@@ -1263,6 +1266,7 @@ export function H3MapView({
         selectedSet={selectedSet}
         onCellsChange={onCellsChange}
         savedZones={savedZones}
+        onZoneClick={onZoneClick}
         conversion={conversion}
         transferCells={transferCells}
         adjacentPairs={adjacentPairs}
@@ -1308,6 +1312,7 @@ type H3MapLeafletProps = {
   selectedSet: Set<string>;
   onCellsChange?: (cells: string[]) => void;
   savedZones: DriverZone[];
+  onZoneClick?: (zone: DriverZone) => void;
   conversion: ConvertH3Response | null;
   transferCells: string[];
   adjacentPairs: H3MapAdjacentPair[];
@@ -1361,6 +1366,7 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
   selectedSet,
   onCellsChange,
   savedZones,
+  onZoneClick,
   conversion,
   transferCells,
   adjacentPairs,
@@ -1492,6 +1498,7 @@ const H3MapLeaflet = memo(function H3MapLeaflet({
 
         <SavedZonesLayer
           savedZones={savedZones}
+          onZoneClick={onZoneClick}
           selectedSet={drawEnabled ? selectedSet : EMPTY_CELL_SET}
           drawEnabled={drawEnabled}
           showTooltips={showZoneTooltips}
@@ -1966,12 +1973,14 @@ const PathHubZonesLayer = memo(function PathHubZonesLayer({
 
 const SavedZonesLayer = memo(function SavedZonesLayer({
   savedZones,
+  onZoneClick,
   selectedSet,
   drawEnabled,
   showTooltips,
   showCells,
 }: {
   savedZones: DriverZone[];
+  onZoneClick?: (zone: DriverZone) => void;
   selectedSet: ReadonlySet<string>;
   drawEnabled: boolean;
   showTooltips: boolean;
@@ -1984,6 +1993,7 @@ const SavedZonesLayer = memo(function SavedZonesLayer({
         const color = ZONE_PALETTE[zoneIdx % ZONE_PALETTE.length];
         const isUnavailable = zone.available === false;
         const mode = normalizeTransportMode(zone.transport_mode);
+        const clickHandlers = onZoneClick ? { click: () => onZoneClick(zone) } : undefined;
 
         // Air / sea routes: mode icon at each terminal (not DEP/ARR point badges)
         // plus the flight path / shipping lane between them.
@@ -1998,12 +2008,14 @@ const SavedZonesLayer = memo(function SavedZonesLayer({
                 <Marker
                   position={[dep.lat, dep.lng]}
                   icon={makeHubIcon(mode, { muted: isUnavailable })}
+                  eventHandlers={clickHandlers}
                 >
                   {hubTooltip}
                 </Marker>
                 <Marker
                   position={[arr.lat, arr.lng]}
                   icon={makeHubIcon(mode, { muted: isUnavailable })}
+                  eventHandlers={clickHandlers}
                 >
                   {hubTooltip}
                 </Marker>
@@ -2041,6 +2053,7 @@ const SavedZonesLayer = memo(function SavedZonesLayer({
               key={`zone-hub-${zone.id}`}
               position={[center.lat, center.lng]}
               icon={makeHubIcon(mode, { muted: isUnavailable })}
+              eventHandlers={clickHandlers}
             >
               {zoneMapTooltip(zone, color)}
             </Marker>
@@ -2064,6 +2077,7 @@ const SavedZonesLayer = memo(function SavedZonesLayer({
                 opacity: isUnavailable ? 0.5 : 1,
                 dashArray: isUnavailable ? "4 4" : undefined,
               }}
+              eventHandlers={clickHandlers}
             >
               {showTooltips && zoneMapTooltip(zone, color)}
             </Polygon>

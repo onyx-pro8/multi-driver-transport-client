@@ -84,9 +84,13 @@ export function AdminOrderPanel({ order, onChange }: { order: Order; onChange: (
     ? null
     : order.tracking_status === "DELIVERED"
       ? "A delivered order stays in the records, so it cannot be deleted."
-      : order.payment_status === "paid"
-        ? "The payment is recorded as paid. Record the refund first."
-        : null;
+      : order.payment_status !== "paid"
+        ? null
+        : !order.card_payment
+          ? "The payment is recorded as paid. Record the refund first."
+          : order.tracking_status === "CANCELLED"
+            ? "The buyer paid by card and did not get everything back, so this order stays in the records."
+            : "The buyer paid by card. Cancel the order first: the money then goes back to the card.";
 
   async function remove() {
     setBusy(true);
@@ -196,7 +200,9 @@ function EditOrderForm({ order, onCancel, onSaved }: { order: Order; onCancel: (
   const qtyBlock = !product
     ? null
     : order.payment_status !== "unpaid"
-      ? "The payment is recorded, so the quantity is fixed."
+      ? order.card_payment
+        ? "The buyer paid this amount by card, so the quantity is fixed."
+        : "The payment is recorded, so the quantity is fixed."
       : pickup
         ? null
         : !EARLY.includes(order.tracking_status)

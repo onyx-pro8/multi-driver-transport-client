@@ -284,10 +284,16 @@ function SignInCard({ productId, available }: { productId: number; available: bo
 
 function OrderForm({ product }: { product: Product }) {
   const { user } = useAuth();
+  const offer = product.offer ?? {
+    delivery_options: product.delivery_options,
+    payment_methods: product.payment_methods,
+    limited: false,
+    card: false,
+  };
   const [settings, setSettings] = useState<MdtmsSettings | null>(null);
   const step = product.unit === "kg" || product.unit === "lb" ? 0.5 : 1;
   const [qty, setQty] = useState(product.min_qty);
-  const [shipment, setShipment] = useState<DeliveryOption>(product.delivery_options[0] ?? "mdtms");
+  const [shipment, setShipment] = useState<DeliveryOption>(offer.delivery_options[0] ?? "mdtms");
   const [payment, setPayment] = useState<PaymentType | null>(null);
   const firstDay = product.harvest_date && product.harvest_date > today() ? product.harvest_date : today();
   const [date, setDate] = useState(firstDay);
@@ -305,10 +311,11 @@ function OrderForm({ product }: { product: Product }) {
   }, []);
 
   const payments = useMemo(
-    () =>
-      product.payment_methods.filter((p) => shipment === "mdtms" || !DRIVER_PAYMENT_TYPES.includes(p)),
-    [product.payment_methods, shipment],
+    () => offer.payment_methods.filter((p) => shipment === "mdtms" || !DRIVER_PAYMENT_TYPES.includes(p)),
+    [offer.payment_methods, shipment],
   );
+  const byCard = payment === "online" && offer.card;
+  const payWhen = shipment === "pickup" ? "once the seller has accepted" : "once every driver has confirmed";
   useEffect(() => {
     if (payment && !payments.includes(payment)) setPayment(null);
   }, [payment, payments]);
@@ -357,7 +364,8 @@ function OrderForm({ product }: { product: Product }) {
           <div>
             <p className="text-lg font-semibold">Order #{placed.id} sent</p>
             <p className="text-sm text-muted-foreground">
-              {product.seller_company || product.seller_name} will accept it soon. We will notify you at each step.
+              {product.seller_company || product.seller_name} will accept it soon.{" "}
+              {placed.card_payment ? `You pay by card ${payWhen}. ` : ""}We will notify you at each step.
             </p>
           </div>
           <Link
@@ -416,7 +424,7 @@ function OrderForm({ product }: { product: Product }) {
         <div className="space-y-2">
           <Label>Shipment</Label>
           <div className="grid gap-2 sm:grid-cols-2">
-            {product.delivery_options.map((option) => {
+            {offer.delivery_options.map((option) => {
               const active = shipment === option;
               const Icon = option === "mdtms" ? Truck : Store;
               return (
@@ -444,6 +452,12 @@ function OrderForm({ product }: { product: Product }) {
             })}
           </div>
         </div>
+
+        {offer.limited ? (
+          <p className="rounded-xl bg-muted px-3 py-2 text-sm text-muted-foreground">
+            This seller only offers pick-up, paid in cash, right now.
+          </p>
+        ) : null}
 
         {shipment === "mdtms" ? (
           <div className="space-y-2">
@@ -510,9 +524,11 @@ function OrderForm({ product }: { product: Product }) {
                 >
                   <span className="flex items-center gap-2 text-sm font-semibold">
                     {active ? <CheckCircle2 className="h-4 w-4 text-primary" /> : <Circle className="h-4 w-4 text-muted-foreground/60" />}
-                    {PAYMENT_TYPE_LABELS[type]}
+                    {type === "online" && offer.card ? "Card" : PAYMENT_TYPE_LABELS[type]}
                   </span>
-                  <span className="mt-1 block text-xs text-muted-foreground">{PAYMENT_TYPE_HINTS[type]}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {type === "online" && offer.card ? `Pay here by card ${payWhen}.` : PAYMENT_TYPE_HINTS[type]}
+                  </span>
                 </button>
               );
             })}
@@ -542,6 +558,11 @@ function OrderForm({ product }: { product: Product }) {
             <span>{shipment === "mdtms" ? "Delivery fee" : "Pick-up"}</span>
             <span>{shipment === "mdtms" ? "Set when the route is chosen" : "Free"}</span>
           </div>
+          {byCard ? (
+            <p className="border-t border-border pt-2 text-xs text-muted-foreground">
+              You see the full price before you pay, with {shipment === "mdtms" ? "the delivery and " : ""}the service fee.
+            </p>
+          ) : null}
         </div>
 
         {error ? (

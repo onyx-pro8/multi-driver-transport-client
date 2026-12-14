@@ -23,6 +23,8 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
+import { usePaymentOptions } from "@/hooks/usePaymentOptions";
+import { usePayoutState } from "@/hooks/usePayoutState";
 import { photoToDataUrl } from "@/lib/imageResize";
 import {
   addProductImage,
@@ -201,6 +203,18 @@ export function ProductForm({ product, onChanged }: { product: Product | null; o
   const isDraft = !product || product.status === "draft";
   const missing = useMemo(() => missingFields(form, photoCount, isDraft), [form, photoCount, isDraft]);
   const onSale = product?.status === "published" || product?.status === "sold_out";
+  const options = usePaymentOptions();
+  const payouts = usePayoutState();
+  const currency = product?.currency ?? options?.default_currency ?? "USD";
+  // "Online" is a card payment inside MDTMS once the seller is registered for payouts.
+  const card =
+    product?.offer?.card ||
+    Boolean(options?.card_payments && currency === options.currency && payouts?.status === "active");
+  const onlineHint = card
+    ? "The buyer pays by card in MDTMS. Your part goes to your bank account."
+    : options?.card_payments && payouts && payouts.status !== "active"
+      ? "Paid online outside MDTMS. Register for payouts to take cards in MDTMS."
+      : PAYMENT_TYPE_HINTS.online;
   const pickupOnly = form.delivery_options.length > 0 && !form.delivery_options.includes("mdtms");
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -484,7 +498,7 @@ export function ProductForm({ product, onChanged }: { product: Product | null; o
           </CardHeader>
           <CardContent className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-2">
-              <Label htmlFor="product-price">Price</Label>
+              <Label htmlFor="product-price">Price{currency === "CAD" ? " (CAD)" : ""}</Label>
               <div className="relative">
                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">$</span>
                 <Input
@@ -600,6 +614,12 @@ export function ProductForm({ product, onChanged }: { product: Product | null; o
             <CardTitle>Delivery and payment</CardTitle>
           </CardHeader>
           <CardContent className="space-y-5 p-5">
+            {product?.offer?.limited && product.offer.delivery_options.length === 0 ? (
+              <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+                Buyers cannot order this item until you register for payouts. Until then you can also sell it for Pick-up
+                with Cash.
+              </p>
+            ) : null}
             <div className="space-y-2">
               <Label>Delivery</Label>
               <div className="flex flex-wrap gap-2">
@@ -669,10 +689,10 @@ export function ProductForm({ product, onChanged }: { product: Product | null; o
                         ) : (
                           <Circle className="h-4 w-4 text-muted-foreground/60" />
                         )}
-                        {PAYMENT_TYPE_LABELS[type]}
+                        {type === "online" && card ? "Card" : PAYMENT_TYPE_LABELS[type]}
                       </span>
                       <span className="mt-1 block text-xs text-muted-foreground">
-                        {blocked ? "Needs MDTMS delivery." : PAYMENT_TYPE_HINTS[type]}
+                        {blocked ? "Needs MDTMS delivery." : type === "online" ? onlineHint : PAYMENT_TYPE_HINTS[type]}
                       </span>
                     </button>
                   );

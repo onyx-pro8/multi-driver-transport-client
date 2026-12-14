@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { usePaymentOptions } from "@/hooks/usePaymentOptions";
 import { createDriverZone, getPricingConfig, listPricingRegions, updateDriverZone } from "@/lib/api";
 import {
   chooseResolutionForArea,
@@ -155,7 +156,8 @@ export function AddDriverZoneForm({
   const [pricingRegions, setPricingRegions] = useState<
     import("@/types").PricingRegion[]
   >([]);
-  const [currency, setCurrency] = useState<Currency>("USD");
+  const defaultCurrency: Currency = usePaymentOptions()?.default_currency ?? "USD";
+  const [currency, setCurrency] = useState<Currency>(defaultCurrency);
   const [bookingFeeRate, setBookingFeeRate] = useState(DEFAULT_BOOKING_FEE_RATE);
   const [available, setAvailable] = useState(true);
   const [trustForwarder, setTrustForwarder] = useState(false);
@@ -276,6 +278,10 @@ export function AddDriverZoneForm({
     if (editingZone || !conversion) return;
     setResolution(String(conversion.resolution));
   }, [conversion, editingZone]);
+
+  useEffect(() => {
+    if (!editingZone) setCurrency(defaultCurrency);
+  }, [defaultCurrency, editingZone]);
 
   useEffect(() => {
     if (mode !== "manual") {
@@ -406,7 +412,7 @@ export function AddDriverZoneForm({
     setCostPerHour("");
     setPricingMode("system");
     setPricingRegionId("");
-    setCurrency("USD");
+    setCurrency(defaultCurrency);
     setAvailable(true);
     setTrustForwarder(false);
     setDraftSettings(draftFromZone(null));
@@ -426,7 +432,7 @@ export function AddDriverZoneForm({
     setOperatingStartTime("");
     setOperatingEndTime("");
     setActiveHubPick("departure");
-  }, [defaultDriverName]);
+  }, [defaultDriverName, defaultCurrency]);
 
   function handleTransportModeChange(next: TransportMode) {
     if (next === transportMode) return;

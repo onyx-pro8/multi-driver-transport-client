@@ -172,6 +172,16 @@ export interface ProductInput {
   unit_weight_lbs?: number | null;
 }
 
+/** What a buyer can choose right now. */
+export interface ProductOffer {
+  delivery_options: DeliveryOption[];
+  payment_methods: PaymentType[];
+  /** The seller still has to register for payouts, so this is less than the listing says. */
+  limited: boolean;
+  /** "Online" means paying by card inside MDTMS. Otherwise seller and buyer arrange it themselves. */
+  card: boolean;
+}
+
 export interface Product extends Required<Omit<ProductInput, "currency">> {
   id: number;
   seller_user_id: number;
@@ -179,6 +189,8 @@ export interface Product extends Required<Omit<ProductInput, "currency">> {
   seller_company: string;
   seller_on_szp: boolean;
   currency: string;
+  /** Missing only from a server that is older than this page. */
+  offer?: ProductOffer;
   status: ProductStatus;
   published_at: string | null;
   last_broadcast_at: string | null;

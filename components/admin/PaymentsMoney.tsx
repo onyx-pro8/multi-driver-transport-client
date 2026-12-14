@@ -237,7 +237,16 @@ function WithPeople({ money }: { money: PaymentsOverview["with_people"] }) {
 // The latest payments and payouts
 // ---------------------------------------------------------------------------
 
-function ListTable({ title, columns, empty, children }: { title: string; columns: { label: string; right?: boolean }[]; empty: string | null; children: ReactNode }) {
+interface ListTableProps {
+  title: string;
+  columns: { label: string; right?: boolean }[];
+  empty: string | null;
+  /** The same rows for a phone, where a table this wide would hide the status. */
+  phone: ReactNode;
+  children: ReactNode;
+}
+
+function ListTable({ title, columns, empty, phone, children }: ListTableProps) {
   return (
     <Card>
       <CardContent className="p-0">
@@ -245,23 +254,44 @@ function ListTable({ title, columns, empty, children }: { title: string; columns
         {empty ? (
           <p className="px-5 py-8 text-center text-sm text-muted-foreground">{empty}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs text-muted-foreground">
-                <tr className="border-b border-border">
-                  {columns.map((column) => (
-                    <th key={column.label} className={cn("whitespace-nowrap px-4 py-3 font-medium first:pl-5 last:pr-5", column.right && "text-right")}>
-                      {column.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/70">{children}</tbody>
-            </table>
-          </div>
+          <>
+            <ul className="divide-y divide-border/70 text-sm sm:hidden">{phone}</ul>
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full text-sm">
+                <thead className="text-left text-xs text-muted-foreground">
+                  <tr className="border-b border-border">
+                    {columns.map((column) => (
+                      <th key={column.label} className={cn("whitespace-nowrap px-4 py-3 font-medium first:pl-5 last:pr-5", column.right && "text-right")}>
+                        {column.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/70">{children}</tbody>
+              </table>
+            </div>
+          </>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function PhoneRow({ title, text, amount, day, children }: { title: ReactNode; text: string; amount: number; day: string; children: ReactNode }) {
+  return (
+    <li className="space-y-2 px-5 py-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          {title}
+          <span className="block text-xs text-muted-foreground">{text}</span>
+        </div>
+        <div className="shrink-0 text-right">
+          <p className="font-semibold tabular-nums">{cad(amount)}</p>
+          <p className="text-xs text-muted-foreground">{shortDay(day)}</p>
+        </div>
+      </div>
+      {children}
+    </li>
   );
 }
 
@@ -284,19 +314,31 @@ function LatestPayments({ payments }: { payments: CardOrderRow[] }) {
     { label: "Status" },
   ];
   const amount = (value: number) => (value > 0 ? cad(value) : <span className="text-muted-foreground">–</span>);
+  const people = (row: CardOrderRow) => `${row.buyer} bought from ${row.seller}`;
+  const orderLink = (row: CardOrderRow) => (
+    <Link href={`/orders/${row.order_id}`} className="font-medium hover:text-primary hover:underline">
+      #{row.order_id}
+    </Link>
+  );
+  const phone = payments.map((row) => {
+    const pill = paymentPill(row);
+    return (
+      <PhoneRow key={row.order_id} title={orderLink(row)} text={people(row)} amount={row.paid} day={row.paid_at}>
+        <StatusPill tone={pill.tone} dot>
+          {pill.label}
+        </StatusPill>
+      </PhoneRow>
+    );
+  });
   return (
-    <ListTable title="Latest card payments" columns={columns} empty={payments.length === 0 ? "No order has been paid by card yet." : null}>
+    <ListTable title="Latest card payments" columns={columns} empty={payments.length === 0 ? "No order has been paid by card yet." : null} phone={phone}>
       {payments.map((row) => {
         const pill = paymentPill(row);
         return (
           <tr key={row.order_id} className="hover:bg-muted/40">
             <td className="min-w-[12rem] px-4 py-3 pl-5">
-              <Link href={`/orders/${row.order_id}`} className="font-medium hover:text-primary hover:underline">
-                #{row.order_id}
-              </Link>
-              <span className="block text-xs text-muted-foreground">
-                {row.buyer} bought from {row.seller}
-              </span>
+              {orderLink(row)}
+              <span className="block text-xs text-muted-foreground">{people(row)}</span>
             </td>
             <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{shortDay(row.paid_at)}</td>
             <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{cad(row.paid)}</td>
@@ -324,35 +366,63 @@ function payoutNote(payout: PayoutView): string | null {
 
 function LatestPayouts({ payouts }: { payouts: PaymentsOverview["payouts"] }) {
   const columns = [{ label: "Person" }, { label: "Sent on" }, { label: "Bank" }, { label: "Amount", right: true }, { label: "Status" }];
+  const phone = payouts.map((payout) => (
+    <PhoneRow
+      key={payout.id}
+      title={<span className="font-medium">{payout.person}</span>}
+      text={`${PAYOUT_KINDS[payout.kind]} #${payout.id}`}
+      amount={payout.amount}
+      day={payout.created_at}
+    >
+      <div>
+        <PayoutProgress payout={payout} />
+      </div>
+      <PayoutBank payout={payout} />
+    </PhoneRow>
+  ));
   return (
-    <ListTable title="Latest payouts to banks" columns={columns} empty={payouts.length === 0 ? "Nothing has gone to anybody's bank yet." : null}>
-      {payouts.map((payout) => {
-        const pill = PAYOUT_PILLS[payout.status];
-        const note = payoutNote(payout);
-        return (
-          <tr key={payout.id} className="hover:bg-muted/40">
-            <td className="min-w-[9rem] px-4 py-3 pl-5">
-              <span className="font-medium">{payout.person}</span>
-              <span className="block text-xs text-muted-foreground">
-                {PAYOUT_KINDS[payout.kind]} #{payout.id}
-              </span>
-            </td>
-            <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{shortDay(payout.created_at)}</td>
-            <td className="min-w-[12rem] px-4 py-3 text-muted-foreground">
-              {payout.bank ? bankText(payout.bank) : "–"}
-              {payout.reference ? <span className="block break-all font-mono text-[11px]">{payout.reference}</span> : null}
-            </td>
-            <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums">{cad(payout.amount)}</td>
-            <td className={cn("px-4 py-3 pr-5", note && "min-w-[15rem]")}>
-              <StatusPill tone={pill.tone} dot>
-                {pill.label}
-              </StatusPill>
-              {payout.arrives_on ? <span className="mt-1 block text-xs text-muted-foreground">Expected {longDay(payout.arrives_on)}</span> : null}
-              {note ? <span className="mt-1 block max-w-xs text-xs text-muted-foreground">{note}</span> : null}
-            </td>
-          </tr>
-        );
-      })}
+    <ListTable title="Latest payouts to banks" columns={columns} empty={payouts.length === 0 ? "Nothing has gone to anybody's bank yet." : null} phone={phone}>
+      {payouts.map((payout) => (
+        <tr key={payout.id} className="hover:bg-muted/40">
+          <td className="min-w-[9rem] px-4 py-3 pl-5">
+            <span className="font-medium">{payout.person}</span>
+            <span className="block text-xs text-muted-foreground">
+              {PAYOUT_KINDS[payout.kind]} #{payout.id}
+            </span>
+          </td>
+          <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{shortDay(payout.created_at)}</td>
+          <td className="min-w-[12rem] px-4 py-3">
+            <PayoutBank payout={payout} />
+          </td>
+          <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums">{cad(payout.amount)}</td>
+          <td className={cn("px-4 py-3 pr-5", payoutNote(payout) && "min-w-[15rem]")}>
+            <PayoutProgress payout={payout} />
+          </td>
+        </tr>
+      ))}
     </ListTable>
+  );
+}
+
+function PayoutProgress({ payout }: { payout: PayoutView }) {
+  const pill = PAYOUT_PILLS[payout.status];
+  const note = payoutNote(payout);
+  return (
+    <>
+      <StatusPill tone={pill.tone} dot>
+        {pill.label}
+      </StatusPill>
+      {payout.arrives_on ? <span className="mt-1 block text-xs text-muted-foreground">Expected {longDay(payout.arrives_on)}</span> : null}
+      {note ? <span className="mt-1 block max-w-xs text-xs text-muted-foreground">{note}</span> : null}
+    </>
+  );
+}
+
+function PayoutBank({ payout }: { payout: PayoutView }) {
+  return (
+    <div className="text-muted-foreground">
+      {payout.bank ? bankText(payout.bank) : "–"}
+      {payout.reference ? <span className="block break-all font-mono text-[11px]">{payout.reference}</span> : null}
+    </div>
   );
 }

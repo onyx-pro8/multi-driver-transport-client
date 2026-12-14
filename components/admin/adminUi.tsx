@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, History } from "lucide-react";
+import { ChevronLeft, ChevronRight, History, type LucideIcon } from "lucide-react";
 import { shortDate } from "@/components/orders/BuyerOrderCard";
 import { ProductThumb } from "@/components/products/productUi";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { StatusPill, trackingStatusPill, type StatusTone } from "@/components/ui/StatusPill";
 import { TIME_SLOT_LABELS, money } from "@/lib/mdtmsLabels";
 import { cn, formatDate } from "@/lib/utils";
@@ -26,6 +26,21 @@ export function paymentText(status: string): string {
 
 export function slotName(slot: string | null): string {
   return slot ? TIME_SLOT_LABELS[slot as TimeSlot] ?? slot : "Anytime";
+}
+
+/** The head of a card with settings: what they are about, in one line. */
+export function SectionTitle({ icon: Icon, title, hint }: { icon: LucideIcon; title: string; hint: string }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
+        <Icon className="h-4 w-4" />
+      </span>
+      <div>
+        <CardTitle>{title}</CardTitle>
+        <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p>
+      </div>
+    </div>
+  );
 }
 
 /** A figure with its label, for the top of an admin page or tab. */

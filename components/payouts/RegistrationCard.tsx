@@ -6,31 +6,22 @@ import { ExternalLink, Loader2, RefreshCw } from "lucide-react";
 import driverPhoto from "@/assets/photos/driver-window.webp";
 import pitstopPhoto from "@/assets/photos/pitstop-checkin.webp";
 import sellerPhoto from "@/assets/photos/seller-packing.webp";
-import { bankText } from "@/components/payments/paymentUi";
+import { REGISTRATION_PILLS, bankText } from "@/components/payments/paymentUi";
 import { PayoutTerms } from "@/components/payouts/PayoutTerms";
 import { payoutReminder } from "@/components/payouts/PayoutReminder";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { StatusPill, type StatusTone } from "@/components/ui/StatusPill";
+import { StatusPill } from "@/components/ui/StatusPill";
 import { useAuth } from "@/hooks/useAuth";
 import { startSzpLogin } from "@/lib/auth";
 import { openStripePage, refreshPayoutState, startRegistration } from "@/lib/payoutApi";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types/auth";
-import type { PayoutRules, PayoutState, RegistrationStatus } from "@/types/payouts";
+import type { PayoutRules, PayoutState } from "@/types/payouts";
 
 const PHOTOS: Partial<Record<UserRole, StaticImageData>> = { driver: driverPhoto, pitstop: pitstopPhoto, sender: sellerPhoto };
-
-const PILLS: Record<RegistrationStatus, { tone: StatusTone; label: string }> = {
-  none: { tone: "neutral", label: "Not registered" },
-  incomplete: { tone: "waiting", label: "Not finished" },
-  in_review: { tone: "transit", label: "Being checked" },
-  active: { tone: "success", label: "Registered" },
-  restricted: { tone: "danger", label: "Needs attention" },
-  closed: { tone: "danger", label: "Closed" },
-};
 
 interface Copy {
   title: string;
@@ -105,7 +96,7 @@ export function RegistrationCard({
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const copy = copyFor(state);
-  const pill = PILLS[state.status];
+  const pill = REGISTRATION_PILLS[state.status];
   const starting = state.status === "none" || state.status === "closed";
   const photo = starting || state.status === "incomplete" ? PHOTOS[user?.role ?? "driver"] ?? driverPhoto : null;
   const needsTerms = !state.terms_accepted && copy.action?.opens === "registration" && !state.needs_szp;

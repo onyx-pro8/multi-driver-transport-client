@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Clock, MessageSquareReply, Percent, Warehouse } from "lucide-react";
-import { AuditList } from "@/components/admin/adminUi";
+import { AuditList, SectionTitle } from "@/components/admin/adminUi";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { PricingSettingsCard } from "@/components/dashboard/PricingSettingsCard";
 import { RegionalPricingCard } from "@/components/dashboard/RegionalPricingCard";
@@ -32,20 +32,6 @@ export default function AdminSettingsPage() {
 function minutes(clock: string): number {
   const [h, m] = clock.split(":").map(Number);
   return h * 60 + m;
-}
-
-function SectionTitle({ icon: Icon, title, hint }: { icon: typeof Clock; title: string; hint: string }) {
-  return (
-    <div className="flex items-start gap-3">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
-        <Icon className="h-4 w-4" />
-      </span>
-      <div>
-        <CardTitle>{title}</CardTitle>
-        <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p>
-      </div>
-    </div>
-  );
 }
 
 function SystemSettings() {

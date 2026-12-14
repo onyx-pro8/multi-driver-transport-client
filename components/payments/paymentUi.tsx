@@ -2,8 +2,19 @@
 
 import type { ReactNode } from "react";
 import { FlaskConical } from "lucide-react";
+import type { StatusTone } from "@/components/ui/StatusPill";
 import { cn } from "@/lib/utils";
-import type { BankAccount, PaymentMode } from "@/types/payouts";
+import type { BankAccount, PaymentMode, RegistrationStatus } from "@/types/payouts";
+
+/** Where somebody stands with their registration for payouts. */
+export const REGISTRATION_PILLS: Record<RegistrationStatus, { tone: StatusTone; label: string }> = {
+  none: { tone: "neutral", label: "Not registered" },
+  incomplete: { tone: "waiting", label: "Not finished" },
+  in_review: { tone: "transit", label: "Being checked" },
+  active: { tone: "success", label: "Registered" },
+  restricted: { tone: "danger", label: "Needs attention" },
+  closed: { tone: "danger", label: "Closed" },
+};
 
 /** Shown wherever money is handled while the server works with Stripe's test keys. */
 export function TestModeNote({

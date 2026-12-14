@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   DollarSign,
   Home,
+  Landmark,
   Map,
   MapPin,
   Navigation,
@@ -33,7 +34,11 @@ export interface NavItem {
   icon: LucideIcon;
   roles: UserRole[];
   activePrefixes?: string[];
+  /** Only shown while this part of MDTMS is in use. */
+  feature?: NavFeature;
 }
+
+export type NavFeature = "payouts";
 
 export interface NavSection {
   heading?: string;
@@ -61,6 +66,13 @@ export const NAV_SECTIONS: NavSection[] = [
         href: "/earnings",
         icon: Wallet,
         roles: ["driver", "sender", "pitstop", "admin"],
+      },
+      {
+        label: "Payouts",
+        href: "/payouts",
+        icon: Landmark,
+        roles: ["driver", "sender", "pitstop"],
+        feature: "payouts",
       },
     ],
   },
@@ -205,13 +217,15 @@ export const NAV_SECTIONS: NavSection[] = [
   },
 ];
 
-export function getNavSectionsForRole(role: UserRole): NavSection[] {
+export function getNavSectionsForRole(role: UserRole, features: NavFeature[] = []): NavSection[] {
   const sections: NavSection[] = [];
   for (const section of NAV_SECTIONS) {
     if (section.roles && !section.roles.includes(role)) {
       continue;
     }
-    const items = section.items.filter((item) => item.roles.includes(role));
+    const items = section.items.filter(
+      (item) => item.roles.includes(role) && (!item.feature || features.includes(item.feature)),
+    );
     if (items.length === 0) continue;
     sections.push({ heading: section.heading, items });
   }

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FocusEvent, type MouseEvent } from "r
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { usePayoutState } from "@/hooks/usePayoutState";
 import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
 import { cn } from "@/lib/utils";
 import {
@@ -37,7 +38,9 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
   const { user } = useAuth();
   const role = user?.role;
 
-  const sections = role ? getNavSectionsForRole(role) : [];
+  const payouts = usePayoutState();
+
+  const sections = role ? getNavSectionsForRole(role, payouts?.in_menu ? ["payouts"] : []) : [];
   const collapsed = useSidebarCollapsed();
   const [tip, setTip] = useState<RailTip | null>(null);
   const shownTip = collapsed ? tip : null;

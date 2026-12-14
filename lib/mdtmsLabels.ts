@@ -90,6 +90,12 @@ export function money(value: number | null | undefined, suffix = ""): string {
   return `$${value.toFixed(2)}${suffix}`;
 }
 
+/** An amount paid by card or to a bank, where the currency matters: "CA$1,234.50". */
+export function cad(value: number): string {
+  const amount = Math.abs(value).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${value < 0 ? "−" : ""}CA$${amount}`;
+}
+
 export function dimensions(
   l: number | null | undefined,
   w: number | null | undefined,

@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { PayoutReminder } from "@/components/payouts/PayoutReminder";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 
@@ -45,6 +46,7 @@ export function DashboardFrame({ children }: { children: React.ReactNode }) {
         <div className="flex-1 flex flex-col min-w-0">
           <Header title={heading?.title} subtitle={heading?.subtitle} onOpenMobileNav={openMobileNav} />
           <main ref={mainRef} className="flex-1 overflow-auto py-4">
+            <PayoutReminder />
             {children}
           </main>
         </div>

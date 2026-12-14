@@ -98,7 +98,8 @@ function isGet(method: string | undefined): boolean {
   return !method || method.toUpperCase() === "GET";
 }
 
-async function performRequest<T>(path: string, init: RequestOptions | undefined): Promise<T> {
+/** Sends a request with the person's sign-in, renewed once if needed. Throws the server's own words when it refuses. */
+async function send(path: string, init: RequestOptions | undefined): Promise<Response> {
   const { public: isPublic, skipRefresh, cacheOptions: _cacheOptions, ...fetchInit } = init ?? {};
   void _cacheOptions;
 
@@ -147,8 +148,24 @@ async function performRequest<T>(path: string, init: RequestOptions | undefined)
     throw new Error(message);
   }
 
+  return res;
+}
+
+async function performRequest<T>(path: string, init: RequestOptions | undefined): Promise<T> {
+  const res = await send(path, init);
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
+}
+
+/** Lets the browser save a file from the server, such as a statement, under this name. */
+export async function downloadFile(path: string, name: string): Promise<void> {
+  const res = await send(path, undefined);
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 export async function apiRequest<T>(path: string, init?: RequestOptions): Promise<T> {

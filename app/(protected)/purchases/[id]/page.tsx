@@ -17,11 +17,13 @@ import { ProductCover } from "@/components/products/productUi";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill, trackingStatusPill } from "@/components/ui/StatusPill";
-import { getOrderById } from "@/lib/api";
+import { getOrderById, updateOrderTrackingStatus } from "@/lib/api";
 import { cancelOrder, markOrderCollected } from "@/lib/mdtmsApi";
 import { money, quantityLabel } from "@/lib/mdtmsLabels";
-import { canCancelOrder, orderJourney } from "@/lib/orderJourney";
+import { cancelBlockedReason, cardWaitReason, isOpenOrder, orderJourney } from "@/lib/orderJourney";
 import { showToast } from "@/lib/toast";
+import { canMarkDelivered } from "@/lib/trackingActions";
+import { cn } from "@/lib/utils";
 import type { Order } from "@/types";
 import type { ProductCategory, ProductUnit } from "@/types/mdtms";
 
@@ -50,19 +52,23 @@ export default function PurchaseDetailPage() {
           </Link>
         </div>
         {error ? <p className="px-6 text-sm text-danger">{error}</p> : null}
-        {order ? <PurchaseDetail order={order} onChange={setOrder} /> : null}
+        {order ? <PurchaseDetail order={order} onChange={setOrder} reload={load} /> : null}
         {!order && !error ? <div className="mx-6 h-96 animate-pulse rounded-2xl bg-muted" /> : null}
       </DashboardShell>
     </RoleGuard>
   );
 }
 
-function PurchaseDetail({ order, onChange }: { order: Order; onChange: (o: Order) => void }) {
+function PurchaseDetail({ order, onChange, reload }: { order: Order; onChange: (o: Order) => void; reload: () => void }) {
   const [busy, setBusy] = useState<"cancel" | "collect" | null>(null);
   const journey = orderJourney(order);
   const pill = trackingStatusPill(order.tracking_status);
   const product = order.product;
   const pickup = order.shipping_method === "pickup";
+  const collectable = pickup && ["CONFIRMED", "PICKUP_AVAILABLE"].includes(order.tracking_status) && !cardWaitReason(order);
+  const cancelBlocked = cancelBlockedReason(order, "buyer");
+  // On a phone the payment or the delivery code comes first while the buyer needs it.
+  const payFirst = order.card_due || (order.card_payment && order.payment_status === "paid" && isOpenOrder(order));
 
   async function cancel() {
     const reason = window.prompt("Why are you cancelling? (optional)", "");
@@ -78,7 +84,30 @@ function PurchaseDetail({ order, onChange }: { order: Order; onChange: (o: Order
     }
   }
 
+  /** Closing an order cannot be taken back, and with a card it releases the payment. */
+  const haveGoods = () =>
+    window.confirm(
+      order.card_payment
+        ? "Do you have your goods? Your payment is then passed on to the people who earned it."
+        : "Do you have your goods? This closes the order.",
+    );
+
+  async function received() {
+    if (!haveGoods()) return;
+    setBusy("collect");
+    try {
+      await updateOrderTrackingStatus(order.id, "DELIVERED");
+      reload();
+      showToast("Enjoy! The order is closed.", "success");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not update", "error");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function collected() {
+    if (order.card_payment && !haveGoods()) return;
     setBusy("collect");
     try {
       onChange(await markOrderCollected(order.id));
@@ -164,25 +193,28 @@ function PurchaseDetail({ order, onChange }: { order: Order; onChange: (o: Order
         </Card>
       </div>
 
-      <aside className="space-y-4 xl:sticky xl:top-4 xl:self-start">
-        <PaymentCard orderId={order.id} audience="buyer" key={`pay-${order.updated_at ?? ""}`} />
+      <aside className={cn("space-y-4 xl:sticky xl:top-4 xl:self-start", payFirst && "order-first xl:order-none")}>
+        <PaymentCard orderId={order.id} audience="buyer" pickup={pickup} onChanged={reload} key={`pay-${order.updated_at ?? ""}`} />
 
         {!journey.closed && order.tracking_status !== "DELIVERED" ? (
           <Card>
             <CardContent className="grid gap-2 p-5">
-              {pickup && (order.tracking_status === "CONFIRMED" || order.tracking_status === "PICKUP_AVAILABLE") ? (
+              {collectable ? (
                 <Button onClick={collected} disabled={busy !== null}>
                   <Check className="h-4 w-4" /> {busy === "collect" ? "Saving…" : "I collected it"}
                 </Button>
               ) : null}
-              {canCancelOrder(order) ? (
+              {!pickup && canMarkDelivered(order) ? (
+                <Button onClick={() => void received()} disabled={busy !== null}>
+                  <Check className="h-4 w-4" /> {busy === "collect" ? "Saving…" : "I have received it"}
+                </Button>
+              ) : null}
+              {!cancelBlocked ? (
                 <Button variant="outline" onClick={cancel} disabled={busy !== null}>
                   <XCircle className="h-4 w-4" /> {busy === "cancel" ? "Cancelling…" : "Cancel order"}
                 </Button>
               ) : (
-                <p className="text-xs text-muted-foreground">
-                  Drivers have confirmed this order. To cancel now, contact the System Admin.
-                </p>
+                <p className="text-xs text-muted-foreground">{cancelBlocked}</p>
               )}
             </CardContent>
           </Card>

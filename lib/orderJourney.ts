@@ -121,13 +121,37 @@ export function isOpenOrder(order: Pick<Order, "tracking_status">): boolean {
   return !["DELIVERED", "CANCELLED", "REJECTED"].includes(order.tracking_status);
 }
 
-/** The buyer or seller may still cancel without the System Admin. */
-export function canCancelOrder(
-  order: Pick<Order, "tracking_status" | "route_selection_status" | "shipping_method">,
-): boolean {
-  if (order.shipping_method === "pickup" && order.tracking_status === "PICKUP_AVAILABLE") return true;
-  return (
-    ["AWAITING_CONNECT", "CONFIRMED", "ROUTES_IN_PROGRESS", "ROUTES_READY"].includes(order.tracking_status) &&
-    order.route_selection_status !== "confirmed"
-  );
+/** Why this person cannot cancel an open order, and whom to ask; null when they can. The server has the same rules. */
+export function cancelBlockedReason(
+  order: Pick<Order, "tracking_status" | "route_selection_status" | "shipping_method" | "card_payment" | "payment_status">,
+  who: "buyer" | "seller" | "admin",
+): string | null {
+  if (who === "admin") return null;
+  const pickup = order.shipping_method === "pickup";
+  const early =
+    ["AWAITING_CONNECT", "CONFIRMED", "ROUTES_IN_PROGRESS", "ROUTES_READY"].includes(order.tracking_status) ||
+    (pickup && order.tracking_status === "PICKUP_AVAILABLE");
+  const paid = order.card_payment && order.payment_status === "paid";
+  if (!early) return "The goods are on their way. To cancel now, contact the System Admin.";
+  if (paid && !pickup) {
+    return who === "buyer"
+      ? "You have paid for this order. To cancel now, contact the System Admin: the money then goes back to your card."
+      : "The buyer has paid. To cancel now, contact the System Admin: the money then goes back to the buyer's card.";
+  }
+  if (paid && who === "buyer") {
+    return "You have paid for this order. Ask the seller to cancel it: the money then goes back to your card.";
+  }
+  // While the buyer still has to pay by card nothing leaves, so both sides can step back.
+  if (order.route_selection_status === "confirmed" && !order.card_payment) {
+    return "Every driver has confirmed. To cancel now, contact the System Admin.";
+  }
+  return null;
+}
+
+/** Why the seller keeps the goods of an order paid by card for now; null when they can go. */
+export function cardWaitReason(order: Pick<Order, "card_payment" | "payment_status">): string | null {
+  if (!order.card_payment || order.payment_status === "paid") return null;
+  return order.payment_status === "refunded"
+    ? "The payment went back to the buyer, so the goods stay with you."
+    : "The buyer has been asked to pay by card. Keep the goods until then: MDTMS tells you when the payment is in.";
 }

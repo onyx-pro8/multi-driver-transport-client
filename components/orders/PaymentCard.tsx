@@ -1,14 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, CreditCard, History, RotateCcw, Undo2 } from "lucide-react";
 import { OrderRow } from "@/components/orders/OrderJourneySteps";
 import { paymentStatusPill } from "@/components/orders/BuyerOrderCard";
+import { CardPaymentPanel } from "@/components/payments/CardPaymentPanel";
+import { DeliveryCodeCard } from "@/components/payments/DeliveryCode";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { changePaymentType, getOrderPayment, recordPaymentStatus } from "@/lib/paymentApi";
+import { changePaymentType, checkCardPayment, getOrderPayment, recordPaymentStatus } from "@/lib/paymentApi";
 import { money } from "@/lib/mdtmsLabels";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -20,63 +23,126 @@ const STATUS_WORD: Record<PaymentStatus, string> = { unpaid: "unpaid", paid: "pa
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
+type Audience = "buyer" | "seller" | "admin";
+
+/** How often, and how many times, to ask Stripe about a payment the buyer has just made. */
+const CHECK_MS = 4_000;
+const CHECKS = 8;
+
 /**
  * Draft: Review Payment. The buyer sees how they pay and may switch type until
- * the route is confirmed; the seller (or System Admin) records paid and refunds.
- * MDTMS never moves the money itself.
+ * the route is confirmed. Card orders are paid here on Stripe's page; for every
+ * other type the seller (or System Admin) records paid and refunds.
  */
 export function PaymentCard({
   orderId,
   audience,
+  pickup,
   onChanged,
 }: {
   orderId: number;
-  audience: "buyer" | "seller";
+  audience: Audience;
+  /** The buyer collects the order from the seller. */
+  pickup: boolean;
   onChanged?: () => void;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  // Stripe sends the buyer back with "done", or "back" when they did not pay.
+  const back = useSearchParams().get("payment");
   const [payment, setPayment] = useState<OrderPayment | null>(null);
+  const [checksLeft, setChecksLeft] = useState(0);
   const [error, setError] = useState("");
+  const returned = useRef(false);
 
-  const load = useCallback(() => {
-    getOrderPayment(orderId)
-      .then((p) => {
-        setPayment(p);
-        setError("");
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : "Could not load the payment"));
-  }, [orderId]);
+  const show = useCallback((p: OrderPayment) => {
+    setPayment(p);
+    setError("");
+  }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    getOrderPayment(orderId)
+      .then(show)
+      .catch((err) => setError(err instanceof Error ? err.message : "Could not load the payment"));
+  }, [orderId, show]);
+
+  useEffect(() => {
+    if (audience !== "buyer" || !back || returned.current) return;
+    returned.current = true;
+    router.replace(pathname, { scroll: false });
+    if (back === "done") setChecksLeft(CHECKS);
+    else showToast("You have not paid yet. You can pay when you are ready.", "info");
+  }, [audience, back, pathname, router]);
 
   const changed = (p: OrderPayment) => {
-    setPayment(p);
+    show(p);
     onChanged?.();
   };
 
+  // Stripe's own message usually arrives first; asking makes sure the buyer sees the result.
+  useEffect(() => {
+    if (checksLeft <= 0) return;
+    let alive = true;
+    const timer = window.setTimeout(
+      () => {
+        checkCardPayment(orderId)
+          .then((p) => {
+            if (!alive) return;
+            if (p.payment_status === "unpaid") {
+              show(p);
+              setChecksLeft((n) => n - 1);
+              return;
+            }
+            setChecksLeft(0);
+            showToast("Your payment is in. Thank you.", "success");
+            changed(p);
+          })
+          .catch(() => alive && setChecksLeft((n) => n - 1));
+      },
+      checksLeft === CHECKS ? 0 : CHECK_MS,
+    );
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+    // Each answer lowers the number, which starts the next look.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [checksLeft, orderId]);
+
+  const card = payment?.card ?? null;
   return (
-    <Card>
-      <CardContent className="space-y-4 p-5">
-        <div className="flex items-center gap-2">
-          <CreditCard className="h-4 w-4 text-primary" />
-          <p className="font-semibold">{audience === "buyer" ? "Review payment" : "Payment"}</p>
-        </div>
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
-        {!payment && !error ? <div className="h-24 animate-pulse rounded-xl bg-muted" /> : null}
-        {payment ? <PaymentBody payment={payment} audience={audience} onChanged={changed} /> : null}
-      </CardContent>
-    </Card>
+    <>
+      {card?.delivery_code ? (
+        <DeliveryCodeCard orderId={orderId} code={card.delivery_code} pickup={pickup} onChanged={show} />
+      ) : null}
+      <Card>
+        <CardContent className="space-y-4 p-5">
+          <div className="flex items-center gap-2">
+            <CreditCard className="h-4 w-4 text-primary" />
+            <p className="font-semibold">{audience === "buyer" ? "Review payment" : "Payment"}</p>
+          </div>
+          {error ? <p className="text-sm text-danger">{error}</p> : null}
+          {!payment && !error ? <div className="h-24 animate-pulse rounded-xl bg-muted" /> : null}
+          {payment ? (
+            <PaymentBody payment={payment} audience={audience} pickup={pickup} checking={checksLeft > 0} onChanged={changed} />
+          ) : null}
+        </CardContent>
+      </Card>
+    </>
   );
 }
 
 function PaymentBody({
   payment: p,
   audience,
+  pickup,
+  checking,
   onChanged,
 }: {
   payment: OrderPayment;
-  audience: "buyer" | "seller";
+  audience: Audience;
+  pickup: boolean;
+  checking: boolean;
   onChanged: (p: OrderPayment) => void;
 }) {
   const [editingType, setEditingType] = useState(false);
@@ -116,6 +182,9 @@ function PaymentBody({
   };
 
   const total = (p.goods_total ?? 0) + p.storage_fee;
+  const choice = p.type_options.find((o) => o.value === type);
+  // "Online" can mean paying the seller directly, or paying by card inside MDTMS.
+  const sameChoice = type === p.payment_type && Boolean(choice?.card) === (p.card != null);
 
   return (
     <>
@@ -134,9 +203,13 @@ function PaymentBody({
           }
         />
         <OrderRow label="Status" value={paymentStatusPill(p.payment_status)} />
-        {p.goods_total != null ? <OrderRow label="Goods" value={money(p.goods_total)} /> : null}
-        {p.storage_fee > 0 ? <OrderRow label="Pit-Stop storage" value={money(p.storage_fee)} /> : null}
-        {p.storage_fee > 0 && p.goods_total != null ? <OrderRow label="Total" value={<span className="font-semibold">{money(total)}</span>} /> : null}
+        {!p.card ? (
+          <>
+            {p.goods_total != null ? <OrderRow label="Goods" value={money(p.goods_total)} /> : null}
+            {p.storage_fee > 0 ? <OrderRow label="Pit-Stop storage" value={money(p.storage_fee)} /> : null}
+            {p.storage_fee > 0 && p.goods_total != null ? <OrderRow label="Total" value={<span className="font-semibold">{money(total)}</span>} /> : null}
+          </>
+        ) : null}
         {p.paid_at && p.payment_status !== "unpaid" ? <OrderRow label="Paid" value={when(p.paid_at)} /> : null}
         {p.refunded_at ? <OrderRow label="Refunded" value={when(p.refunded_at)} /> : null}
       </div>
@@ -154,9 +227,15 @@ function PaymentBody({
           {type === "pff" && p.payment_type !== "pff" ? (
             <p className="text-xs text-muted-foreground">Pay to Forwarder sends your payment ahead on its own route. The seller finds routes again.</p>
           ) : null}
-          {type === "online" ? <p className="text-xs text-muted-foreground">Pay the seller online yourself; MDTMS only records it.</p> : null}
+          {type === "online" ? (
+            <p className="text-xs text-muted-foreground">
+              {choice?.card
+                ? `You pay here by card once ${pickup ? "the seller has accepted" : "every driver has confirmed"}.`
+                : "Pay the seller online yourself; MDTMS only records it."}
+            </p>
+          ) : null}
           <div className="flex gap-2">
-            <Button size="sm" onClick={() => void saveType()} disabled={busy || type === p.payment_type}>
+            <Button size="sm" onClick={() => void saveType()} disabled={busy || sameChoice}>
               {busy ? "Saving…" : "Save"}
             </Button>
             <Button
@@ -174,10 +253,14 @@ function PaymentBody({
         </div>
       ) : null}
 
-      {audience === "buyer" && !p.can_change_type && p.change_blocked_reason && p.payment_status === "unpaid" ? (
+      {p.card && !editingType ? (
+        <CardPaymentPanel payment={p} card={p.card} audience={audience} pickup={pickup} checking={checking} onChanged={onChanged} />
+      ) : null}
+
+      {audience === "buyer" && !p.card && !p.can_change_type && p.change_blocked_reason && p.payment_status === "unpaid" ? (
         <p className="text-xs text-muted-foreground">The payment type is set: {p.change_blocked_reason.toLowerCase()}</p>
       ) : null}
-      {p.payment_type === "online" && audience === "seller" && p.payment_status === "unpaid" ? (
+      {p.payment_type === "online" && !p.card && audience !== "buyer" && p.payment_status === "unpaid" ? (
         <p className="text-xs text-muted-foreground">Online payments happen outside MDTMS. Mark it paid once the money reaches you.</p>
       ) : null}
 
@@ -245,7 +328,13 @@ function PaymentBody({
   );
 }
 
-const TYPE_NAMES: Record<string, string> = { pff: "Pay to Forwarder", cod: "Cash on Delivery", cash: "Cash", online: "Online" };
+const TYPE_NAMES: Record<string, string> = {
+  pff: "Pay to Forwarder",
+  cod: "Cash on Delivery",
+  cash: "Cash",
+  online: "Online",
+  card: "Card",
+};
 
 function EventRow({ event: e }: { event: PaymentEvent }) {
   const what =

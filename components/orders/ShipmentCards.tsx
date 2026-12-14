@@ -131,7 +131,7 @@ export function ShipmentFactsCard({
                 : order.shipping_method || "—"
           }
         />
-        <OrderFact icon={Wallet} label="Payment" value={paymentMethodLabel(order.payment_method)} />
+        <OrderFact icon={Wallet} label="Payment" value={paymentMethodLabel(order.payment_method, order.card_payment)} />
         <OrderFact
           icon={Package}
           label="Package"

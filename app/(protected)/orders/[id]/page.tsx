@@ -10,6 +10,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  CreditCard,
   MapPin,
   MessageSquare,
   Navigation,
@@ -28,6 +29,7 @@ import { shortDate, slotText } from "@/components/orders/BuyerOrderCard";
 import { DriverAnswersCard } from "@/components/orders/DriverAnswersCard";
 import { OrderPitstopCard } from "@/components/pitstop/OrderPitstopCard";
 import { PaymentCard } from "@/components/orders/PaymentCard";
+import { DeliveryCodeEntry } from "@/components/payments/DeliveryCode";
 import { RateDeliveryCard } from "@/components/ratings/RateDeliveryCard";
 import { OrderFact, OrderJourneySteps } from "@/components/orders/OrderJourneySteps";
 import { OrderRouteCard } from "@/components/orders/OrderRouteCard";
@@ -41,7 +43,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { connectOrder, getOrderById, rejectOrder, updateOrderTrackingStatus } from "@/lib/api";
 import { cancelOrder, markOrderCollected, markReadyForCollection } from "@/lib/mdtmsApi";
 import { money, quantityLabel } from "@/lib/mdtmsLabels";
-import { canCancelOrder, sellerJourney, sellerStage, type SellerStage } from "@/lib/orderJourney";
+import { cancelBlockedReason, cardWaitReason, sellerJourney, sellerStage, type SellerStage } from "@/lib/orderJourney";
 import { isPffPaymentMethod } from "@/lib/paymentFlow";
 import { showToast } from "@/lib/toast";
 import type { Order } from "@/types";
@@ -103,6 +105,8 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
   const product = order.product;
   const pickup = order.shipping_method === "pickup";
   const isPff = isPffPaymentMethod(order.payment_method);
+  const paidByCard = Boolean(order.card_payment) && order.payment_status === "paid";
+  const cancelBlocked = cancelBlockedReason(order, isAdmin ? "admin" : "seller");
 
   async function run(kind: Exclude<Busy, null>, action: () => Promise<void>) {
     setBusy(kind);
@@ -151,11 +155,19 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
     });
 
   const cancel = () => {
-    const why = window.prompt("Why are you cancelling? The buyer will see this.", "");
+    const why = window.prompt(
+      `Why are you cancelling? The buyer will see this${paidByCard ? " and gets the payment back" : ""}.`,
+      "",
+    );
     if (why === null) return;
     void run("cancel", async () => {
       onChange(await cancelOrder(order.id, why));
-      showToast("Order cancelled. The stock is back on the listing.", "success");
+      showToast(
+        paidByCard
+          ? "Order cancelled. The payment goes back to the buyer's card."
+          : "Order cancelled. The stock is back on the listing.",
+        "success",
+      );
     });
   };
 
@@ -216,6 +228,7 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
               onPickupReady={pickupReady}
               onReadyToCollect={readyToCollect}
               onHandedOver={handedOver}
+              onDelivered={() => void reload()}
             />
           </CardContent>
         </Card>
@@ -264,7 +277,12 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
           </CardContent>
         </Card>
 
-        <PaymentCard orderId={order.id} audience="seller" key={`pay-${order.updated_at ?? ""}`} />
+        <PaymentCard
+          orderId={order.id}
+          audience={isAdmin ? "admin" : "seller"}
+          pickup={pickup}
+          key={`pay-${order.updated_at ?? ""}`}
+        />
 
         {stage !== "closed" && stage !== "done" ? (
           <Card>
@@ -277,12 +295,12 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
                   <Navigation className="h-4 w-4" /> Follow the drivers
                 </Link>
               ) : null}
-              {canCancelOrder(order) ? (
+              {!cancelBlocked ? (
                 <Button variant="outline" onClick={cancel} disabled={busy !== null}>
                   <XCircle className="h-4 w-4" /> {busy === "cancel" ? "Cancelling…" : "Cancel order"}
                 </Button>
               ) : (
-                <p className="text-xs text-muted-foreground">Every driver has confirmed. To cancel now, contact the System Admin.</p>
+                <p className="text-xs text-muted-foreground">{cancelBlocked}</p>
               )}
             </CardContent>
           </Card>
@@ -308,8 +326,11 @@ function NextStep(props: {
   onPickupReady: () => void;
   onReadyToCollect: () => void;
   onHandedOver: () => void;
+  /** The seller closed a pick-up order with the buyer's code. */
+  onDelivered: () => void;
 }) {
   const { stage, order, pickup, isPff, busy } = props;
+  const cardWait = cardWaitReason(order);
 
   if (stage === "accept") {
     return (
@@ -346,8 +367,24 @@ function NextStep(props: {
     );
   }
 
+  if (cardWait && (stage === "collection" || stage === "pickup_ready")) {
+    return (
+      <StepBox icon={CreditCard} title={order.payment_status === "refunded" ? "The payment went back" : "Waiting for the buyer's payment"}>
+        <p>{cardWait}</p>
+      </StepBox>
+    );
+  }
+
   if (stage === "collection") {
     const ready = order.tracking_status === "PICKUP_AVAILABLE";
+    if (ready && order.card_payment) {
+      return (
+        <StepBox icon={Store} title="Waiting for the buyer to collect">
+          <p className="mb-3">The buyer has paid and knows it is ready.</p>
+          <DeliveryCodeEntry orderId={order.id} onDelivered={props.onDelivered} />
+        </StepBox>
+      );
+    }
     return (
       <StepBox icon={Store} title={ready ? "Waiting for the buyer to collect" : "Pack the order for the buyer"}>
         <p>

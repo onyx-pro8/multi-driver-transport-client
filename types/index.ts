@@ -288,6 +288,10 @@ export interface Order {
   delivery_slot?: TimeSlot | null;
   temperature?: Temperature | null;
   payment_status?: OrderPaymentStatus;
+  /** The buyer pays by card inside MDTMS. */
+  card_payment?: boolean;
+  /** The buyer can pay by card now. */
+  card_due?: boolean;
   /** Pit-Stop storage charged when a package waited for the next driver. */
   storage_fee?: number;
   /** When the seller or admin recorded the goods payment, and any refund. */

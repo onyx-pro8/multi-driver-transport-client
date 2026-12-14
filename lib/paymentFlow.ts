@@ -18,7 +18,8 @@ export const PAYMENT_METHOD_OPTIONS = [
   { value: "pff", label: "PFF — Payment Forwarded First (Advanced Payment)" },
 ] as const;
 
-export function paymentMethodLabel(method: string | null | undefined): string {
+export function paymentMethodLabel(method: string | null | undefined, card = false): string {
+  if (card) return "Card";
   const normalized = String(method ?? "").trim().toLowerCase();
   const match = PAYMENT_METHOD_OPTIONS.find((o) => o.value === normalized);
   if (match) return match.label;

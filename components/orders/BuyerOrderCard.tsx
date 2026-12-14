@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarDays, Package, Store, Truck } from "lucide-react";
+import { CalendarDays, CreditCard, Package, Store, Truck } from "lucide-react";
 import { ProductCover } from "@/components/products/productUi";
 import { StatusPill, trackingStatusPill, type StatusTone } from "@/components/ui/StatusPill";
 import { PAYMENT_TYPE_LABELS, TIME_SLOT_LABELS, money, quantityLabel } from "@/lib/mdtmsLabels";
@@ -25,7 +25,9 @@ export function paymentStatusPill(status: OrderPaymentStatus | undefined) {
   );
 }
 
-export function paymentTypeLabel(method: string): string {
+export function paymentTypeLabel(order: Pick<Order, "payment_method" | "card_payment">): string {
+  if (order.card_payment) return "Card";
+  const method = order.payment_method;
   return PAYMENT_TYPE_LABELS[method as PaymentType] ?? (method ? method.toUpperCase() : "Not set");
 }
 
@@ -96,8 +98,14 @@ export function BuyerOrderCard({ order, href }: { order: Order; href: string }) 
               {order.shipping_method === "pickup" ? <Store className="h-3.5 w-3.5" /> : <Truck className="h-3.5 w-3.5" />}
               {order.shipping_method === "pickup" ? "Pick-up" : "Delivery"}
             </span>
-            <span>{paymentTypeLabel(order.payment_method)}</span>
-            {paymentStatusPill(order.payment_status)}
+            <span>{paymentTypeLabel(order)}</span>
+            {order.card_due ? (
+              <StatusPill tone="brand">
+                <CreditCard className="h-3.5 w-3.5" /> Pay now
+              </StatusPill>
+            ) : (
+              paymentStatusPill(order.payment_status)
+            )}
           </div>
           {!journey.closed ? (
             <div className="flex items-center gap-3 pt-1">

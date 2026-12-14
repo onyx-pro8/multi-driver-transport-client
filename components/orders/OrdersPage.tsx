@@ -243,6 +243,11 @@ export function OrdersPage() {
   return (
     <>
       <div className="px-6 pb-8 space-y-6">
+        {user?.role === "sender" && !user.szp_linked ? (
+          <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+            Sign in with Safe Zone Patrol once to get new orders in the app.
+          </p>
+        ) : null}
         <section className="grid grid-cols-2 md:grid-cols-5 gap-4">
           {isSender && (
             <StatTile

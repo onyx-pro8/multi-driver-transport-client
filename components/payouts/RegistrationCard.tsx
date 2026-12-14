@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { useAuth } from "@/hooks/useAuth";
+import { usePageRestored } from "@/hooks/usePageRestored";
 import { startSzpLogin } from "@/lib/auth";
 import { openStripePage, refreshPayoutState, startRegistration } from "@/lib/payoutApi";
 import { showToast } from "@/lib/toast";
@@ -101,6 +102,7 @@ export function RegistrationCard({
   const photo = starting || state.status === "incomplete" ? PHOTOS[user?.role ?? "driver"] ?? driverPhoto : null;
   const needsTerms = !state.terms_accepted && copy.action?.opens === "registration" && !state.needs_szp;
   const reminder = user ? payoutReminder(state, user.role) : null;
+  usePageRestored(() => setBusy(false));
 
   /** Leaves for another site. The button stays busy until the browser has gone there. */
   async function leave(address: () => Promise<{ url: string }>) {

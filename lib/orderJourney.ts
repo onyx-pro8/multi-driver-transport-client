@@ -133,7 +133,9 @@ export function cancelBlockedReason(
     ["AWAITING_CONNECT", "CONFIRMED", "ROUTES_IN_PROGRESS", "ROUTES_READY"].includes(order.tracking_status) ||
     (pickup && order.tracking_status === "PICKUP_AVAILABLE");
   const paid = order.card_payment && order.payment_status === "paid";
-  if (!early) return "The goods are on their way. To cancel now, contact the System Admin.";
+  if (paid && !early && order.tracking_status !== "PICKUP_AVAILABLE") {
+    return "The goods are on their way. To cancel now, contact the System Admin.";
+  }
   if (paid && !pickup) {
     return who === "buyer"
       ? "You have paid for this order. To cancel now, contact the System Admin: the money then goes back to your card."
@@ -143,7 +145,7 @@ export function cancelBlockedReason(
     return "You have paid for this order. Ask the seller to cancel it: the money then goes back to your card.";
   }
   // While the buyer still has to pay by card nothing leaves, so both sides can step back.
-  if (order.route_selection_status === "confirmed" && !order.card_payment) {
+  if (!early || (order.route_selection_status === "confirmed" && !order.card_payment)) {
     return "Every driver has confirmed. To cancel now, contact the System Admin.";
   }
   return null;

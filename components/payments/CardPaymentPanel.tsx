@@ -4,23 +4,20 @@ import Link from "next/link";
 import { useState } from "react";
 import { Clock, CreditCard, Flag, Loader2 } from "lucide-react";
 import { ReportProblemDialog } from "@/components/payments/ReportProblemDialog";
-import { TestModeNote, shortDay } from "@/components/payments/paymentUi";
+import { REFUND_PILLS, TestModeNote, capital, shortDay } from "@/components/payments/paymentUi";
 import { Button } from "@/components/ui/button";
-import { StatusPill, type StatusTone } from "@/components/ui/StatusPill";
+import { StatusPill } from "@/components/ui/StatusPill";
 import { usePageRestored } from "@/hooks/usePageRestored";
 import { cad } from "@/lib/mdtmsLabels";
 import { getOrderPayment, payByCard } from "@/lib/paymentApi";
 import { showToast } from "@/lib/toast";
 import type { CardPayment, OrderPayment, OrderRefund } from "@/types/payment";
 
-const REFUND_PILLS: Record<OrderRefund["status"], { tone: StatusTone; label: string }> = {
-  on_its_way: { tone: "transit", label: "Being sent" },
-  done: { tone: "success", label: "Sent back" },
-  failed: { tone: "danger", label: "Did not arrive" },
-};
-
 /** What the seller or the System Admin reads; the buyer's own words come from the server. */
-function othersNote(card: CardPayment, pickup: boolean, seller: boolean): string {
+function othersNote(card: CardPayment, pickup: boolean, seller: boolean, cancelled: boolean): string {
+  if (cancelled && card.state === "paid") {
+    return `The order was cancelled after the buyer had paid. What ${seller ? "you have not" : "nobody has"} earned goes back to the buyer.`;
+  }
   switch (card.state) {
     case "waiting":
       return pickup
@@ -45,6 +42,7 @@ export function CardPaymentPanel({
   card,
   audience,
   pickup,
+  cancelled,
   checking,
   onChanged,
 }: {
@@ -52,6 +50,7 @@ export function CardPaymentPanel({
   card: CardPayment;
   audience: "buyer" | "seller" | "admin";
   pickup: boolean;
+  cancelled: boolean;
   /** The buyer is back from Stripe's page, and Stripe has not confirmed the payment yet. */
   checking: boolean;
   onChanged: (payment: OrderPayment) => void;
@@ -98,7 +97,7 @@ export function CardPaymentPanel({
 
       {!buyer ? (
         <p className="text-xs leading-relaxed text-muted-foreground">
-          {othersNote(card, pickup, audience === "seller")}{" "}
+          {othersNote(card, pickup, audience === "seller", cancelled)}{" "}
           {audience === "seller" && card.state === "paid" ? (
             <Link href="/payouts" className="font-medium text-primary hover:underline">
               See Payouts
@@ -180,7 +179,6 @@ export function CardPaymentPanel({
 
 function RefundRow({ refund, buyer }: { refund: OrderRefund; buyer: boolean }) {
   const pill = REFUND_PILLS[refund.status];
-  const reason = refund.reason ? refund.reason.charAt(0).toUpperCase() + refund.reason.slice(1) : null;
   return (
     <li className="space-y-1 text-sm">
       <div className="flex items-center justify-between gap-3">
@@ -192,7 +190,7 @@ function RefundRow({ refund, buyer }: { refund: OrderRefund; buyer: boolean }) {
         </StatusPill>
       </div>
       <p className="text-xs text-muted-foreground">
-        {reason ? `${reason} · ` : ""}
+        {refund.reason ? `${capital(refund.reason)} · ` : ""}
         {shortDay(refund.created_at)}
       </p>
       {refund.note ? <p className="text-xs text-muted-foreground">{refund.note}</p> : null}

@@ -38,12 +38,14 @@ export function PaymentCard({
   orderId,
   audience,
   pickup,
+  cancelled = false,
   onChanged,
 }: {
   orderId: number;
   audience: Audience;
   /** The buyer collects the order from the seller. */
   pickup: boolean;
+  cancelled?: boolean;
   onChanged?: () => void;
 }) {
   const router = useRouter();
@@ -124,7 +126,14 @@ export function PaymentCard({
           {error ? <p className="text-sm text-danger">{error}</p> : null}
           {!payment && !error ? <div className="h-24 animate-pulse rounded-xl bg-muted" /> : null}
           {payment ? (
-            <PaymentBody payment={payment} audience={audience} pickup={pickup} checking={checksLeft > 0} onChanged={changed} />
+            <PaymentBody
+              payment={payment}
+              audience={audience}
+              pickup={pickup}
+              cancelled={cancelled}
+              checking={checksLeft > 0}
+              onChanged={changed}
+            />
           ) : null}
         </CardContent>
       </Card>
@@ -136,12 +145,14 @@ function PaymentBody({
   payment: p,
   audience,
   pickup,
+  cancelled,
   checking,
   onChanged,
 }: {
   payment: OrderPayment;
   audience: Audience;
   pickup: boolean;
+  cancelled: boolean;
   checking: boolean;
   onChanged: (p: OrderPayment) => void;
 }) {
@@ -254,7 +265,15 @@ function PaymentBody({
       ) : null}
 
       {p.card && !editingType ? (
-        <CardPaymentPanel payment={p} card={p.card} audience={audience} pickup={pickup} checking={checking} onChanged={onChanged} />
+        <CardPaymentPanel
+          payment={p}
+          card={p.card}
+          audience={audience}
+          pickup={pickup}
+          cancelled={cancelled}
+          checking={checking}
+          onChanged={onChanged}
+        />
       ) : null}
 
       {audience === "buyer" && !p.card && !p.can_change_type && p.change_blocked_reason && p.payment_status === "unpaid" ? (

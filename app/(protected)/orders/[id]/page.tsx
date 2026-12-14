@@ -281,6 +281,7 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
           orderId={order.id}
           audience={isAdmin ? "admin" : "seller"}
           pickup={pickup}
+          cancelled={order.tracking_status === "CANCELLED"}
           key={`pay-${order.updated_at ?? ""}`}
         />
 

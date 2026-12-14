@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { FlaskConical } from "lucide-react";
 import type { StatusTone } from "@/components/ui/StatusPill";
 import { cn } from "@/lib/utils";
+import type { OrderRefund } from "@/types/payment";
 import type { BankAccount, PaymentMode, RegistrationStatus } from "@/types/payouts";
 
 /** Where somebody stands with their registration for payouts. */
@@ -14,6 +15,13 @@ export const REGISTRATION_PILLS: Record<RegistrationStatus, { tone: StatusTone; 
   active: { tone: "success", label: "Registered" },
   restricted: { tone: "danger", label: "Needs attention" },
   closed: { tone: "danger", label: "Closed" },
+};
+
+/** Where money is that goes back to a buyer's card. */
+export const REFUND_PILLS: Record<OrderRefund["status"], { tone: StatusTone; label: string }> = {
+  on_its_way: { tone: "transit", label: "Being sent" },
+  done: { tone: "success", label: "Sent back" },
+  failed: { tone: "danger", label: "Did not arrive" },
 };
 
 /** Shown wherever money is handled while the server works with Stripe's test keys. */
@@ -55,6 +63,12 @@ export function shortDay(value: string): string {
   const date = new Date(value.length === 10 ? `${value}T12:00:00` : value);
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
+
+/** The server's reasons start small, because they also stand inside its messages. */
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** A reason as a sentence of its own. */
+export const sentence = (text: string) => (/[.!?]$/.test(text) ? capital(text) : `${capital(text)}.`);
 
 export function bankText(bank: BankAccount): string {
   return `${bank.name} •••• ${bank.last4}`;

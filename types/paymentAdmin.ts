@@ -109,7 +109,8 @@ export interface ShareMoney {
   id: number;
   kind: "goods" | "transport" | "storage";
   label: string;
-  payee: { id: number; name: string };
+  /** `registered`: Stripe can send them money. Otherwise their share waits. */
+  payee: { id: number; name: string; registered: boolean };
   /** What the buyer paid for it, and what of that they got back. */
   paid: number;
   given_back: number;
@@ -177,6 +178,8 @@ export interface OrderMoney {
   target: "buyer" | "loss";
   /** The most that can be decided now. */
   limit: number;
+  /** Storage nobody used: the buyer gets it back with the decision, on top of what is taken. */
+  unused: number;
   /** Why nothing can be decided now. */
   blocked: string | null;
   waiting_for: "cancelled" | "dispute" | "hold" | null;

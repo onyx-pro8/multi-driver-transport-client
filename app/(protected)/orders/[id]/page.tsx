@@ -23,6 +23,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { AdminOrderPanel, DeletedOrderBanner } from "@/components/admin/AdminOrderPanel";
+import { OrderMoneyCard } from "@/components/admin/OrderMoneyCard";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 import { shortDate, slotText } from "@/components/orders/BuyerOrderCard";
@@ -96,6 +97,7 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [routesKey, setRoutesKey] = useState(0);
+  const [moneyChanges, setMoneyChanges] = useState(0);
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
 
@@ -233,6 +235,17 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
           </CardContent>
         </Card>
 
+        {isAdmin && order.card_payment ? (
+          <OrderMoneyCard
+            orderId={order.id}
+            refreshSignal={order.updated_at ?? ""}
+            onChanged={() => {
+              setMoneyChanges((n) => n + 1);
+              void reload();
+            }}
+          />
+        ) : null}
+
         {!pickup && stage !== "route" ? (
           <OrderRouteCard
             orderId={order.id}
@@ -259,7 +272,7 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
       </div>
 
       <aside className="space-y-4 xl:sticky xl:top-4 xl:self-start">
-        {isAdmin ? <AdminOrderPanel order={order} onChange={onChange} /> : null}
+        {isAdmin ? <AdminOrderPanel order={order} moneyChanges={moneyChanges} onChange={onChange} /> : null}
         <Card>
           <CardContent className="space-y-4 p-5">
             <p className="font-semibold">Buyer</p>
@@ -282,7 +295,7 @@ function ProcessOrder({ order, onChange, reload }: { order: Order; onChange: (o:
           audience={isAdmin ? "admin" : "seller"}
           pickup={pickup}
           cancelled={order.tracking_status === "CANCELLED"}
-          key={`pay-${order.updated_at ?? ""}`}
+          key={`pay-${order.updated_at ?? ""}-${moneyChanges}`}
         />
 
         {stage !== "closed" && stage !== "done" ? (

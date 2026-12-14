@@ -60,7 +60,16 @@ export function DeletedOrderBanner({ order, onChange }: { order: Order; onChange
 }
 
 /** System Admin: change or delete the order, and see what admins changed. */
-export function AdminOrderPanel({ order, onChange }: { order: Order; onChange: (o: Order) => void }) {
+export function AdminOrderPanel({
+  order,
+  moneyChanges,
+  onChange,
+}: {
+  order: Order;
+  /** Counts decisions about the money, which are in the log too. */
+  moneyChanges: number;
+  onChange: (o: Order) => void;
+}) {
   const [log, setLog] = useState<AuditEntry[] | null>(null);
   const [mode, setMode] = useState<"idle" | "edit" | "delete">("idle");
   const [busy, setBusy] = useState(false);
@@ -76,7 +85,7 @@ export function AdminOrderPanel({ order, onChange }: { order: Order; onChange: (
 
   useEffect(() => {
     void loadLog();
-  }, [loadLog, order.updated_at]);
+  }, [loadLog, order.updated_at, moneyChanges]);
 
   const closed = ["CANCELLED", "REJECTED", "DELIVERED"].includes(order.tracking_status);
   const deleted = Boolean(order.deleted_at);

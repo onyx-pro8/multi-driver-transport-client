@@ -4,6 +4,7 @@ import {
   canReceiverMarkPickReadyForPff,
   canReceiverNotifyPaymentPickedUp,
   canSenderMarkGoodsReadyForPff,
+  waitsForCard,
 } from "@/lib/trackingActions";
 import { isPffPaymentMethod } from "@/lib/paymentFlow";
 import type { TrackingStatus } from "@/types";
@@ -26,6 +27,9 @@ export type WorkflowStepId =
 export interface OrderLikeForInstructions {
   tracking_status: TrackingStatus | string;
   payment_method?: string | null;
+  /** The buyer pays by card inside MDTMS. */
+  card_payment?: boolean;
+  payment_status?: string | null;
   route_selection_status?: string | null;
   selected_route_id?: number | null;
   selected_route_label?: string | null;
@@ -368,6 +372,13 @@ function buildCurrentAndNext(
               : null,
         };
       }
+      if (waitsForCard(order)) {
+        return {
+          currentStatus: `All drivers confirmed the route for ${receiver}'s order. The package stays with ${sender} until the card payment is in.`,
+          nextStatus: `The buyer (${receiver}) should pay by card on the order page. After that the seller marks “Pick ready”.`,
+          waitingForYou: r === "receiver" ? "Waiting for you to pay by card" : null,
+        };
+      }
       return {
         currentStatus: `All drivers confirmed the route for ${receiver}'s order. The package is ready for a pickup request, but pickup has not been sent yet.`,
         nextStatus: `The seller (${sender}) should mark “Pick ready” on the Orders page when the package is available for the first driver to collect.`,
@@ -411,9 +422,11 @@ function buildCurrentAndNext(
         currentStatus: isPff
           ? `Payment or goods for ${receiver}'s order are in transit on their confirmed routes.`
           : `The package for ${receiver}'s order is in transit through the multi-driver chain.`,
-        nextStatus: canMarkDelivered(gates)
-          ? `The buyer (${receiver}) should confirm “Delivered” on the Orders page (or Tracking page) when the package arrives.`
-          : "Continue watching Tracking until the final handoff. The buyer confirms delivery after arrival.",
+        nextStatus: !canMarkDelivered(gates)
+          ? "Continue watching Tracking until the final handoff. The buyer confirms delivery after arrival."
+          : order.card_payment
+            ? `When the package arrives, the buyer (${receiver}) gives the driver the delivery code from the order page. The code closes the order.`
+            : `The buyer (${receiver}) should confirm “Delivered” on the Orders page (or Tracking page) when the package arrives.`,
         waitingForYou:
           canMarkDelivered(gates) && (r === "receiver" || role === "admin")
             ? "Waiting for you to confirm delivery"

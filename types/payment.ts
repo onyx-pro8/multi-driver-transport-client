@@ -50,6 +50,14 @@ export interface CardPayment {
   report_blocked: string | null;
 }
 
+/** What a driver must know about a delivery that is paid by card. */
+export interface DriverCard {
+  /** Why the goods stay where they are for now; null once the buyer has paid. */
+  waiting: string | null;
+  /** This driver has the goods on the last leg: the buyer's code closes the order. */
+  enter_code: boolean;
+}
+
 export type BuyerProblem = "not_received" | "missing" | "damaged" | "wrong" | "other";
 
 export interface PaymentEvent {

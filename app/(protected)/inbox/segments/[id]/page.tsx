@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Check, Clock, DollarSign, Truck, Warehouse, XCircle, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Check, Clock, CreditCard, DollarSign, Truck, Warehouse, XCircle, type LucideIcon } from "lucide-react";
 import { RoleGuard } from "@/components/auth/RoleGuard";
 import { Countdown, DraftCode, Fact, SegmentLine, clock, toLocalInput, useNow, when } from "@/components/inbox/inboxUi";
 import { DashboardShell } from "@/components/layout/DashboardShell";
+import { DeliveryCodeEntry } from "@/components/payments/DeliveryCode";
 import { shortDate, slotText } from "@/components/orders/BuyerOrderCard";
 import { DriverPitstopCard } from "@/components/pitstop/DriverPitstopCard";
 import { TemperatureBadge } from "@/components/pitstop/pitstopUi";
@@ -91,6 +92,7 @@ function SegmentDetail({ view, reload }: { view: DriverSegmentView; reload: () =
   const status = view.confirmation_status && view.is_current_selection ? STATUS[view.confirmation_status] : null;
   const pending = view.changes.filter((c) => c.status === "pending");
   const expired = view.expires_at != null && new Date(view.expires_at).getTime() <= now;
+  const confirmed = view.is_current_selection && view.confirmation_status === "accepted";
 
   async function act(kind: "accept" | "reject", action: () => Promise<unknown>, done: string) {
     setBusy(kind);
@@ -109,6 +111,13 @@ function SegmentDetail({ view, reload }: { view: DriverSegmentView; reload: () =
   return (
     <div className="grid gap-6 px-4 pb-10 sm:px-6 xl:grid-cols-[minmax(0,1fr)_380px]">
       <div className="min-w-0 space-y-6">
+        {view.card?.enter_code ? (
+          <Card className="border-primary/40">
+            <CardContent className="p-5">
+              <DeliveryCodeEntry orderId={view.order_id} onDelivered={() => void reload()} />
+            </CardContent>
+          </Card>
+        ) : null}
         <Card>
           <CardContent className="space-y-4 p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -221,6 +230,14 @@ function SegmentDetail({ view, reload }: { view: DriverSegmentView; reload: () =
         </Card>
 
         <DriverPitstopCard view={view} onChanged={reload} />
+
+        {confirmed && view.card?.waiting ? (
+          <Card>
+            <CardContent className="flex items-start gap-3 p-5 text-sm text-muted-foreground">
+              <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {view.card.waiting}
+            </CardContent>
+          </Card>
+        ) : null}
 
         {view.can_change ? (
           <>

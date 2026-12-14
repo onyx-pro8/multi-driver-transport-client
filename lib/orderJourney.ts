@@ -1,3 +1,4 @@
+import { waitsForCard } from "@/lib/trackingActions";
 import type { Order } from "@/types";
 
 /**
@@ -148,9 +149,16 @@ export function cancelBlockedReason(
   return null;
 }
 
+/** What the buyer is asked before they close an order. That cannot be taken back, and with a card it releases the payment. */
+export function receivedQuestion(order: Pick<Order, "card_payment">): string {
+  return order.card_payment
+    ? "Do you have your goods? Your payment is then passed on to the people who earned it."
+    : "Do you have your goods? This closes the order.";
+}
+
 /** Why the seller keeps the goods of an order paid by card for now; null when they can go. */
 export function cardWaitReason(order: Pick<Order, "card_payment" | "payment_status">): string | null {
-  if (!order.card_payment || order.payment_status === "paid") return null;
+  if (!waitsForCard(order)) return null;
   return order.payment_status === "refunded"
     ? "The payment went back to the buyer, so the goods stay with you."
     : "The buyer has been asked to pay by card. Keep the goods until then: MDTMS tells you when the payment is in.";

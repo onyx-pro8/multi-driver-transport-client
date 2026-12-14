@@ -7,13 +7,21 @@ export function isRouteConfirmed(
   return routeSelectionStatus === "confirmed";
 }
 
+/** An order paid by card inside MDTMS that the buyer has not paid yet: the goods stay where they are. */
+export function waitsForCard(order: { card_payment?: boolean; payment_status?: string | null }): boolean {
+  return Boolean(order.card_payment) && order.payment_status !== "paid";
+}
+
 export function canMarkPickReady(order: {
   route_selection_status?: string | null;
   pickup_ready_at?: string | null;
   tracking_status?: string;
   payment_method?: string;
+  card_payment?: boolean;
+  payment_status?: string | null;
 }): boolean {
   if (isPffPaymentMethod(order.payment_method)) return false;
+  if (waitsForCard(order)) return false;
   return (
     order.tracking_status !== "AWAITING_CONNECT" &&
     isRouteConfirmed(order.route_selection_status) &&
@@ -105,6 +113,7 @@ function pickupGateOpen(item: TransporterConfirmationItem): boolean {
 /** First segment of each leg — payment leg picks up at receiver, goods leg at sender. */
 export function canSegmentMarkPickedUp(item: TransporterConfirmationItem): boolean {
   if (!isRouteConfirmed(item.route_selection_status)) return false;
+  if (item.card?.waiting) return false;
   if (!pickupGateOpen(item)) return false;
   if (item.status !== "accepted") return false;
   if (!isPhaseFirstSegment(item)) return false;
@@ -113,6 +122,7 @@ export function canSegmentMarkPickedUp(item: TransporterConfirmationItem): boole
 
 export function canSegmentMarkInTransit(item: TransporterConfirmationItem): boolean {
   if (!isRouteConfirmed(item.route_selection_status)) return false;
+  if (item.card?.waiting) return false;
   if (!pickupGateOpen(item)) return false;
   if (item.status !== "accepted") return false;
   if (isPhaseFirstSegment(item)) return false;
@@ -130,6 +140,7 @@ export function canSegmentMarkInTransit(item: TransporterConfirmationItem): bool
 /** Why a transporter segment has no pickup / transit action yet. */
 export function segmentActionBlockedReason(item: TransporterConfirmationItem): string | null {
   if (item.status !== "accepted" || item.route_selection_status !== "confirmed") return null;
+  if (item.card?.waiting) return item.card.waiting;
   if (canSegmentMarkPickedUp(item) || canSegmentMarkInTransit(item)) return null;
 
   if (item.leg_phase === "goods" && isPhaseFirstSegment(item) && item.leg_status === "not_started") {

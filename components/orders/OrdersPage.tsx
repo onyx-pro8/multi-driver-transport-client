@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock,
+  CreditCard,
   Package,
   Plus,
   Route,
@@ -33,6 +34,7 @@ import {
   canReceiverNotifyPaymentPickedUp,
   canSenderMarkGoodsReadyForPff,
 } from "@/lib/trackingActions";
+import { receivedQuestion } from "@/lib/orderJourney";
 import { cn } from "@/lib/utils";
 import {
   ORDER_WORKFLOW_FILTERS,
@@ -222,6 +224,7 @@ export function OrdersPage() {
   }
 
   async function handleTrackingAction(order: Order, status: TrackingStatus) {
+    if (status === "DELIVERED" && order.card_payment && !window.confirm(receivedQuestion(order))) return;
     setUpdating(order.id);
     try {
       await updateOrderTrackingStatus(order.id, status);
@@ -522,6 +525,11 @@ export function OrdersPage() {
                                 }
                               >
                                 {updating === order.id ? "Updating…" : "Pick ready"}
+                              </Button>
+                            )}
+                            {order.card_due && order.receiver_user_id === user?.id && (
+                              <Button size="sm" onClick={() => router.push(`/purchases/${order.id}`)}>
+                                <CreditCard className="h-3.5 w-3.5" /> Pay now
                               </Button>
                             )}
                             {isReceiver && canReceiverMarkPickReadyForPff(order) && (

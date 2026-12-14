@@ -43,6 +43,7 @@ import { RouteStatusBadge } from "@/components/orders/RouteStatusBadge";
 import { OrderProgressBar } from "@/components/orders/SegmentTimeline";
 import { ScheduleInactiveNotice } from "@/components/orders/ScheduleInactiveNotice";
 import { RejectSegmentDialog } from "@/components/orders/RejectSegmentDialog";
+import { DeliveryCodeEntry } from "@/components/payments/DeliveryCode";
 import { OrderDetailModal } from "@/components/orders/OrderDetailModal";
 import { ProductCover } from "@/components/products/productUi";
 import { StatusPill, trackingStatusPill, type StatusTone } from "@/components/ui/StatusPill";
@@ -543,7 +544,9 @@ export function ConfirmationPanel({ items, onUpdated, onPatchItem, onMessage }: 
                 {selectedGroup.actionable &&
                 trackingItem.route_selection_status === "confirmed" &&
                 !trackingItem.pickup_ready_at
-                  ? " · Waiting for the seller to mark the pickup ready"
+                  ? trackingItem.card?.waiting
+                    ? " · Waiting for the buyer's card payment"
+                    : " · Waiting for the seller to mark the pickup ready"
                   : ""}
               </p>
             </div>
@@ -608,6 +611,7 @@ export function ConfirmationPanel({ items, onUpdated, onPatchItem, onMessage }: 
                   onAccept={handleAccept}
                   onSegmentLegAction={handleSegmentLegAction}
                   onOpenReject={setRejectingId}
+                  onDelivered={() => void onUpdated?.()}
                 />
               ))}
           </div>
@@ -814,6 +818,8 @@ interface SegmentCardProps {
   onAccept: (segmentId: number) => void;
   onSegmentLegAction: (segmentId: number, legStatus: "picked_up" | "in_transit") => void;
   onOpenReject: (segmentId: number) => void;
+  /** The buyer's code closed the order. */
+  onDelivered: () => void;
 }
 
 function SegmentCard({
@@ -824,6 +830,7 @@ function SegmentCard({
   onAccept,
   onSegmentLegAction,
   onOpenReject,
+  onDelivered,
 }: SegmentCardProps) {
   const [showMap, setShowMap] = useState(false);
   const showPickedUp = !readOnly && canSegmentMarkPickedUp(item);
@@ -978,6 +985,12 @@ function SegmentCard({
             ) : null}
           </div>
         )}
+
+        {!readOnly && item.card?.enter_code ? (
+          <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
+            <DeliveryCodeEntry orderId={item.order_id} onDelivered={onDelivered} />
+          </div>
+        ) : null}
 
         {item.status !== "pending" && item.rejection_reason ? (
           <p className="text-xs text-danger">Rejection reason: {item.rejection_reason}</p>

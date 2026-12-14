@@ -1161,6 +1161,8 @@ export interface TransporterConfirmationItem {
   goods_ready_at?: string | null;
   payment_method?: string;
   payment_packages?: PaymentPackageEntry[];
+  /** Null when the buyer does not pay by card inside MDTMS. */
+  card?: import("./payment").DriverCard | null;
   route_segment_count: number;
   previous_leg_status: SegmentLegStatus | null;
   final_cost: number | null;

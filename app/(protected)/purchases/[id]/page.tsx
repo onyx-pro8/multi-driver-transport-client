@@ -20,7 +20,7 @@ import { StatusPill, trackingStatusPill } from "@/components/ui/StatusPill";
 import { getOrderById, updateOrderTrackingStatus } from "@/lib/api";
 import { cancelOrder, markOrderCollected } from "@/lib/mdtmsApi";
 import { money, quantityLabel } from "@/lib/mdtmsLabels";
-import { cancelBlockedReason, cardWaitReason, isOpenOrder, orderJourney } from "@/lib/orderJourney";
+import { cancelBlockedReason, cardWaitReason, isOpenOrder, orderJourney, receivedQuestion } from "@/lib/orderJourney";
 import { showToast } from "@/lib/toast";
 import { canMarkDelivered } from "@/lib/trackingActions";
 import { cn } from "@/lib/utils";
@@ -84,16 +84,8 @@ function PurchaseDetail({ order, onChange, reload }: { order: Order; onChange: (
     }
   }
 
-  /** Closing an order cannot be taken back, and with a card it releases the payment. */
-  const haveGoods = () =>
-    window.confirm(
-      order.card_payment
-        ? "Do you have your goods? Your payment is then passed on to the people who earned it."
-        : "Do you have your goods? This closes the order.",
-    );
-
   async function received() {
-    if (!haveGoods()) return;
+    if (!window.confirm(receivedQuestion(order))) return;
     setBusy("collect");
     try {
       await updateOrderTrackingStatus(order.id, "DELIVERED");
@@ -107,7 +99,7 @@ function PurchaseDetail({ order, onChange, reload }: { order: Order; onChange: (
   }
 
   async function collected() {
-    if (order.card_payment && !haveGoods()) return;
+    if (order.card_payment && !window.confirm(receivedQuestion(order))) return;
     setBusy("collect");
     try {
       onChange(await markOrderCollected(order.id));

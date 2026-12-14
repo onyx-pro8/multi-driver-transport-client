@@ -155,6 +155,8 @@ export interface DriverSegmentView {
   pitstop_options: PitstopOption[];
   /** not_started, picked_up or in_transit once the route is confirmed. */
   leg_status: "not_started" | "picked_up" | "in_transit" | null;
+  /** Null when the buyer does not pay by card inside MDTMS. */
+  card?: import("./payment").DriverCard | null;
   /** The Pit-Stop booked where this driver hands over (giving) or collects (taking). */
   handover_bookings: { giving: DriverHandoverBooking | null; taking: DriverHandoverBooking | null };
   legs: {

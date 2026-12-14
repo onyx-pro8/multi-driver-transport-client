@@ -20,7 +20,7 @@ import { StatusPill, trackingStatusPill } from "@/components/ui/StatusPill";
 import { getOrderById, updateOrderTrackingStatus } from "@/lib/api";
 import { cancelOrder, markOrderCollected } from "@/lib/mdtmsApi";
 import { money, quantityLabel } from "@/lib/mdtmsLabels";
-import { cancelBlockedReason, cardWaitReason, isOpenOrder, orderJourney, receivedQuestion } from "@/lib/orderJourney";
+import { cancelBlockedReason, cardWaitReason, isOpenOrder, orderJourney, RECEIVED_QUESTION } from "@/lib/orderJourney";
 import { showToast } from "@/lib/toast";
 import { canMarkDelivered } from "@/lib/trackingActions";
 import { cn } from "@/lib/utils";
@@ -85,7 +85,7 @@ function PurchaseDetail({ order, onChange, reload }: { order: Order; onChange: (
   }
 
   async function received() {
-    if (!window.confirm(receivedQuestion(order))) return;
+    if (!window.confirm(RECEIVED_QUESTION)) return;
     setBusy("collect");
     try {
       await updateOrderTrackingStatus(order.id, "DELIVERED");
@@ -99,7 +99,7 @@ function PurchaseDetail({ order, onChange, reload }: { order: Order; onChange: (
   }
 
   async function collected() {
-    if (order.card_payment && !window.confirm(receivedQuestion(order))) return;
+    if (order.card_payment && !window.confirm(RECEIVED_QUESTION)) return;
     setBusy("collect");
     try {
       onChange(await markOrderCollected(order.id));
@@ -196,7 +196,7 @@ function PurchaseDetail({ order, onChange, reload }: { order: Order; onChange: (
                   <Check className="h-4 w-4" /> {busy === "collect" ? "Saving…" : "I collected it"}
                 </Button>
               ) : null}
-              {!pickup && canMarkDelivered(order) ? (
+              {order.card_payment && !pickup && canMarkDelivered(order) ? (
                 <Button onClick={() => void received()} disabled={busy !== null}>
                   <Check className="h-4 w-4" /> {busy === "collect" ? "Saving…" : "I have received it"}
                 </Button>

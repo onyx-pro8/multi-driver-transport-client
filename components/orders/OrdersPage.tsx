@@ -34,7 +34,7 @@ import {
   canReceiverNotifyPaymentPickedUp,
   canSenderMarkGoodsReadyForPff,
 } from "@/lib/trackingActions";
-import { receivedQuestion } from "@/lib/orderJourney";
+import { RECEIVED_QUESTION } from "@/lib/orderJourney";
 import { cn } from "@/lib/utils";
 import {
   ORDER_WORKFLOW_FILTERS,
@@ -224,7 +224,7 @@ export function OrdersPage() {
   }
 
   async function handleTrackingAction(order: Order, status: TrackingStatus) {
-    if (status === "DELIVERED" && order.card_payment && !window.confirm(receivedQuestion(order))) return;
+    if (status === "DELIVERED" && order.card_payment && !window.confirm(RECEIVED_QUESTION)) return;
     setUpdating(order.id);
     try {
       await updateOrderTrackingStatus(order.id, status);

@@ -151,12 +151,8 @@ export function cancelBlockedReason(
   return null;
 }
 
-/** What the buyer is asked before they close an order. That cannot be taken back, and with a card it releases the payment. */
-export function receivedQuestion(order: Pick<Order, "card_payment">): string {
-  return order.card_payment
-    ? "Do you have your goods? Your payment is then passed on to the people who earned it."
-    : "Do you have your goods? This closes the order.";
-}
+/** Asked before the buyer closes an order paid by card: that releases the payment and cannot be taken back. */
+export const RECEIVED_QUESTION = "Do you have your goods? Your payment is then passed on to the people who earned it.";
 
 /** Why the seller keeps the goods of an order paid by card for now; null when they can go. */
 export function cardWaitReason(order: Pick<Order, "card_payment" | "payment_status">): string | null {

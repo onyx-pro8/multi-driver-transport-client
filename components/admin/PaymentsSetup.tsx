@@ -308,8 +308,8 @@ function ConnectionCard({ connection, checking, onCheck }: { connection: StripeC
 function WebhookHelp({ events }: { events: StripeConnection["webhook_events"] }) {
   const address = `${API_BASE}/api/stripe/webhook`;
   const endpoints = [
-    { title: "Events on your account", setting: "STRIPE_WEBHOOK_SECRET", names: events.account },
-    { title: "Events on connected accounts", setting: "STRIPE_CONNECT_WEBHOOK_SECRET", names: events.connect },
+    { title: "Events from “Your account”", setting: "STRIPE_WEBHOOK_SECRET", names: events.account },
+    { title: "Events from “Connected accounts”", setting: "STRIPE_CONNECT_WEBHOOK_SECRET", names: events.connect },
   ];
 
   async function copy() {
@@ -326,8 +326,9 @@ function WebhookHelp({ events }: { events: StripeConnection["webhook_events"] })
       <summary className="cursor-pointer px-4 py-3 text-sm font-medium">What to fill in under Webhooks on Stripe</summary>
       <div className="space-y-4 border-t border-border p-4 text-sm">
         <p className="text-muted-foreground">
-          Stripe tells MDTMS when somebody pays, registers or is paid out. Add two webhook endpoints on Stripe, both with this address. Each one
-          gives you a secret for the server&apos;s .env.
+          Stripe tells MDTMS when somebody pays, registers or is paid out. On Stripe&apos;s Webhooks page, create two event destinations of the
+          type “Webhook endpoint”, both with this address. Each one gives you a secret for the server&apos;s .env. Both payload formats work; in the
+          Thin one, the names of the events start with “v1.”.
         </p>
         <div className="flex items-center gap-2">
           <code className="min-w-0 flex-1 break-all rounded-lg bg-muted px-3 py-2 font-mono text-xs">{address}</code>

@@ -41,7 +41,7 @@ const ROLES: {
     title: "Sell fresh food further than you can drive",
     text: "List what you grow, rear or cook. MDTMS finds drivers whose zones connect your door to the buyer's.",
     does: [
-      "List products with photos, price, stock and harvest date",
+      "List products with photos, price, stock and prep date",
       "Set each package's size, weight and temperature",
       "Accept orders and pack them for the first driver",
     ],

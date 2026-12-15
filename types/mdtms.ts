@@ -161,6 +161,8 @@ export interface ProductInput {
   min_qty?: number;
   harvest_date?: string | null;
   harvest_slot?: TimeSlot;
+  /** The time slots the seller offers; the buyer picks one of them. */
+  time_slots?: TimeSlot[];
   pickup_address?: string;
   pickup_lat?: number | null;
   pickup_lng?: number | null;
@@ -219,6 +221,7 @@ export interface ProductPreview {
   seller_name: string;
   harvest_date: string | null;
   harvest_slot: TimeSlot;
+  time_slots: TimeSlot[];
   images: ProductImage[];
   image_url: string | null;
   available: boolean;

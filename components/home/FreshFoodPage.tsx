@@ -88,7 +88,7 @@ export function FreshFoodPage() {
         <SectionHeading
           eyebrow="What sellers list"
           title="Five kinds of fresh food"
-          text="Every listing shows photos, the price, the stock left and the harvest date."
+          text="Every listing shows photos, the price, the stock left and the prep date."
           align="left"
           action={<MoreLink href="/register?role=sender">Start selling</MoreLink>}
         />
@@ -142,7 +142,7 @@ export function FreshFoodPage() {
             items={[
               "The package size and weight per unit, matched to each driver's limits",
               "Where to pick it up, or let the buyer collect it",
-              "The harvest date, so buyers know how fresh it is",
+              "The prep date, so buyers know how fresh it is",
               "The payments you accept: Pay to Forwarder, cash on delivery, cash or online",
             ]}
           />

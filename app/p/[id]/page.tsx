@@ -43,12 +43,13 @@ import {
   PAYMENT_TYPE_LABELS,
   PRODUCT_TEMPERATURE_LABELS,
   TIME_SLOTS,
-  TIME_SLOT_LABELS,
   UNIT_LABELS,
   money,
   priceLabel,
   quantityLabel,
+  buyerSlots,
   slotLabel,
+  slotsSummary,
 } from "@/lib/mdtmsLabels";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -238,8 +239,10 @@ function ProductFacts({ preview }: { preview: ProductPreview }) {
       <div className="flex flex-wrap gap-3 text-sm">
         <span className="inline-flex items-center gap-1.5 rounded-xl bg-muted px-3 py-1.5">
           <CalendarDays className="h-4 w-4 text-primary" />
-          Harvest {longDate(preview.harvest_date)}
-          {preview.harvest_slot !== "anytime" ? ` · ${TIME_SLOT_LABELS[preview.harvest_slot]}` : ""}
+          Prep date {longDate(preview.harvest_date)}
+          {(preview.time_slots ?? [preview.harvest_slot]).includes("anytime")
+            ? ""
+            : ` · ${slotsSummary(preview.time_slots ?? [preview.harvest_slot])}`}
         </span>
       </div>
       {preview.description ? (
@@ -297,7 +300,9 @@ function OrderForm({ product }: { product: Product }) {
   const [payment, setPayment] = useState<PaymentType | null>(null);
   const firstDay = product.harvest_date && product.harvest_date > today() ? product.harvest_date : today();
   const [date, setDate] = useState(firstDay);
-  const [slot, setSlot] = useState<TimeSlot>("anytime");
+  // The buyer picks one of the seller's time slots.
+  const slots = buyerSlots(product.time_slots ?? [product.harvest_slot]);
+  const [slot, setSlot] = useState<TimeSlot>(slots.includes("anytime") ? "anytime" : slots[0]);
   const [address, setAddress] = useState(user?.address ?? "");
   const [lat, setLat] = useState<number | null>(user?.lat ?? null);
   const [lng, setLng] = useState<number | null>(user?.lng ?? null);
@@ -496,8 +501,11 @@ function OrderForm({ product }: { product: Product }) {
           </div>
           <div className="space-y-2">
             <Label>Time slot</Label>
+            {slots.length < TIME_SLOTS.length ? (
+              <p className="text-xs text-muted-foreground">The seller offers these times.</p>
+            ) : null}
             <div className="grid grid-cols-2 gap-2">
-              {TIME_SLOTS.map((s) => (
+              {slots.map((s) => (
                 <ChoiceChip key={s} active={slot === s} onClick={() => setSlot(s)}>
                   {slotLabel(s, settings)}
                 </ChoiceChip>

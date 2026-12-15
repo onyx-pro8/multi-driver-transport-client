@@ -80,6 +80,20 @@ export function slotLabel(slot: TimeSlot, settings?: MdtmsSettings | null): stri
   return `${TIME_SLOT_LABELS[slot]} (${clock12(hours.start)}–${clock12(hours.end)})`;
 }
 
+const CLOCK_SLOTS: TimeSlot[] = ["morning", "noon", "evening"];
+
+/** A seller's time slots: "anytime" alone covers the whole day, otherwise the clock slots in day order. */
+export function offerSlots(slots: readonly TimeSlot[]): TimeSlot[] {
+  if (slots.length === 0 || slots.includes("anytime")) return ["anytime"];
+  return CLOCK_SLOTS.filter((slot) => slots.includes(slot));
+}
+
+/** The slots a buyer may choose from: the seller's, or all four when the seller offers the whole day. */
+export function buyerSlots(offered: readonly TimeSlot[]): TimeSlot[] {
+  const slots = offerSlots(offered);
+  return slots.includes("anytime") || slots.length === CLOCK_SLOTS.length ? [...TIME_SLOTS] : slots;
+}
+
 export function slotsSummary(slots: TimeSlot[]): string {
   if (slots.length === 0) return "No time slots";
   return slots.map((slot) => TIME_SLOT_LABELS[slot]).join(", ");
@@ -169,7 +183,7 @@ export const PRODUCT_FIELD_LABELS: Record<string, string> = {
   description: "Description",
   price: "Price",
   stock_qty: "Quantity in stock",
-  harvest_date: "Harvest date",
+  harvest_date: "Prep date",
   pickup_location: "Pickup location",
   delivery_options: "Delivery option",
   payment_methods: "Accepted payment",

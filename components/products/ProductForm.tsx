@@ -52,6 +52,7 @@ import {
   TEMPERATURES,
   TIME_SLOTS,
   UNIT_LABELS,
+  offerSlots,
   slotLabel,
 } from "@/lib/mdtmsLabels";
 import { showToast } from "@/lib/toast";
@@ -86,7 +87,7 @@ interface FormState {
   stock_qty: string;
   min_qty: string;
   harvest_date: string;
-  harvest_slot: TimeSlot;
+  time_slots: TimeSlot[];
   pickup_address: string;
   pickup_lat: number | null;
   pickup_lng: number | null;
@@ -113,7 +114,7 @@ function fromProduct(p: Product | null, fallback: { address: string; lat: number
     stock_qty: p ? String(p.stock_qty) : "",
     min_qty: p ? String(p.min_qty) : "1",
     harvest_date: p?.harvest_date ?? new Date().toISOString().slice(0, 10),
-    harvest_slot: p?.harvest_slot ?? "morning",
+    time_slots: p ? offerSlots(p.time_slots ?? [p.harvest_slot]) : ["anytime"],
     pickup_address: p?.pickup_address ?? fallback.address,
     pickup_lat: p?.pickup_lat ?? fallback.lat,
     pickup_lng: p?.pickup_lng ?? fallback.lng,
@@ -144,7 +145,7 @@ function toInput(form: FormState): ProductInput {
     stock_qty: Math.max(0, Number(form.stock_qty) || 0),
     min_qty: positiveOrNull(form.min_qty) ?? 1,
     harvest_date: form.harvest_date || null,
-    harvest_slot: form.harvest_slot,
+    time_slots: form.time_slots,
     pickup_address: form.pickup_address,
     pickup_lat: form.pickup_lat,
     pickup_lng: form.pickup_lng,
@@ -233,6 +234,16 @@ export function ProductForm({ product, onChanged }: { product: Product | null; o
           ? current.payment_methods.filter((p) => !DRIVER_PAYMENT_TYPES.includes(p))
           : current.payment_methods;
       return { ...current, delivery_options: delivery, payment_methods: payments };
+    });
+  }
+
+  /** "Anytime" stands alone; the last slot cannot be taken away, so there is always one. */
+  function toggleSlot(slot: TimeSlot) {
+    setForm((current) => {
+      if (slot === "anytime") return { ...current, time_slots: ["anytime"] };
+      const clock = current.time_slots.filter((s) => s !== "anytime");
+      const next = clock.includes(slot) ? clock.filter((s) => s !== slot) : [...clock, slot];
+      return next.length === 0 ? current : { ...current, time_slots: offerSlots(next) };
     });
   }
 
@@ -549,12 +560,12 @@ export function ProductForm({ product, onChanged }: { product: Product | null; o
 
         <Card>
           <CardHeader>
-            <CardTitle>Harvest</CardTitle>
-            <p className="text-sm text-muted-foreground">When the item is picked or made ready.</p>
+            <CardTitle>Preparation</CardTitle>
+            <p className="text-sm text-muted-foreground">When the item is prepared or made ready.</p>
           </CardHeader>
           <CardContent className="space-y-4 p-5">
             <div className="max-w-[220px] space-y-2">
-              <Label htmlFor="product-harvest">Harvest date</Label>
+              <Label htmlFor="product-harvest">Prep date</Label>
               <Input
                 id="product-harvest"
                 type="date"
@@ -563,10 +574,13 @@ export function ProductForm({ product, onChanged }: { product: Product | null; o
               />
             </div>
             <div className="space-y-2">
-              <Label>Time slot</Label>
+              <Label>Time slots</Label>
+              <p className="text-xs text-muted-foreground">
+                Choose every time that suits you. The buyer picks one of them. Anytime means the whole day.
+              </p>
               <div className="flex flex-wrap gap-2">
                 {TIME_SLOTS.map((slot) => (
-                  <ChoiceChip key={slot} active={form.harvest_slot === slot} onClick={() => set("harvest_slot", slot)}>
+                  <ChoiceChip key={slot} active={form.time_slots.includes(slot)} onClick={() => toggleSlot(slot)}>
                     {slotLabel(slot, settings)}
                   </ChoiceChip>
                 ))}

@@ -168,10 +168,17 @@ export interface ProductInput {
   pickup_lng?: number | null;
   delivery_options?: DeliveryOption[];
   payment_methods?: PaymentType[];
+  /** Size of one unit, from listings made before the shipping box. */
   unit_length_in?: number | null;
   unit_width_in?: number | null;
   unit_height_in?: number | null;
+  /** Weight of one unit in lb. Not asked for lb and kg, which weigh what they say. */
   unit_weight_lbs?: number | null;
+  /** The box the seller ships in, in inches, and how many of the unit one box holds. */
+  box_length_in?: number | null;
+  box_width_in?: number | null;
+  box_height_in?: number | null;
+  box_capacity?: number | null;
 }
 
 /** What a buyer can choose right now. */

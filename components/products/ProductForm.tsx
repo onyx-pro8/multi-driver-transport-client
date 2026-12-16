@@ -52,9 +52,12 @@ import {
   TEMPERATURES,
   TIME_SLOTS,
   UNIT_LABELS,
+  isWeightUnit,
   offerSlots,
+  quantityLabel,
   slotLabel,
 } from "@/lib/mdtmsLabels";
+import { MAX_PACKAGES } from "@/lib/pricing";
 import { showToast } from "@/lib/toast";
 import { formatDate } from "@/lib/utils";
 import type {
@@ -93,11 +96,18 @@ interface FormState {
   pickup_lng: number | null;
   delivery_options: DeliveryOption[];
   payment_methods: PaymentType[];
-  unit_length_in: string;
-  unit_width_in: string;
-  unit_height_in: string;
+  box_length_in: string;
+  box_width_in: string;
+  box_height_in: string;
+  box_capacity: string;
   unit_weight_lbs: string;
 }
+
+/** The shipping box fields, as typed into the form. */
+type BoxField = "box_length_in" | "box_width_in" | "box_height_in" | "box_capacity" | "unit_weight_lbs";
+
+/** Counted units, as the label of how many one box holds: "Meals it holds". */
+const COUNTED: Partial<Record<ProductUnit, string>> = { each: "Items", box: "Boxes", meal: "Meals" };
 
 function text(value: number | null | undefined): string {
   return value == null ? "" : String(value);
@@ -120,9 +130,10 @@ function fromProduct(p: Product | null, fallback: { address: string; lat: number
     pickup_lng: p?.pickup_lng ?? fallback.lng,
     delivery_options: p?.delivery_options ?? ["mdtms"],
     payment_methods: p?.payment_methods ?? ["cod"],
-    unit_length_in: text(p?.unit_length_in),
-    unit_width_in: text(p?.unit_width_in),
-    unit_height_in: text(p?.unit_height_in),
+    box_length_in: text(p?.box_length_in),
+    box_width_in: text(p?.box_width_in),
+    box_height_in: text(p?.box_height_in),
+    box_capacity: text(p?.box_capacity),
     unit_weight_lbs: text(p?.unit_weight_lbs),
   };
 }
@@ -151,10 +162,11 @@ function toInput(form: FormState): ProductInput {
     pickup_lng: form.pickup_lng,
     delivery_options: form.delivery_options,
     payment_methods: form.payment_methods,
-    unit_length_in: positiveOrNull(form.unit_length_in),
-    unit_width_in: positiveOrNull(form.unit_width_in),
-    unit_height_in: positiveOrNull(form.unit_height_in),
-    unit_weight_lbs: positiveOrNull(form.unit_weight_lbs),
+    box_length_in: positiveOrNull(form.box_length_in),
+    box_width_in: positiveOrNull(form.box_width_in),
+    box_height_in: positiveOrNull(form.box_height_in),
+    box_capacity: positiveOrNull(form.box_capacity),
+    unit_weight_lbs: isWeightUnit(form.unit) ? null : positiveOrNull(form.unit_weight_lbs),
   };
 }
 
@@ -174,8 +186,9 @@ function missingFields(form: FormState, photoCount: number, isNew: boolean): str
   if (form.delivery_options.length === 0) missing.push("delivery_options");
   if (form.payment_methods.length === 0) missing.push("payment_methods");
   if (form.delivery_options.includes("mdtms")) {
-    if (!(input.unit_length_in && input.unit_width_in && input.unit_height_in)) missing.push("unit_size");
-    if (!input.unit_weight_lbs) missing.push("unit_weight_lbs");
+    if (!(input.box_length_in && input.box_width_in && input.box_height_in)) missing.push("box_size");
+    if (!input.box_capacity) missing.push("box_capacity");
+    if (!isWeightUnit(form.unit) && !input.unit_weight_lbs) missing.push("unit_weight_lbs");
   }
   return missing;
 }
@@ -217,6 +230,18 @@ export function ProductForm({ product, onChanged }: { product: Product | null; o
       ? "Paid online outside MDTMS. Register for payouts to take cards in MDTMS."
       : PAYMENT_TYPE_HINTS.online;
   const pickupOnly = form.delivery_options.length > 0 && !form.delivery_options.includes("mdtms");
+  // The shipping box: lb and kg weigh what they say, so only counted units ask for a weight.
+  const unitName = UNIT_LABELS[form.unit];
+  const boxCapacity = positiveOrNull(form.box_capacity);
+  const boxFields: [BoxField, string][] = [
+    ["box_length_in", "Length (in)"],
+    ["box_width_in", "Width (in)"],
+    ["box_height_in", "Height (in)"],
+    ["box_capacity", isWeightUnit(form.unit) ? `Holds up to (${unitName})` : `${COUNTED[form.unit] ?? "Units"} it holds`],
+  ];
+  if (!isWeightUnit(form.unit)) {
+    boxFields.push(["unit_weight_lbs", `Weight of one ${form.unit === "each" ? "item" : unitName} (lb)`]);
+  }
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -650,19 +675,16 @@ export function ProductForm({ product, onChanged }: { product: Product | null; o
             </div>
             {form.delivery_options.includes("mdtms") ? (
               <div className="space-y-2">
-                <Label>Package for one {UNIT_LABELS[form.unit]}</Label>
+                <Label>Shipping box</Label>
                 <p className="text-xs text-muted-foreground">
-                  Drivers are matched by size and weight. An order of 3 uses three of these.
+                  The smallest box or container you ship in, and how much it holds. An order goes out in as many of
+                  these as it fills, and drivers are matched to each box by its size and weight.
+                  {boxCapacity
+                    ? ` One delivery takes up to ${MAX_PACKAGES} boxes: ${quantityLabel(MAX_PACKAGES * boxCapacity, form.unit)}.`
+                    : ""}
                 </p>
-                <div className="grid gap-3 sm:grid-cols-4">
-                  {(
-                    [
-                      ["unit_length_in", "Length (in)"],
-                      ["unit_width_in", "Width (in)"],
-                      ["unit_height_in", "Height (in)"],
-                      ["unit_weight_lbs", "Weight (lb)"],
-                    ] as const
-                  ).map(([key, label]) => (
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {boxFields.map(([key, label]) => (
                     <div key={key} className="space-y-1">
                       <Label htmlFor={`product-${key}`} className="text-xs text-muted-foreground">
                         {label}
@@ -727,7 +749,8 @@ export function ProductForm({ product, onChanged }: { product: Product | null; o
             <ul className="space-y-2 text-sm">
               {Object.keys(PRODUCT_FIELD_LABELS)
                 .filter((field) => field !== "stock_qty" || isDraft)
-                .filter((field) => form.delivery_options.includes("mdtms") || !field.startsWith("unit_"))
+                .filter((field) => form.delivery_options.includes("mdtms") || !/^(unit|box)_/.test(field))
+                .filter((field) => field !== "unit_weight_lbs" || !isWeightUnit(form.unit))
                 .map((field) => {
                   const done = !missing.includes(field);
                   return (

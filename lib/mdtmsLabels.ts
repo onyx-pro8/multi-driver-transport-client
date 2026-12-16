@@ -143,6 +143,11 @@ export const UNIT_LABELS: Record<ProductUnit, string> = {
   meal: "meal",
 };
 
+/** lb and kg are weights: one of them weighs what it says, so the seller is not asked for it. */
+export function isWeightUnit(unit: ProductUnit): boolean {
+  return unit === "lb" || unit === "kg";
+}
+
 /** Units that take a plural form ("2 boxes"); weights and "each" stay as they are. */
 const UNIT_PLURALS: Partial<Record<ProductUnit, string>> = { box: "boxes", meal: "meals" };
 
@@ -187,7 +192,8 @@ export const PRODUCT_FIELD_LABELS: Record<string, string> = {
   pickup_location: "Pickup location",
   delivery_options: "Delivery option",
   payment_methods: "Accepted payment",
-  unit_size: "Package size per unit",
+  box_size: "Shipping box size",
+  box_capacity: "How much one box holds",
   unit_weight_lbs: "Weight per unit",
 };
 

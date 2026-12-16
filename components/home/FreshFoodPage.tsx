@@ -140,7 +140,7 @@ export function FreshFoodPage() {
           <CheckList
             className="mt-6"
             items={[
-              "The package size and weight per unit, matched to each driver's limits",
+              "The box you ship in and how much it holds, matched to each driver's limits",
               "Where to pick it up, or let the buyer collect it",
               "The prep date, so buyers know how fresh it is",
               "The payments you accept: Pay to Forwarder, cash on delivery, cash or online",

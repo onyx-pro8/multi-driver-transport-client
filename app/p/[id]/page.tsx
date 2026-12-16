@@ -51,6 +51,7 @@ import {
   slotLabel,
   slotsSummary,
 } from "@/lib/mdtmsLabels";
+import { MAX_PACKAGES } from "@/lib/pricing";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/types";
@@ -326,13 +327,20 @@ function OrderForm({ product }: { product: Product }) {
   }, [payment, payments]);
 
   const total = Math.round((product.price ?? 0) * qty * 100) / 100;
-  const qtyOk = qty >= product.min_qty && qty <= product.stock_qty;
+  // One delivery takes at most MAX_PACKAGES of the seller's shipping boxes.
+  const boxHolds =
+    product.box_length_in && product.box_width_in && product.box_height_in ? product.box_capacity : null;
+  const deliveryMost = boxHolds ? Math.round(MAX_PACKAGES * boxHolds * 1000) / 1000 : null;
+  const deliveryCaps = shipment === "mdtms" && deliveryMost != null && deliveryMost < product.stock_qty;
+  const most = deliveryCaps ? deliveryMost : product.stock_qty;
+  const overDelivery = deliveryCaps && qty > deliveryMost;
+  const qtyOk = qty >= product.min_qty && qty <= most;
   const placeOk = shipment === "pickup" || (lat != null && lng != null && address.trim() !== "");
   const ready = qtyOk && placeOk && payment != null && Boolean(date);
 
   function changeQty(next: number) {
     const rounded = Math.round(next * 1000) / 1000;
-    setQty(Math.min(product.stock_qty, Math.max(product.min_qty, rounded)));
+    setQty(Math.min(most, Math.max(product.min_qty, rounded)));
   }
 
   async function send() {
@@ -402,7 +410,7 @@ function OrderForm({ product }: { product: Product }) {
             <Input
               type="number"
               min={product.min_qty}
-              max={product.stock_qty}
+              max={most}
               step={step}
               value={qty}
               onChange={(e) => setQty(Number(e.target.value))}
@@ -413,7 +421,7 @@ function OrderForm({ product }: { product: Product }) {
             <button
               type="button"
               onClick={() => changeQty(qty + step)}
-              disabled={qty >= product.stock_qty}
+              disabled={qty >= most}
               className="flex h-10 w-10 items-center justify-center rounded-xl border border-border hover:bg-muted disabled:opacity-40"
               aria-label="More"
             >
@@ -424,6 +432,12 @@ function OrderForm({ product }: { product: Product }) {
               {quantityLabel(product.stock_qty, product.unit)} left
             </span>
           </div>
+          {deliveryCaps ? (
+            <p className={cn("text-xs", overDelivery ? "text-red-700 dark:text-red-300" : "text-muted-foreground")}>
+              Up to {quantityLabel(deliveryMost, product.unit)} per delivery ({MAX_PACKAGES} of the seller&apos;s boxes).
+              {overDelivery ? " Order less, or choose Pick-up if the seller offers it." : ""}
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-2">
@@ -583,7 +597,9 @@ function OrderForm({ product }: { product: Product }) {
         {!ready ? (
           <p className="text-center text-xs text-muted-foreground">
             {!qtyOk
-              ? "Choose a quantity within the stock."
+              ? overDelivery
+                ? `One delivery takes up to ${quantityLabel(deliveryMost, product.unit)}.`
+                : "Choose a quantity within the stock."
               : !placeOk
                 ? "Pin your delivery address."
                 : payment == null
